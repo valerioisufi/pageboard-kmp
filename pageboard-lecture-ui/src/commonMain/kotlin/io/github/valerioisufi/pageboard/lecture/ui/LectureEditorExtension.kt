@@ -176,11 +176,13 @@ public fun LectureDialogs(assistant: LectureAssistant) {
  * windows, each binding the microphone with [LectureMicrophone].
  *
  * @param deviceModels the models of this device of the application (see [LectureAssistant]).
+ * @param environmentKey the key of Gemini of the environment of the application, used when the
+ * settings have none (see [AssistantSettingsStore]).
  */
-public fun createLectureAssistant(deviceModels: DeviceModels? = null): LectureAssistant =
+public fun createLectureAssistant(deviceModels: DeviceModels? = null, environmentKey: () -> String? = { null }): LectureAssistant =
     LectureAssistant(
         // The models of the device transcribe where whisper.cpp does not run
-        settingsStore = AssistantSettingsStore(canTranscribe = canTranscribeHere(deviceModels)),
+        settingsStore = AssistantSettingsStore(canTranscribe = canTranscribeHere(deviceModels), environmentKey = environmentKey),
         deviceModels = deviceModels
     ).apply { describeArrival = ::arrivalNotification }
 

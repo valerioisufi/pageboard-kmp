@@ -10,8 +10,6 @@ import platform.posix.usleep
 
 public actual val isComputer: Boolean = false
 
-internal actual fun environmentApiKey(): String? = null
-
 // The files of the application are private to it
 internal actual fun pauseThread(millis: Long) {
     usleep((millis * 1_000).toUInt())
