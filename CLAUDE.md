@@ -155,6 +155,8 @@ Each one gets its own plan.
   - Left: the models measured on the iPad and the iPhone; the lectures already recorded are user
     data: any change of their format needs a migration.
 - **Completion and suggestions while writing.**
-  - The extension point is there: `EditorExtension.textSuggestions` (`docs/plans/text-box-hook.md`).
-  - `EditorExtension` is an abstract class of open members with defaults: a new hook is a new open
-    member, which breaks no binary built before (`docs/plans/editor-ports.md`).
+  - The hook is `EditorExtension.textSuggestions` (`docs/plans/text-box-hook.md`), and the words of
+    the notes suggest the end of a word (`docs/plans/writing-suggestions.md`). `EditorExtension` is
+    an abstract class: a new contribution is an open member with a default, so the extensions
+    compiled before keep working (`docs/plans/editor-ports.md`).
+  - Left: the next words from a local model, in a plan of its own.

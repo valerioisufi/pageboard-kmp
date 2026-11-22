@@ -6,19 +6,21 @@ here. PencilNotes has its own release notes in the stores.
 
 ## Unreleased
 
-* `pageboard-bom`: the versions of every library, aligned.
-* Protocol 6 of the synchronization (`docs/plans/protocol-6.md`): devices on version 5 cannot sync
-  with it. `RestyleStrokes`, `ChangeAuthor` on `Operation` (and `DocumentSession.submit(…, author)`),
-  `DocumentAttachments.takesFrom`, `owns`, `plus` and `CombinedAttachments`,
-  `RefusedChanges.Reason.CLOCK_AHEAD_THERE`. The Room schema goes to version 29 (migrated).
-* `LibrarySearchMatch` is a regular class (no `copy` nor `componentN`), with `highlights`;
-  `highlightsOf` in `pageboard-search`.
-* `InvitationLinks` is a class made by the application, given to `CollaborationDialogs`.
-* `StrokeElement.baseMesh` and `baseBrush` change when a stroke is restyled.
+The first release on Maven Central, 0.1.0: this section takes its number and its date in the commit
+that sets `VERSION_NAME` for the tag `pageboard-v0.1.0`.
 
-## 0.1.0
-
-The first release on Maven Central.
-
+* Android 10 (API 29) and later; the desktop on Java 17 and later (macOS 13, Linux with glibc
+  2.28, Windows 10); iOS 15. Built with Kotlin 2.4: an application needs Kotlin 2.4 or later.
+* `pageboard-bom`: an application imports it and declares the libraries without a version; every
+  library depends on it, so that Gradle takes all of them at one version.
+* On the desktop the application names its data directory once, `PageboardDesktop.init`, as it
+  gives its context on Android with `PageboardAndroid.init`: there is no directory shared by
+  default.
 * The sync (`pageboard-sync*`) is experimental: an application that starts it opts in to
   `@ExperimentalSyncApi` (`SyncEngine`, `LanSync`, `IrohSync`, `IrohInternet`, `Collaboration`).
+* What is public for the other modules only is `@InternalPageboardApi`: an error outside them.
+* An iOS application with `pageboard-pdf` embeds the PDFium of the release of GitHub of the same
+  version (see the page of `pageboard-pdf`).
+* The sync speaks protocol 6 (`PROTOCOL_VERSION`): devices on another version cannot sync with
+  each other.
+* Material 3 is an alpha (`1.12.0-alpha03`): no stable one goes with Compose Multiplatform 1.12.
