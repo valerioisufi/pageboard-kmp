@@ -106,6 +106,7 @@ who uses the applications or the libraries.
 | [shared-folders](shared-folders.md) | Shared folders and library |
 | [small-cleanups](small-cleanups.md) | The smaller ones: duplicates and translations |
 | [small-screen-modals](small-screen-modals.md) | Dialogs and sheets on small screens |
+| [store-and-forward-relay](store-and-forward-relay.md) | Store and forward: the changes kept for the devices offline |
 | [store-explorer-split](store-explorer-split.md) | The key-value store and the library view model, by responsibility |
 | [store-listing](store-listing.md) | The store listing of PencilNotes and the images of the repository |
 | [sync-engine-split](sync-engine-split.md) | The sync engine split, the resources received on disk |
