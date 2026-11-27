@@ -406,5 +406,44 @@ tasks.register<Exec>("embedPdfiumForXcode") {
     group = "pdfium"
     description = "Embeds PDFium.framework into the iOS app being built (run by the Xcode build phase)"
     dependsOn("assemblePdfiumXcframework")
-    commandLine("bash", "native/scripts/embed_pdfium_xcode.sh")
+    commandLine("bash", "native/scripts/embed_framework_xcode.sh", pdfiumBuildDir.get().dir("PDFium.xcframework").asFile.absolutePath, "PDFium")
+}
+
+// =====================================================================================
+// LiteRT-LM on iOS: CLiteRTLM.xcframework of the release (native/litertlm/litertlm.properties),
+// downloaded, verified and extracted into build/litertlm/. pageboard-ml-litert opens it at run time
+// (dlopen): the iOS applications embed it, the iOS tests of the module find it by their rpath.
+// =====================================================================================
+val liteRtLmProperties = Properties().apply {
+    load(StringReader(providers.fileContents(layout.projectDirectory.file("native/litertlm/litertlm.properties")).asText.get()))
+}
+val liteRtLmVersion: String = liteRtLmProperties.getProperty("version")
+val liteRtLmBuildDir = layout.buildDirectory.dir("litertlm")
+
+val downloadLiteRtLm = tasks.register<DownloadVerifiedFile>("downloadLiteRtLmXcframework") {
+    group = "litertlm"
+    description = "Downloads and verifies CLiteRTLM.xcframework.zip of LiteRT-LM $liteRtLmVersion"
+    url.set("https://github.com/google-ai-edge/LiteRT-LM/releases/download/v$liteRtLmVersion/CLiteRTLM.xcframework.zip")
+    sha256.set(liteRtLmProperties.getProperty("sha256"))
+    destination.set(liteRtLmBuildDir.map { it.file("downloads/$liteRtLmVersion/CLiteRTLM.xcframework.zip") })
+}
+
+tasks.register<Exec>("prepareLiteRtLmXcframework") {
+    group = "litertlm"
+    description = "Extracts build/litertlm/CLiteRTLM.xcframework (device and simulator)"
+    val macHost = isMacHost
+    onlyIf { macHost }
+    val archive = downloadLiteRtLm.flatMap { it.destination }
+    inputs.file(archive).withPropertyName("archive")
+    val output = liteRtLmBuildDir.map { it.dir("CLiteRTLM.xcframework") }
+    outputs.dir(output).withPropertyName("xcframework")
+    // ditto keeps the symbolic links and the attributes of the frameworks
+    commandLine("bash", "-c", "rm -rf \"$1\" && ditto -x -k \"$0\" \"$(dirname \"$1\")\"", archive.get().asFile.absolutePath, output.get().asFile.absolutePath)
+}
+
+tasks.register<Exec>("embedLiteRtLmForXcode") {
+    group = "litertlm"
+    description = "Embeds CLiteRTLM.framework into the iOS app being built (run by the Xcode build phase)"
+    dependsOn("prepareLiteRtLmXcframework")
+    commandLine("bash", "native/scripts/embed_framework_xcode.sh", liteRtLmBuildDir.get().dir("CLiteRTLM.xcframework").asFile.absolutePath, "CLiteRTLM")
 }

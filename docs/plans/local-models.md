@@ -459,7 +459,7 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 |---|---|---|
 | 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | done |
 | 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | proposed (needs the material) |
-| 7. iOS | LiteRT-LM 0.20.0 everywhere, `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | proposed |
+| 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done (the bench of the Mac on 0.19.1 and EmbeddingGemma 2 in the simulator: with 6b) |
 | 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
 | 9. Ollama and whisper.cpp removed | Only as the maintainer decides after 6b (see the decisions). The settings of version 3 and their migration (fixtures of version 1 and 2: the same tasks, the device engine, the Gemini models kept), `OllamaClient`, `OllamaBackend`, `LocalEngine`, `WhisperTranscriber`, `WhisperNative`, `EncoderArchive`, `native/whisper`, its CMake and its licenses removed; the settings dialog without them, with the files left in `whisper/` listed and deleted on request; a lecture of before (a fixture transcribed by whisper.cpp, its final review by Ollama) read the same; the strings of the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | proposed |
 
@@ -519,9 +519,50 @@ on every platform; the xcframework downloaded and checked at build time.
   previous version reading a file of version 3 takes its defaults for them (it ignores nothing it
   needs: checked by reading the file of version 3 with the decoder of version 2 in a test).
 
+### Phase 7 results
+
+* **LiteRT-LM 0.19.1 everywhere, not 0.20.0** (revertible, against decision 4): `litertlm-jvm`
+  0.20.0 is built for Java 25 (class files of version 69) and the desktop runs on Java 21, where it
+  fails to load (`UnsupportedClassVersionError`, found by `LiteRtRuntimeTest`); 0.19.1 is the last
+  built for Java 21. So that the three platforms run the same engine, Android and iOS take 0.19.1
+  too. Its C API is 1.0, and every function used here is in it (checked in the exports of the
+  framework). Moving to 0.20 waits for the desktop on Java 25, a decision of its own.
+  `litertlm-android` and `litertlm-jvm` 0.19.1 build with the code as it was.
+* **The release for iOS** is `CLiteRTLM.xcframework.zip` (90.2 MB in 0.20.0): a *dynamic* framework
+  (45 MB for the simulator slice), device and simulator, with its headers, its `LICENSE` and the
+  licenses of its dependencies; it links Metal and MetalKit. `native/litertlm/litertlm.properties`
+  holds its version and SHA-256; `prepareLiteRtLmXcframework` downloads, checks and extracts it into
+  `build/litertlm/`.
+* **Opened at run time, never linked** (`LiteRtEngine.ios.kt`): `dlopen` of
+  `@rpath/CLiteRTLM.framework/CLiteRTLM` (or of `PAGEBOARD_LITERTLM_FRAMEWORK`), its version checked
+  first (`litert_lm_get_api_version`: major 1, any minor, as the headers say to do for a
+  library loaded at run time), then each function by `dlsym`, called through its pointer with the
+  types of the headers. No cinterop and no headers at build time: the klib of
+  `pageboard-ml-litert` does not depend on the framework, and an application without it builds and
+  finds `isAvailable` false (rule 1).
+* **The messages** are the JSON of the Kotlin API of LiteRT-LM (read from `litertlm-jvm`): the
+  system and the user message with `content` parts `text`, `image` and `audio` (`blob` in base64);
+  the answer's text parts joined. One blocking `send_message` per request, the thinking off, top-p
+  sampling (k 40, p 0.95, seed 0) and the activations in 32 bits on the GPU, as on the JVM. A
+  schema is asked in the instructions (the C API is given no constraint): the assistant asks it
+  there anyway (`SchemaMode.ASKED`).
+* **PencilNotes iOS embeds it**: the build phase runs `:embedLiteRtLmForXcode`
+  (`native/scripts/embed_framework_xcode.sh`, the script of PDFium made general), which copies the
+  slice of the SDK into `Frameworks` and signs it. The sample does not use the local models and
+  does not embed it.
+* **Tests on the iOS simulator** (`IosLiteRtRuntimeTest`, the framework found by the rpath of the
+  test binary): the framework opened and its version accepted, a file that is not a model a
+  `ModelException` (generation and embeddings), the JSON of the messages and of the answers.
+* Not checked here: a Gemma model answering on an iPhone or an iPad (the device and its memory;
+  iOS may need the entitlement `com.apple.developer.kernel.increased-memory-limit` for E4B, which
+  needs the Apple account of the maintainer).
+
 ### Left for later
 
 * Times inside a clip (Gemma 4 gives none): a clip is one segment.
+* The constrained decoding on iOS (`litert_lm_conversation_optional_args_set_constraint` and a
+  constraint provider), if a request ever needs the schema enforced.
+* The entitlement of more memory on iOS, measured on the iPad with E4B.
 * The NPU of Android, the Apple Foundation adapter of LiteRT-LM.
 * Ollama for the large models, if the student misses them: an engine of its own behind
   `ModelBackend`, as before, in a plan of its own.

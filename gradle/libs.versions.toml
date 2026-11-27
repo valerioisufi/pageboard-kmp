@@ -27,7 +27,7 @@ ktor = "3.6.0"
 kotlinx-io = "0.9.1"
 ksoup = "0.2.6"
 # The runtime of the local models (pageboard-ml-litert), from the Maven of Google
-litertlm = "0.18.0"
+litertlm = "0.19.1"
 mlkit-digitalInk = "19.0.0"
 cryptography = "0.6.0"
 jmdns = "3.6.3"

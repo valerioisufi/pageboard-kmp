@@ -14,8 +14,9 @@ import io.github.valerioisufi.pageboard.platform.dataDirectory
  * LiteRT-LM as the [ModelRuntime] of Pageboard: the `.litertlm` models (Gemma 4, EmbeddingGemma 2),
  * on the GPU when it can be used, on the processor otherwise.
  *
- * On Android and on the desktop JVM of the platforms LiteRT-LM is built for (Windows x86-64, macOS
- * on Apple silicon, Linux); on iOS for now, it supports no model ([isAvailable] is false) and the
+ * On Android, on the desktop JVM of the platforms LiteRT-LM is built for (Windows x86-64, macOS on
+ * Apple silicon, Linux), and on iOS through its C API, `CLiteRTLM.framework`, which the application
+ * embeds (`native/litertlm`): opened at run time, so that without it [isAvailable] is false and the
  * applications use their other models.
  *
  * @param cacheDirectory where LiteRT-LM keeps what makes the next load of a model faster (`null`:
