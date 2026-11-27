@@ -154,4 +154,13 @@ class LectureRecordsTest {
     /** A suggestion as the versions before the anchors know it. */
     @kotlinx.serialization.Serializable
     private data class OldSuggestion(val id: String, val kind: NoteKind, val title: String, val content: String)
+
+    @Test
+    fun aLectureStampedMoreThanAnHourAheadIsNotTimely() {
+        val now = 10_000_000L
+        val hour = 60 * 60 * 1000L
+        assertEquals(true, LectureRecords.isTimely(recorded.withStatus("n1", SuggestionStatus.INSERTED, "bob", now + hour), now))
+        assertEquals(false, LectureRecords.isTimely(recorded.withStatus("n1", SuggestionStatus.INSERTED, "bob", now + hour + 1), now))
+        assertEquals(false, LectureRecords.isTimely(recorded.copy(stamps = mapOf(LecturePart.entries.first() to Stamp(now + 2 * hour, "bob"))), now))
+    }
 }

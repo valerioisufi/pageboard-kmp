@@ -159,8 +159,10 @@ Variations).
   of the lectures keep their form (`LectureAttachments.Item`).
 * **The lecture stamps** (`Stamp(at, by)` of `pageboard-lecture`): a record received with a stamp
   more than an hour ahead of the clock here is not merged (the same bound as
-  `HybridClock.admits`), and its `by` must be the device that signed the version when the stamp is
-  newer than the record here. Nothing stored changes: the bound is applied when merging.
+  `HybridClock.admits`). Nothing stored changes: the bound is applied when merging.
+* **A version signed after a restart.** The signatures are kept in memory: after a restart, a
+  version received is hashed and signed again by the device that has it, which then vouches for it
+  (the format does not change when they are kept on disk later).
 
 ### The reason of a closing
 
@@ -188,7 +190,7 @@ modules included.
 | 1 | `PROTOCOL_VERSION` 6; `RestyleStrokes` (model, both stores, convergence and undo tests); `restyle_stroke` of the models keeping the id; `CLAUDE.md` (version 6) | Done: `RestyleStrokes`/`StrokeStyle`, `StrokeElement.restyle` (its inputs modeled again); the random convergence test found that an `AddElements` of a stroke already there took the stamp of its style without its style: `writeContent` now writes the style of a stroke too; `checkRestyledStrokes` run by both stores; decision 7 of `agent-full-access.md` reverted. ABI of model and store-testing recorded on purpose |
 | 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | Done: `ChangeAuthor.Model(name)` (64 characters at most, checked by `DocumentSession.admits`); the proposals accepted through `ExternalAgents` carry the name of their client (`ProposalApplier.apply(…, author)`), the library items (`propose_library`) none; Room 29 (`Migration28To29`, tested from a database of version 28); the key-value store reads the operations written before (test). ABI of model and agent recorded on purpose |
 | 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | Done: `PresenceMessage(content, device, proof)`, the content (`PresenceContent`) in the bytes signed, decoded after the signature checks and its CBOR nesting; a presence the device at the other end made itself and that does not check fails the connection, one it relays is dropped; `ProtocolFormatTest` describes `PresenceContent` too |
-| 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | To do |
+| 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | Done: `ItemVersion` and `ItemSignatures` (hashed and signed the first time a version is offered, kept in memory; a version received kept with the signature of its device); an offer not signed, or of a reader, fails the connection; only a version offered is received, its bytes hashed as they come and dropped when they differ; a transfer interrupted goes on only with the hash of what came (else from the start); `DocumentAttachments.takesFrom` and `owns`, `CombinedAttachments` (`+`); `LectureRecords.isTimely`. Not done: the `by` of a lecture stamp checked against the signer (left for later). ABI of model recorded on purpose |
 | 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | To do |
 
 ## Decisions
@@ -213,5 +215,7 @@ modules included.
 * The trash of a document shared alone, outside any shared folder, across the devices.
 * What a member received named by its operations (a version vector each, `untrusted-members.md`).
 * Each entry of a lecture record signed by its author (today the version as a whole, by the device
-  that made it).
+  that made it), and the `by` of its stamps checked against it.
+* The signatures of the items kept on disk beside them, so that a version received keeps the
+  signature of its device after a restart.
 * The readings of the handwriting shared: the feature, on the way made here.

@@ -203,6 +203,13 @@ public class SyncEngine(
      */
     private val wantedDocuments = MutableStateFlow<Set<String>>(emptySet())
     private val identity get() = sharing.identity
+
+    /** The versions of the items beside the documents, signed (see [ItemVersion]). */
+    private val itemSignatures = ItemSignatures({ identity }, CHUNK_SIZE)
+
+    /** The hash of what came of the items whose transfer was interrupted, by document, key and version (see [keepPartialHash]). */
+    private val partialHashes = LinkedHashMap<Triple<String, String, String>, Triple<Long, Sha256, String>>()
+    private val partialLock = Mutex()
     private val mutex = Mutex()
     private val syncs = mutableMapOf<String, DocumentSync>()
     private val links = mutableSetOf<Link>()
@@ -1100,7 +1107,7 @@ public class SyncEngine(
         val receiving = mutableMapOf<String, Receiving>()
 
         /** The items of the other device not the same here, by key with their versions, and the ones asked for (under [attachmentLock]). */
-        val offered = mutableMapOf<String, String>()
+        val offered = mutableMapOf<String, ItemVersion>()
         val asked = mutableSetOf<String>()
         val attachmentLock = Mutex()
 
@@ -1127,7 +1134,9 @@ public class SyncEngine(
     private class Received(val operation: Operation, val proof: OperationProof)
 
     /** An item beside the document being received: [received] of its [size] bytes, at [version]. */
-    private class Receiving(val receiver: AttachmentReceiver, val version: String, val size: Long) {
+    private class Receiving(val receiver: AttachmentReceiver, val item: ItemVersion, val hash: Sha256) {
+        val version: String get() = item.version
+        val size: Long get() = item.size
         var received = 0L
     }
 
@@ -1198,8 +1207,11 @@ public class SyncEngine(
             requests.update { it - request }
             request.decision.complete(false)
         }
-        // Kept by the extension to go on later
-        link.receiving.values.forEach { it.receiver.cancel() }
+        // Kept by the extension to go on later, with the hash of what came
+        link.receiving.forEach { (key, receiving) ->
+            receiving.receiver.cancel()
+            keepPartialHash(link.documentId, key, receiving)
+        }
         link.receiving.clear()
         mutex.withLock {
             links.remove(link)
@@ -2170,7 +2182,7 @@ public class SyncEngine(
         val vector = sync.open.edit { session -> session.versionVector.also { link.toldVersions = it } }
         link.send(KnownVersions(mapOf(device to vector)))
         // Then the items beside the document
-        attachments?.let { link.send(AttachmentVersions(it.versions(link.documentId))) }
+        attachments?.let { link.send(AttachmentVersions(itemSignatures.signedAll(it, link.documentId))) }
     }
 
     /**
@@ -2378,12 +2390,20 @@ public class SyncEngine(
     // ==========================================================
 
     /** The items the other device has: the ones wanted here and different are asked for. */
-    private suspend fun onAttachmentVersions(link: Link, versions: Map<String, String>) {
+    private suspend fun onAttachmentVersions(link: Link, versions: Map<String, ItemVersion>) {
         if (attachments == null || link.sync == null) return
+        // Each one signed by a member that may change the document: the other device checked
+        // what it gives on, so one that is not fails the connection
+        val union = unionOf(link.documentId)
+        for ((key, item) in versions) {
+            if (item.size !in 0..MAX_ATTACHMENT_SIZE || !item.isSigned(link.documentId, key)) throw SyncException("An item not signed")
+            val member = union?.memberships?.firstNotNullOfOrNull { it.memberOf(item.device) }
+            if (member == null || member.role == Role.READER) throw SyncException("An item of a device that may not change the document")
+        }
         link.attachmentLock.withLock {
-            for ((key, version) in versions) {
+            for ((key, item) in versions) {
                 // Asked for at another version: maybe not there anymore
-                if (link.offered.put(key, version).let { it != null && it != version }) link.asked.remove(key)
+                if (link.offered.put(key, item).let { it != null && it.version != item.version }) link.asked.remove(key)
             }
         }
         askForOffered(link)
@@ -2399,10 +2419,18 @@ public class SyncEngine(
         val asks = link.attachmentLock.withLock {
             if (link.offered.isEmpty()) return
             val mine = attachments.versions(link.documentId)
-            link.offered.entries.removeAll { (key, version) -> mine[key] == version }
-            val wanted = link.offered.filter { (key, version) -> key !in link.asked && attachments.wants(link.documentId, key, version) }
+            link.offered.entries.removeAll { (key, item) -> mine[key] == item.version }
+            val wanted = link.offered.filter { (key, item) ->
+                key !in link.asked && attachments.wants(link.documentId, key, item.version) &&
+                    attachments.takesFrom(link.documentId, key, item.version, item.device)
+            }
             link.asked += wanted.keys
-            wanted.map { (key, version) -> AttachmentAsk(key, version, attachments.received(link.documentId, key, version)) }
+            wanted.map { (key, item) ->
+                // From where an interrupted transfer stopped, when the hash of what came is still here
+                val received = attachments.received(link.documentId, key, item.version)
+                val from = if (received > 0 && partialHashOf(link.documentId, key, item, received) == null) 0L else received
+                AttachmentAsk(key, item.version, from)
+            }
         }
         if (asks.isNotEmpty()) link.send(AttachmentRequest(asks))
     }
@@ -2428,8 +2456,13 @@ public class SyncEngine(
         if (link.sync == null || part.size !in 0..MAX_ATTACHMENT_SIZE) return
         var receiving = link.receiving[part.key]
         if (part.offset == 0L || receiving == null) {
-            // From the start, or from where an interrupted transfer stopped
-            if (part.offset != 0L && part.offset != attachments.received(link.documentId, part.key, part.version)) return
+            // Only a version offered, signed, and of its size
+            val item = link.attachmentLock.withLock { link.offered[part.key] }?.takeIf { it.version == part.version && it.size == part.size } ?: return
+            // From the start, or from where an interrupted transfer stopped (with the hash of what came)
+            val hash = if (part.offset == 0L) Sha256() else {
+                if (part.offset != attachments.received(link.documentId, part.key, part.version)) return
+                partialHashOf(link.documentId, part.key, item, part.offset, take = true) ?: return
+            }
             link.receiving.remove(part.key)?.receiver?.cancel()
             val receiver = attachments.receive(link.documentId, part.key, part.version, part.size, part.offset)
             if (receiver == null) {
@@ -2440,10 +2473,10 @@ public class SyncEngine(
                 }
                 return
             }
-            receiving = Receiving(receiver, part.version, part.size).also { it.received = part.offset }
+            receiving = Receiving(receiver, item, hash).also { it.received = part.offset }
             link.receiving[part.key] = receiving
         }
-        if (part.version != receiving.version || part.offset != receiving.received) {
+        if (part.version != receiving.version || part.offset != receiving.received || receiving.received + part.bytes.size > receiving.size) {
             // Not the next part: the item is asked for again
             link.receiving.remove(part.key)
             link.attachmentLock.withLock { link.asked.remove(part.key) }
@@ -2451,24 +2484,51 @@ public class SyncEngine(
             return
         }
         receiving.receiver.write(part.bytes)
+        receiving.hash.update(part.bytes)
         receiving.received += part.bytes.size
         if (receiving.received < receiving.size) return
         link.receiving.remove(part.key)
+        if (receiving.hash.digestHex() != receiving.item.sha256) {
+            // Not the bytes its device signed: dropped, and not asked for again until another version is offered
+            receiving.receiver.cancel()
+            link.attachmentLock.withLock {
+                link.asked.remove(part.key)
+                link.offered.remove(part.key)
+            }
+            return
+        }
         receiving.receiver.complete()
         link.attachmentLock.withLock {
             link.asked.remove(part.key)
-            if (link.offered[part.key] == part.version) link.offered.remove(part.key)
+            if (link.offered[part.key]?.version == part.version) link.offered.remove(part.key)
         }
-        // Kept otherwise (e.g. merged with the one here): it goes back
+        // Kept as it came: given on with the signature of its device; kept otherwise (e.g. merged with the one here): it goes back
         val kept = attachments.version(link.documentId, part.key)
-        if (kept != null && kept != part.version) link.send(AttachmentVersions(mapOf(part.key to kept)))
+        if (kept == part.version) itemSignatures.keep(link.documentId, part.key, receiving.item)
+        else if (kept != null) itemSignatures.signed(attachments, link.documentId, part.key)?.let { link.send(AttachmentVersions(mapOf(part.key to it))) }
         askForOffered(link)
+    }
+
+    /** The hash of the first [received] bytes of [item] of [key], kept from a transfer interrupted; `null` when it is not here. */
+    private suspend fun partialHashOf(documentId: String, key: String, item: ItemVersion, received: Long, take: Boolean = false): Sha256? = partialLock.withLock {
+        val id = Triple(documentId, key, item.version)
+        val kept = (if (take) partialHashes.remove(id) else partialHashes[id]) ?: return@withLock null
+        kept.takeIf { it.first == received && item.sha256 == it.third }?.second
+    }
+
+    /** Keeps the hash of what came of [receiving], so that its transfer may go on from there. */
+    private suspend fun keepPartialHash(documentId: String, key: String, receiving: Receiving) = partialLock.withLock {
+        if (receiving.received <= 0) return@withLock
+        if (partialHashes.size >= MAX_PARTIAL_HASHES) partialHashes.remove(partialHashes.keys.first())
+        partialHashes[Triple(documentId, key, receiving.version)] = Triple(receiving.received, receiving.hash, receiving.item.sha256)
     }
 
     /** An item beside the document [AttachmentChange.documentId] changed here: the others are told. */
     private suspend fun onAttachmentChanged(change: AttachmentChange) {
         val targets = mutex.withLock { links.filter { it.documentId == change.documentId && it.authorized && it.sync != null } }
-        for (link in targets) link.send(AttachmentVersions(mapOf(change.key to change.version)))
+        if (targets.isEmpty()) return
+        val signed = itemSignatures.signed(attachments ?: return, change.documentId, change.key) ?: return
+        for (link in targets) link.send(AttachmentVersions(mapOf(change.key to signed)))
     }
 
     // ==========================================================
@@ -2567,6 +2627,9 @@ public class SyncEngine(
         const val WHOLE_PRESENCE_MS = 500L
         const val MAX_RESOURCE_SIZE = 512L * 1024 * 1024
         const val MAX_ATTACHMENT_SIZE = 4L * 1024 * 1024 * 1024
+
+        /** The transfers interrupted whose hash is kept to go on, at most. */
+        const val MAX_PARTIAL_HASHES = 64
         const val ATTACHMENT_PARTS_AHEAD = 4
 
         /** The proofs of the last operations kept in memory by document (see [DocumentSync.proofsOf]). */

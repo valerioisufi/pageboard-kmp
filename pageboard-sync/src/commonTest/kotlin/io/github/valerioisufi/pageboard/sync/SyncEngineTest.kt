@@ -621,6 +621,59 @@ class SyncEngineTest {
         assertEquals("note inserted\noutline\nreview", cy.attachments.text(document.id, "lecture/1"))
     }
 
+    /** The version [version] of the item [key] of [documentId] with the hash of [bytes], as [signer] offers it. */
+    private fun signedItem(signer: DeviceIdentity, documentId: String, key: String, version: String, bytes: ByteArray, size: Long = bytes.size.toLong()): ItemVersion {
+        val sha256 = io.github.valerioisufi.pageboard.platform.Sha256.of(bytes)
+        return ItemVersion(version, size, sha256, signer.publicKey, signer.sign(itemProof(documentId, key, version, size, sha256)))
+    }
+
+    @Test
+    fun anItemIsKeptOnlyWithTheBytesItsDeviceSigned() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (ada, bob) = listOf("ada", "bob").map { Device(it, work, this, network) }
+        val document = ada.store.createDocument("Notes")
+        val invitation = ada.share(document.id, "Notes")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        bob.disconnect()
+        advanceUntilIdle()
+        val bytes = "the audio".encodeToByteArray()
+        val other = "the other".encodeToByteArray()
+
+        // Bob offering a file and sending other bytes: not kept
+        val liar = impostor(bob, ada, document.id)
+        advanceUntilIdle()
+        liar.send(SyncCodec.encode(AttachmentVersions(mapOf("blob/audio" to signedItem(bob.identity, document.id, "blob/audio", "size 9", bytes)))))
+        advanceUntilIdle()
+        liar.send(SyncCodec.encode(AttachmentPart("blob/audio", "size 9", 0, 9, other)))
+        advanceUntilIdle()
+        assertNull(ada.attachments.items[document.id to "blob/audio"])
+
+        // The bytes it signed: kept
+        val honest = impostor(bob, ada, document.id)
+        advanceUntilIdle()
+        honest.send(SyncCodec.encode(AttachmentVersions(mapOf("blob/audio" to signedItem(bob.identity, document.id, "blob/audio", "size 9", bytes)))))
+        advanceUntilIdle()
+        honest.send(SyncCodec.encode(AttachmentPart("blob/audio", "size 9", 0, 9, bytes)))
+        advanceUntilIdle()
+        assertContentEquals(bytes, ada.attachments.items[document.id to "blob/audio"])
+
+        // An item signed by another key than the device it names: the connection fails
+        val forger = impostor(bob, ada, document.id)
+        advanceUntilIdle()
+        val forged = signedItem(bob.identity, document.id, "blob/photo", "size 9", bytes).let { ItemVersion(it.version, it.size, it.sha256, ada.engine.device, it.proof) }
+        forger.send(SyncCodec.encode(AttachmentVersions(mapOf("blob/photo" to forged))))
+        assertTrue(isClosed(forger))
+
+        // Bob made reader: what it made is not taken anymore
+        ada.engine.setRole(document.id, bob.engine.device, Role.READER)
+        advanceUntilIdle()
+        val reader = impostor(bob, ada, document.id)
+        advanceUntilIdle()
+        reader.send(SyncCodec.encode(AttachmentVersions(mapOf("blob/photo" to signedItem(bob.identity, document.id, "blob/photo", "size 9", bytes)))))
+        assertTrue(isClosed(reader))
+    }
+
     @Test
     fun anItemWantedOnceAnotherOneIsReceivedIsAskedFor() = syncTest { work ->
         val network = InMemoryNetwork()
@@ -1635,7 +1688,7 @@ class SyncEngineTest {
             ResourceChunk("photo", "jpg", 0, 100, random.nextBytes(100)),
             ResourceMissing("photo"),
             signedPresence(identity, "doc", Presence("doc", pageId = document.pages[0].id, x = 1f, y = 2f, replica = "ada", name = "Ada", sequence = 4)),
-            AttachmentVersions(mapOf("lecture" to "v1")),
+            AttachmentVersions(mapOf("lecture" to signedItem(identity, "doc", "lecture", "v1", "lines".encodeToByteArray()))),
             AttachmentRequest(listOf(AttachmentAsk("lecture", "v1"))),
             AttachmentPart("lecture", "v1", 0, 10, random.nextBytes(10)),
             DeviceAddresses(listOf(DeviceAddress.sign(identity, "iroh", "id https://relay.example.com/", 1))),
@@ -1736,6 +1789,7 @@ class SyncEngineTest {
         // Storing an item Bob sends fails on Ada: Bob's connection closes
         ada.attachments.broken += "lecture"
         val channel = impostor(bob, ada, document.id)
+        channel.send(SyncCodec.encode(AttachmentVersions(mapOf("lecture" to signedItem(bob.identity, document.id, "lecture", "v1", byteArrayOf(1, 2, 3))))))
         channel.send(SyncCodec.encode(AttachmentPart("lecture", "v1", 0, 3, byteArrayOf(1, 2, 3))))
         assertTrue(isClosed(channel))
 

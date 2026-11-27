@@ -2,6 +2,8 @@ package io.github.valerioisufi.pageboard.model
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.merge
 
 /**
  * Data an extension of the editor keeps beside the documents (e.g. the lectures recorded on
@@ -47,6 +49,54 @@ public interface DocumentAttachments {
 
     /** Documents some items of which not wanted before may be wanted now (e.g. asked for by the user): offered again. */
     public val wantedAgain: Flow<String> get() = emptyFlow()
+
+    /**
+     * Whether the item [key] of [documentId] at [version], made by the device [device] (its public
+     * key, proven by the synchronization with the hash of its bytes), is taken from it: any member
+     * that may change the document by default (the synchronization checks that much).
+     */
+    public suspend fun takesFrom(documentId: String, key: String, version: String, device: String): Boolean = true
+
+    /** Whether the item [key] is one of these (see [CombinedAttachments]): every key by default. */
+    public fun owns(key: String): Boolean = true
+
+    /** These items and those of [other], through one synchronization (see [CombinedAttachments]). */
+    public operator fun plus(other: DocumentAttachments): DocumentAttachments = CombinedAttachments(listOf(this, other))
+}
+
+/**
+ * The items of several [parts] beside the documents (e.g. the lectures and the readings of the
+ * handwriting), through one synchronization (Pure Fabrication): an item is of the first part that
+ * [owns][DocumentAttachments.owns] its key.
+ */
+public class CombinedAttachments(private val parts: List<DocumentAttachments>) : DocumentAttachments {
+    private fun partOf(key: String): DocumentAttachments? = parts.firstOrNull { it.owns(key) }
+
+    override suspend fun versions(documentId: String): Map<String, String> = buildMap {
+        for (part in parts) part.versions(documentId).forEach { (key, version) -> if (partOf(key) === part) put(key, version) }
+    }
+
+    override suspend fun version(documentId: String, key: String): String? = partOf(key)?.version(documentId, key)
+
+    override suspend fun wants(documentId: String, key: String, version: String): Boolean = partOf(key)?.wants(documentId, key, version) ?: false
+
+    override suspend fun open(documentId: String, key: String): AttachmentSource? = partOf(key)?.open(documentId, key)
+
+    override suspend fun received(documentId: String, key: String, version: String): Long = partOf(key)?.received(documentId, key, version) ?: 0
+
+    override suspend fun receive(documentId: String, key: String, version: String, size: Long, from: Long): AttachmentReceiver? =
+        partOf(key)?.receive(documentId, key, version, size, from)
+
+    override val changes: Flow<AttachmentChange> = merge(*parts.map { part -> part.changes.filter { partOf(it.key) === part } }.toTypedArray())
+
+    override val wantedAgain: Flow<String> = merge(*parts.map { it.wantedAgain }.toTypedArray())
+
+    override suspend fun takesFrom(documentId: String, key: String, version: String, device: String): Boolean =
+        partOf(key)?.takesFrom(documentId, key, version, device) ?: false
+
+    override fun owns(key: String): Boolean = partOf(key) != null
+
+    override fun plus(other: DocumentAttachments): DocumentAttachments = CombinedAttachments(parts + other)
 }
 
 /** An item being sent: its content at [version] (it does not change while it is read). */

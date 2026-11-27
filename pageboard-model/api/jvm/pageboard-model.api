@@ -65,6 +65,21 @@ public final class io/github/valerioisufi/pageboard/model/BrushConfigKt {
 	public static final fun remodelingBrush (Lio/github/valerioisufi/pageboard/model/StrokeTool;FI)Lio/github/valerioisufi/pageboard/model/BrushConfig;
 }
 
+public final class io/github/valerioisufi/pageboard/model/CombinedAttachments : io/github/valerioisufi/pageboard/model/DocumentAttachments {
+	public fun <init> (Ljava/util/List;)V
+	public fun getChanges ()Lkotlinx/coroutines/flow/Flow;
+	public fun getWantedAgain ()Lkotlinx/coroutines/flow/Flow;
+	public fun open (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun owns (Ljava/lang/String;)Z
+	public fun plus (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;)Lio/github/valerioisufi/pageboard/model/DocumentAttachments;
+	public fun receive (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun received (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun takesFrom (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun version (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun versions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun wants (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/model/CustomElement : io/github/valerioisufi/pageboard/model/PageElement, io/github/valerioisufi/pageboard/model/RotatableItem {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -165,9 +180,12 @@ public abstract interface class io/github/valerioisufi/pageboard/model/DocumentA
 	public abstract fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public fun getWantedAgain ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun open (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun owns (Ljava/lang/String;)Z
+	public fun plus (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;)Lio/github/valerioisufi/pageboard/model/DocumentAttachments;
 	public abstract fun receive (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun receive$default (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun received (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun takesFrom (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun version (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun versions (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun wants (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -175,8 +193,11 @@ public abstract interface class io/github/valerioisufi/pageboard/model/DocumentA
 
 public final class io/github/valerioisufi/pageboard/model/DocumentAttachments$DefaultImpls {
 	public static fun getWantedAgain (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;)Lkotlinx/coroutines/flow/Flow;
+	public static fun owns (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Ljava/lang/String;)Z
+	public static fun plus (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;)Lio/github/valerioisufi/pageboard/model/DocumentAttachments;
 	public static synthetic fun receive$default (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun received (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun takesFrom (Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/github/valerioisufi/pageboard/model/DocumentResource {

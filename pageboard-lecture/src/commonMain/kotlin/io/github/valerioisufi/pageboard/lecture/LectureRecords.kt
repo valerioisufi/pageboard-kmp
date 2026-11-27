@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.lecture
 
+import io.github.valerioisufi.pageboard.model.change.HybridClock
 import kotlinx.serialization.json.Json
 
 /**
@@ -38,6 +39,19 @@ internal object LectureRecords {
         val suggestions = mine.suggestions.map { suggestion -> theirSuggestions[suggestion.id]?.let { newer(suggestion, it) } ?: suggestion } +
             theirs.suggestions.filter { it.id !in myIds }
         return merged.copy(suggestions = suggestions, stamps = stamps)
+    }
+
+    /**
+     * Whether no stamp of [record] (another device's) is more than an hour ahead of [now], the
+     * bound of the stamps of the documents (`HybridClock.MAX_AHEAD_MS`): a stamp further ahead,
+     * of a clock set wrong or of a member stamping as it likes, would win over every change made
+     * after it (`docs/plans/protocol-6.md`).
+     */
+    fun isTimely(record: LectureRecord, now: Long): Boolean {
+        val bound = now + HybridClock.MAX_AHEAD_MS
+        return record.stamps.values.all { it.at <= bound } &&
+            record.usageByDevice.values.all { it.stamp.at <= bound } &&
+            record.suggestions.all { (it.statusStamp?.at ?: 0) <= bound }
     }
 
     /**

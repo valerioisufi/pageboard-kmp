@@ -204,11 +204,12 @@ internal fun presenceProof(documentId: String, content: ByteArray): ByteArray =
 
 /**
  * The items beside the document this device has ([io.github.valerioisufi.pageboard.model.DocumentAttachments]),
- * with their versions: all of them once the operations are exchanged, then each one as it changes.
+ * with their versions signed by the devices that made them ([ItemVersion], since protocol 6): all
+ * of them once the operations are exchanged, then each one as it changes.
  */
 @Serializable
 @SerialName("attachments")
-internal data class AttachmentVersions(val versions: Map<String, String>) : SyncMessage
+internal class AttachmentVersions(val versions: Map<String, ItemVersion>) : SyncMessage
 
 /** Asks for the item [key] at [version] from its byte [from] (a transfer interrupted goes on). */
 @Serializable

@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.lecture
 import io.github.valerioisufi.pageboard.lecture.audio.RecordingFile
 import io.github.valerioisufi.pageboard.lecture.handwriting.HandwritingReader
 import io.github.valerioisufi.pageboard.model.AttachmentChange
+import io.github.valerioisufi.pageboard.platform.currentTimeMillis
 import io.github.valerioisufi.pageboard.model.AttachmentReceiver
 import io.github.valerioisufi.pageboard.model.AttachmentSource
 import io.github.valerioisufi.pageboard.model.DocumentAttachments
@@ -52,6 +53,8 @@ internal class LectureAttachments(
 
     private val changesFlow = MutableSharedFlow<AttachmentChange>(extraBufferCapacity = Int.MAX_VALUE)
     override val changes: SharedFlow<AttachmentChange> = changesFlow
+
+    override fun owns(key: String): Boolean = Item.parse(key) != null
 
     /** The versions of the items of the documents known so far (read from the folders once). */
     private val indexes = mutableMapOf<String, MutableMap<String, String>>()
@@ -197,7 +200,7 @@ internal class LectureAttachments(
 
     /** The lecture as another device has it: merged with the one here (if any). */
     private suspend fun keepRecord(documentId: String, lectureId: String, bytes: ByteArray) {
-        val theirs = LectureRecords.decode(bytes)?.takeIf { it.documentId == documentId } ?: return
+        val theirs = LectureRecords.decode(bytes)?.takeIf { it.documentId == documentId && LectureRecords.isTimely(it, currentTimeMillis()) } ?: return
         val directory = directoryOf(documentId, lectureId)
         var before: LectureRecord? = null
         val kept = files.records.withLock {
