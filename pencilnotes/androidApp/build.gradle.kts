@@ -34,9 +34,10 @@ android {
         applicationId = "com.studiomath.pencilnotes"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // The original Android app ended at versionCode 3 / versionName 2.1
-        versionCode = 4
-        versionName = "3.0"
+        // The original Android app ended at versionCode 3 / versionName 2.1; the version of
+        // PencilNotes is in gradle.properties, the same on every platform
+        versionCode = providers.gradleProperty("PENCILNOTES_VERSION_CODE").get().toInt()
+        versionName = providers.gradleProperty("PENCILNOTES_VERSION").get()
         // The ABIs the native engines are built for: the libraries of androidx bring x86 too,
         // which would make an x86 split without the engines
         ndk {

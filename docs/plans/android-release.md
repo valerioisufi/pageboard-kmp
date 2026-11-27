@@ -283,7 +283,8 @@ The upload to the Play Console (internal testing, then production) is the mainta
 * The same questions on iOS: the Keychain of `SecureStore` is "this device only", so an iCloud
   restore makes a new identity too.
 * F-Droid: it builds from the sources, and PDFium comes prebuilt today.
-* A CI job that builds and signs the bundle from a tag, with the key in the secrets.
+* A CI job that builds and signs the bundle from a tag, with the key in the secrets: prepared,
+  `pencilnotes-release.yml` ([release-builds.md](release-builds.md)); the secrets are the maintainer's.
 * The least score of a search by meaning measured again at 768 dimensions (the benchmarks of
   `drawview-search`), or the application asking for 512: today a close paraphrase can fall under it.
 * The room a model needs, checked before its download starts, and the part of a failed download

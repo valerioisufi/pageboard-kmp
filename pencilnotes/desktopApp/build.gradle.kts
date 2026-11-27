@@ -32,7 +32,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "PencilNotes"
-            packageVersion = "3.0.0"
+            // The version of PencilNotes, the same on every platform (gradle.properties)
+            packageVersion = providers.gradleProperty("PENCILNOTES_VERSION").get()
 
             macOS {
                 iconFile.set(project.file("src/main/resources/icons/icon.icns"))

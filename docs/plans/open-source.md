@@ -178,6 +178,7 @@ Left to the maintainer, in the interface of GitHub: the image of the social prev
 
 ## Left for later
 
-* A BOM of the libraries.
-* The release of the desktop and iOS applications from a tag `pencilnotes-v*`.
+* A BOM of the libraries: done, `pageboard-bom` ([release-builds.md](release-builds.md)).
+* The release of the desktop and iOS applications from a tag `pencilnotes-v*`: prepared,
+  `pencilnotes-release.yml` ([release-builds.md](release-builds.md)).
 * The repository of PencilNotes apart, at 1.0 of the libraries.

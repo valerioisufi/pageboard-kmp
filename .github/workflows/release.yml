@@ -1,5 +1,6 @@
 # A release of the libraries on Maven Central, from a tag pageboard-vX.Y.Z (VERSION_NAME without
-# -SNAPSHOT; the applications have tags pencilnotes-v* of their own, which never release the libraries):
+# -SNAPSHOT; the applications have tags pencilnotes-v* of their own, which never release the libraries,
+# see pencilnotes-release.yml):
 # the JNI libraries of every desktop platform built on its own runner, then published together
 # (-Ppageboard.native.prebuilt=true: a release without one of them fails), signed.
 #
