@@ -458,7 +458,7 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 | Phase | Content | Status |
 |---|---|---|
 | 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | done |
-| 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | proposed (needs the material) |
+| 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | done: whisper.cpp stays on the desktop (see the results) |
 | 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done |
 | 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
 | 9. Ollama and whisper.cpp removed | Only as the maintainer decides after 6b (see the decisions). The settings of version 3 and their migration (fixtures of version 1 and 2: the same tasks, the device engine, the Gemini models kept), `OllamaClient`, `OllamaBackend`, `LocalEngine`, `WhisperTranscriber`, `WhisperNative`, `EncoderArchive`, `native/whisper`, its CMake and its licenses removed; the settings dialog without them, with the files left in `whisper/` listed and deleted on request; a lecture of before (a fixture transcribed by whisper.cpp, its final review by Ollama) read the same; the strings of the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | proposed |
@@ -476,7 +476,7 @@ The plan approved as proposed: the lecture of the bench copied read-only for 6b;
 removed only if the measure holds (decision 2 below); Ollama removed in phase 9; LiteRT-LM 0.20.0
 on every platform; the xcframework downloaded and checked at build time.
 
-#### Proposed to the maintainer
+#### Proposed to the maintainer (taken as proposed, see above)
 
 1. **The material of the measure (6b).** `SpeechBench` needs ten minutes of a real lecture with its
    transcript. Proposed: the student names a lecture, and it is copied read-only from the data
@@ -518,6 +518,35 @@ on every platform; the xcframework downloaded and checked at build time.
 * The settings version 3 drops the keys of Ollama and whisper rather than keeping them unused: a
   previous version reading a file of version 3 takes its defaults for them (it ignores nothing it
   needs: checked by reading the file of version 3 with the decoder of version 2 in a test).
+
+### Phase 6b results (2026-11-27)
+
+On the Mac of the student (M5, 16 GB), in a scratch directory (`~/pageboard-bench-speech`): the
+lecture of the bench (`2026-10-09_09-39-11-5849ef`, its `lecture.json`, its audio and the
+`context.json` of its notebook) copied read-only from the data directory of PencilNotes, with the
+consent of the student; whisper.cpp large-v3-turbo q5, Gemma 4 E2B and E4B downloaded into the
+scratch directory (each checked by its SHA-256). From the tenth minute, 572 s of speech against the
+transcript Gemini wrote when the lecture was recorded (957 words, the reference: not a human
+transcript, so the words wrong are an upper bound for every engine):
+
+| Engine | Pieces | Words wrong (WER) | Time | Time / audio |
+|---|---|---|---|---|
+| whisper.cpp large-v3-turbo q5 (Metal, Core ML encoder not used) | 7 | 20.6 % | 18.5 s | 0.03 |
+| Gemma 4 E2B, clips of 30 s (GPU) | 7 | 49.2 % | 87.9 s | 0.15 |
+| Gemma 4 E4B, clips of 30 s (GPU) | 7 | 30.3 % | 171.4 s | 0.30 |
+
+* **Decision 2 applied: whisper.cpp stays on the desktop.** E4B has 9.7 points more of words wrong
+  than whisper.cpp (the threshold was 3); it is fast enough (0.30 of the time of the audio, below
+  0.5), and ten times slower than whisper.cpp. The device transcribes on the tablets and the phones
+  only, where nothing transcribed before; phase 9 removes Ollama alone.
+* E2B, the default of a tablet, gets half the words wrong: the transcript of a tablet is rough. A
+  tablet that can hold E4B (3.7 GB) should be given it: left to the student in the settings.
+* The texts are in `answers/speech/` of the scratch directory, to read where they differ.
+* **The bench of LiteRT-LM on 0.19.1** (`LiteRtBench`, the same scratch directory): Metal as on
+  0.18.0, E2B loaded in 1.6 s and E4B in 5.5 s (the first time), a short answer in 1.5 s and
+  1.7 s; the schema enforced still spoils the first string of E2B (and E4B now writes it valid),
+  the schema asked is valid for both; EmbeddingGemma 2 gives the same cosines as before (0.767
+  against 0.539 on the GPU).
 
 ### Phase 7 results
 
