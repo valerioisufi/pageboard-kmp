@@ -63,7 +63,7 @@ until the release (see the release checklist at the end).
   eight managers receive the controller itself (`SelectionManager(this)`...), and all of them are
   public properties.
 * **Headless code inside the UI modules**: about 40 of the 53 files of `pageboard-lecture` use no
-  Compose (audio, transcription, Gemini, Ollama); in `pageboard-export` the exporters sit beside
+  Compose (audio, transcription, Gemini, the models of the device); in `pageboard-export` the exporters sit beside
   the dialog, and `DocumentExport` depends on `FileTarget` of `pageboard-ui`.
 * **Nothing is publishable yet**: no publishing plugin, coordinates or POM; no convention plugins
   (every module repeats its targets); `compose.desktop.currentOs` in the `jvmMain` dependencies of
@@ -117,11 +117,11 @@ until the release (see the release checklist at the end).
 | `pageboard-sync-lan` | LAN transport and discovery | sync | no | — |
 | `pageboard-sync-iroh` | internet transport through iroh, direct or relayed (see [internet-sync.md](internet-sync.md)) | sync | no | iroh bridge (Rust) |
 | `pageboard-sync-ui` | collaboration extension, dialogs | sync-lan, ui | yes | — |
-| `pageboard-lecture` | recording, audio codecs, transcription, AI backends (Gemini, Ollama, the models of the device), the lectures of the documents and their sharing, the assistant (`LectureAssistant`, its state) | model, ml | runtime only | audio codecs, whisper.cpp (desktop) |
+| `pageboard-lecture` | recording, audio codecs, transcription, AI backends (Gemini, the models of the device), the lectures of the documents and their sharing, the assistant (`LectureAssistant`, its state) | model, ml | runtime only | audio codecs, whisper.cpp (desktop) |
 | `pageboard-lecture-ui` | lecture panel, settings, extension of the editor and of the library, the notebook of an editor (`ControllerNotebookSource`), the microphone permission, the file pickers | lecture, ui | yes | — |
 | `pageboard-lecture-testing` | the test doubles of the assistant (microphone, notebook, secrets) | lecture | runtime only | — |
 | `pageboard-ml` | local models port: catalog, downloads, `Embedder`, `Generator`, `LoadedModels` | platform | no | — |
-| `pageboard-ml-litert` | LiteRT-LM runtime of the local models (desktop, Android) | ml | no | LiteRT-LM |
+| `pageboard-ml-litert` | LiteRT-LM runtime of the local models (desktop, Android; iOS through its C API, embedded by the application) | ml | no | LiteRT-LM |
 | `pageboard-handwriting` | the samples of the strokes, the ports of the readers, the lines of a block, the reading, InkML | model | no | — |
 | `pageboard-handwriting-mlkit` | ML Kit Digital Ink as the reader of Android | handwriting | no | ML Kit (Android) |
 | `pageboard-handwriting-pencilkit` | PencilKit as the reader of iOS, iPadOS and macOS 27 | handwriting, platform | no | Swift (cinterop on iOS, JNI on macOS) |
@@ -339,7 +339,7 @@ applications never declare them.
   delivers it where the user chose (`FileTarget.deliver`). The texts are drawn by the
   `TextTileAdapter` the dialog gives (the one of the editor).
 * **Lecture.** `pageboard-lecture` holds everything but the screens: the recording and the codecs,
-  the transcription, the models (Gemini, Ollama), the lectures of the documents and their sharing,
+  the transcription, the models (Gemini, the models of the device), the lectures of the documents and their sharing,
   and the assistant (`LectureAssistant`, the Controller of the feature). It no longer knows the
   editor: a recording sees the notebook through `NotebookSource` (`ControllerNotebookSource` of
   `pageboard-lecture-ui` reads an editor), the audio is exported to a path and delivered by

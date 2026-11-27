@@ -144,11 +144,14 @@ Each one gets its own plan.
   - Publishing the applications to other users needs more: the access to the relay (a token in
     an application is no secret), privacy and the forms of the stores, the compatibility between
     versions of the protocol (see "Left for later" in the plan).
-- **Lecture assistant on small, specialized local models.**
-  - Today Gemini and Ollama are wired inside `pageboard-lecture`.
-  - The model runtime (whisper.cpp today) should become a module of its own, shared with
-    writing suggestions.
-  - The lectures already recorded are user data: their format needs a migration.
+- **Lecture assistant on small, specialized local models** (`docs/plans/local-models.md`).
+  - Gemini and the models of the device (LiteRT-LM, `pageboard-ml`, Gemma 4) answer the requests;
+    Ollama is gone (settings version 3). LiteRT-LM runs on Android, the desktop and iOS (its C API,
+    `native/litertlm`, embedded by the application, opened at run time).
+  - The speech: whisper.cpp on the desktop (better measured than Gemma 4), Gemma 4 on tablets and
+    phones.
+  - Left: the models measured on the iPad and the iPhone; the lectures already recorded are user
+    data: any change of their format needs a migration.
 - **Completion and suggestions while writing.**
   - The extension point is there: `EditorExtension.textSuggestions` (`docs/plans/text-box-hook.md`).
   - `EditorExtension` is an abstract class of open members with defaults: a new hook is a new open

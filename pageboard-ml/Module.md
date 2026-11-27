@@ -8,4 +8,5 @@ request and closed when they are no longer used.
 
 A model runs through the port `ModelRuntime` (a `Generator` writes text from text, images and
 audio; an `Embedder` turns texts into vectors), given by the application: LiteRT-LM in
-`pageboard-ml-litert`. Headless: no Compose; the state is `StateFlow`.
+`pageboard-ml-litert`. `downloadVerified` downloads any large file the same way (the speech models
+of whisper.cpp in `pageboard-lecture`). Headless: no Compose; the state is `StateFlow`.
