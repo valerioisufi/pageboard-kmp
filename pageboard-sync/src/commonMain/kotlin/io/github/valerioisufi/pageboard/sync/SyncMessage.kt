@@ -7,6 +7,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DeviceAddress
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
+import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
@@ -176,13 +177,30 @@ internal data class ResourceMissing(val id: String) : SyncMessage
  * writing when [textKept] nor the elements it selected when [selectionKept] (the same as before).
  */
 @Serializable
-@SerialName("presence")
-internal data class PresenceMessage(
+internal data class PresenceContent(
     val presence: Presence,
     val inkFrom: Int = 0,
     val textKept: Boolean = false,
     val selectionKept: Boolean = false
+)
+
+/**
+ * The presence of the device [device] ([PresenceContent], its CBOR in [content]) signed by it
+ * ([proof], see [presenceProof]): relayed as it came, so that every device checks who made it
+ * (since protocol 6, `docs/plans/protocol-6.md`).
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@SerialName("presence")
+internal class PresenceMessage(
+    @ByteString val content: ByteArray,
+    val device: String,
+    @ByteString val proof: ByteArray
 ) : SyncMessage
+
+/** The bytes a device signs for its presence [content] on the document [documentId]. */
+internal fun presenceProof(documentId: String, content: ByteArray): ByteArray =
+    "pageboard-sync/$PROTOCOL_VERSION/presence|$documentId|".encodeToByteArray() + content
 
 /**
  * The items beside the document this device has ([io.github.valerioisufi.pageboard.model.DocumentAttachments]),
@@ -249,6 +267,16 @@ internal object SyncCodec {
     fun decodeOrThrow(frame: ByteArray): SyncMessage {
         if (!cborNestsWithin(frame, MAX_NESTING)) throw SerializationException("Not a message, or nested too deep")
         return cbor.decodeFromByteArray(SyncMessage.serializer(), frame)
+    }
+
+    /** The content of a [PresenceMessage]. */
+    fun encodePresence(content: PresenceContent): ByteArray = cbor.encodeToByteArray(PresenceContent.serializer(), content)
+
+    /** The presence of [bytes], or `null` for anything that is not one, nested too deep or not decoded. */
+    fun decodePresence(bytes: ByteArray): PresenceContent? = try {
+        if (!cborNestsWithin(bytes, MAX_NESTING)) null else cbor.decodeFromByteArray(PresenceContent.serializer(), bytes)
+    } catch (_: Exception) {
+        null
     }
 
     /** The content of a [SealedOperation]. */

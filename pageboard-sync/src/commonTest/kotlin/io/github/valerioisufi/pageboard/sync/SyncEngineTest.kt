@@ -1071,6 +1071,45 @@ class SyncEngineTest {
         assertEquals("By Cy", ada.title(document.id))
     }
 
+    /** The presence [presence] on [documentId] as [signer] sends it (with the [device] it names). */
+    private fun signedPresence(signer: DeviceIdentity, documentId: String, presence: Presence, device: String = signer.publicKey): PresenceMessage {
+        val content = SyncCodec.encodePresence(PresenceContent(presence))
+        return PresenceMessage(content, device, signer.sign(presenceProof(documentId, content)))
+    }
+
+    @Test
+    fun aPresenceIsTakenFromTheDeviceOfItsReplicaOnly() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (ada, bob, cy) = listOf("ada", "bob", "cy").map { Device(it, work, this, network) }
+        val document = ada.store.createDocument("Physics")
+        val invitation = ada.share(document.id, "Physics")
+        bob.join(invitation, "ada")
+        cy.join(invitation, "ada")
+        advanceUntilIdle()
+        cy.disconnect()
+        advanceUntilIdle()
+        val cyReplica = cy.store.replicaId()
+        fun cyAt(x: Float, sequence: Long) = Presence(document.id, pageId = "page", x = x, replica = cyReplica, name = "Cy", sequence = sequence)
+
+        // Bob showing a cursor for Cy, signed by itself: refused, and Bob is not worked with anymore
+        val forgery = impostor(bob, ada, document.id)
+        forgery.send(SyncCodec.encode(signedPresence(bob.identity, document.id, cyAt(1f, 1))))
+        assertTrue(isClosed(forgery))
+        assertTrue(ada.engine.presences.value.none { it.replica == cyReplica })
+
+        // Given on as signed by Cy, but signed by Bob: dropped, the connection kept (Bob may only relay it)
+        val relay = impostor(bob, ada, document.id)
+        relay.send(SyncCodec.encode(signedPresence(bob.identity, document.id, cyAt(2f, 2), device = cy.identity.publicKey)))
+        advanceUntilIdle()
+        assertTrue(ada.engine.presences.value.none { it.replica == cyReplica })
+        assertFalse(isClosed(relay))
+
+        // The presence of Cy, signed by Cy, given on by Bob: taken
+        relay.send(SyncCodec.encode(signedPresence(cy.identity, document.id, cyAt(3f, 3))))
+        advanceUntilIdle()
+        assertEquals(3f, ada.engine.presences.value.single { it.replica == cyReplica }.x)
+    }
+
     @Test
     fun theOperationsOfADeviceNotKnownWaitAndSayWhy() = syncTest { work ->
         val network = InMemoryNetwork()
@@ -1595,7 +1634,7 @@ class SyncEngineTest {
             ResourceRequest(listOf(ResourceAsk("photo", 10))),
             ResourceChunk("photo", "jpg", 0, 100, random.nextBytes(100)),
             ResourceMissing("photo"),
-            PresenceMessage(Presence("doc", pageId = document.pages[0].id, x = 1f, y = 2f, replica = "ada", name = "Ada", sequence = 4)),
+            signedPresence(identity, "doc", Presence("doc", pageId = document.pages[0].id, x = 1f, y = 2f, replica = "ada", name = "Ada", sequence = 4)),
             AttachmentVersions(mapOf("lecture" to "v1")),
             AttachmentRequest(listOf(AttachmentAsk("lecture", "v1"))),
             AttachmentPart("lecture", "v1", 0, 10, random.nextBytes(10)),
@@ -1618,7 +1657,10 @@ class SyncEngineTest {
         val frames = messages(random).map(SyncCodec::encode)
         val operations = operations(40, random).map(SyncCodec::encodeOperation)
         val catalog = catalogOperations().map(SyncCodec::encodeCatalogOperation)
+        val presences = frames.mapNotNull { (SyncCodec.decode(it) as? PresenceMessage)?.content }
         repeat(3_000) {
+            // A presence: one or null
+            SyncCodec.decodePresence(mutated(presences.random(random), random))
             // Anything: a message or null, an operation or a SyncException, never another failure
             SyncCodec.decode(mutated(frames.random(random), random))
             try {

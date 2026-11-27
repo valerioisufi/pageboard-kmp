@@ -351,9 +351,13 @@ public class SyncEngine(
                 name = deviceName(),
                 sequence = presenceSequence
             )
-            PresenceMessage(part, from, textKept, selectionKept) to links.filter { it.documentId == presence.documentId && it.authorized }
+            PresenceContent(part, from, textKept, selectionKept) to links.filter { it.documentId == presence.documentId && it.authorized }
         }
-        targets.forEach { it.trySend(message) }
+        if (targets.isEmpty()) return
+        // Signed by this device, so that the devices it reaches through others know who made it
+        val content = SyncCodec.encodePresence(message)
+        val signed = PresenceMessage(content, device, identity.sign(presenceProof(presence.documentId, content)))
+        targets.forEach { it.trySend(signed) }
     }
 
     // ==========================================================
@@ -2473,12 +2477,14 @@ public class SyncEngine(
 
     /**
      * The presence of another device: kept with the whole stroke it is drawing, and relayed to the
-     * other devices on the document.
+     * other devices on the document, as it came. Taken only signed by the device of its replica,
+     * a member of the document ([checkedPresence]).
      */
-    private suspend fun onPresence(link: Link, message: PresenceMessage) {
+    private suspend fun onPresence(link: Link, signed: PresenceMessage) {
+        val message = checkedPresence(link, signed) ?: return
         val presence = message.presence
         // Its own, back through the others (connected with each other too)
-        if (presence.documentId != link.documentId || presence.replica == replica()) return
+        if (presence.replica == replica()) return
         val key = presence.documentId to presence.replica
         val targets = mutex.withLock {
             val last = lastPresences[key]?.first
@@ -2505,7 +2511,25 @@ public class SyncEngine(
             link.peer = renamed
             connected.update { peers -> peers.map { if (it === old) renamed else it } }
         }
-        targets.forEach { it.trySend(message) }
+        targets.forEach { it.trySend(signed) }
+    }
+
+    /**
+     * The presence of [signed] when it is signed by its device, the device of its replica on the
+     * document of [link] and a member of it; `null` otherwise. What the device at the other end of
+     * [link] made itself and does not check fails the connection; what it relays is dropped (it may
+     * be honest, the device that made it may not be connected here).
+     */
+    private suspend fun checkedPresence(link: Link, signed: PresenceMessage): PresenceContent? {
+        val fromPeer = link.peer?.device == signed.device
+        fun refused(reason: String): PresenceContent? = if (fromPeer) throw SyncException(reason) else null
+        if (!DeviceIdentity.verify(signed.device, presenceProof(link.documentId, signed.content), signed.proof)) return refused("A presence not signed by its device")
+        val content = SyncCodec.decodePresence(signed.content) ?: return refused("A presence not understood")
+        val presence = content.presence
+        if (presence.documentId != link.documentId) return refused("The presence of another document")
+        if (presence.replica == replica()) return content
+        if (unionOf(link.documentId)?.deviceOf(presence.replica) != signed.device) return refused("A presence not of the device of its replica")
+        return content
     }
 
     private companion object {

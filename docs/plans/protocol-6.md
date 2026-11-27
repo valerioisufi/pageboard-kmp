@@ -125,14 +125,15 @@ Variations).
 
 ### The presence signed
 
-* **Information Expert.** `PresenceMessage` gains `device` (the public key) and `proof`: the
-  signature, by the device, of the bytes of the message without the proof, under the label
-  `pageboard-sync/6/presence|<documentId>|`. A device relays the message as it came (it does
+* **Information Expert.** `PresenceMessage` becomes `content` (the CBOR of `PresenceContent`: the
+  presence and what of it was sent before), `device` (the public key) and `proof`: the signature,
+  by the device, of `content` under the label `pageboard-sync/6/presence|<documentId>|`. A device relays the message as it came (it does
   today: `targets.forEach { it.trySend(message) }`), so the signature checks at every hop.
 * **Protected Variations.** The check is where the operations are checked: the replica must be one
   of the device (`union.deviceOf(replica)`, as `WaitingChanges` does), the device a member of the
-  document. A presence that does not check is dropped and counted; it does not fail the connection
-  (the device relaying may be honest, the one that made it may not be connected).
+  document. A presence relayed that does not check is dropped; it does not fail the connection
+  (the device relaying may be honest, the one that made it may not be connected). One the device at
+  the other end made itself fails the connection, as every frame not understood.
 * Signing costs one ECDSA P-256 signature per message (`DeviceIdentity`, well under a millisecond), at most as often as the
   presence is sent today (its rate is bounded by `SyncEngine`).
 
@@ -186,7 +187,7 @@ modules included.
 |---|---|---|
 | 1 | `PROTOCOL_VERSION` 6; `RestyleStrokes` (model, both stores, convergence and undo tests); `restyle_stroke` of the models keeping the id; `CLAUDE.md` (version 6) | Done: `RestyleStrokes`/`StrokeStyle`, `StrokeElement.restyle` (its inputs modeled again); the random convergence test found that an `AddElements` of a stroke already there took the stamp of its style without its style: `writeContent` now writes the style of a stroke too; `checkRestyledStrokes` run by both stores; decision 7 of `agent-full-access.md` reverted. ABI of model and store-testing recorded on purpose |
 | 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | Done: `ChangeAuthor.Model(name)` (64 characters at most, checked by `DocumentSession.admits`); the proposals accepted through `ExternalAgents` carry the name of their client (`ProposalApplier.apply(…, author)`), the library items (`propose_library`) none; Room 29 (`Migration28To29`, tested from a database of version 28); the key-value store reads the operations written before (test). ABI of model and agent recorded on purpose |
-| 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | To do |
+| 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | Done: `PresenceMessage(content, device, proof)`, the content (`PresenceContent`) in the bytes signed, decoded after the signature checks and its CBOR nesting; a presence the device at the other end made itself and that does not check fails the connection, one it relays is dropped; `ProtocolFormatTest` describes `PresenceContent` too |
 | 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | To do |
 | 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | To do |
 
@@ -198,8 +199,8 @@ modules included.
    compaction) would add a column to five tables and a field to every `ElementData`.
 3. **The trash: nothing new travels** (agreed with the maintainer, 2026-11-27): the catalog carries it; deleting for good on
    every device at once is not added, so that no device deletes the notes of another.
-4. **A presence that does not check is dropped, not a failure of the connection** (revertible): the
-   device relaying it may be honest.
+4. **A presence relayed that does not check is dropped, not a failure of the connection**
+   (revertible): the device relaying it may be honest; one made by the device at the other end fails it.
 5. **The readings of the handwriting: only the way for them** (`CombinedAttachments` and the signed
    items); what is shared, when, and the format of a reading come with the feature, without a change
    of the protocol.

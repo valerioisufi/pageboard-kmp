@@ -27,11 +27,13 @@ class ProtocolFormatTest {
     @Test
     fun theMessagesHaveTheFormatRecordedForTheVersionOfTheProtocol() {
         // The operations travel sealed, the membership in the bytes its owner signed: their content
-        // (the changes, the members) is part of the format too; so are the changes of the shared folders
+        // (the changes, the members) is part of the format too; so are the changes of the shared
+        // folders and the presence, signed in bytes too
         val format = describe(
             OpenFrame.serializer().descriptor,
             SyncMessage.serializer().descriptor,
             Operation.serializer().descriptor,
+            PresenceContent.serializer().descriptor,
             serializer<Membership>().descriptor,
             CatalogOperation.serializer().descriptor
         )
