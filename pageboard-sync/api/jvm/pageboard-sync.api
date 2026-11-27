@@ -257,6 +257,7 @@ public final class io/github/valerioisufi/pageboard/sync/RefusedChanges {
 
 public final class io/github/valerioisufi/pageboard/sync/RefusedChanges$Reason : java/lang/Enum {
 	public static final field CLOCK_AHEAD Lio/github/valerioisufi/pageboard/sync/RefusedChanges$Reason;
+	public static final field CLOCK_AHEAD_THERE Lio/github/valerioisufi/pageboard/sync/RefusedChanges$Reason;
 	public static final field NOT_ADMITTED Lio/github/valerioisufi/pageboard/sync/RefusedChanges$Reason;
 	public static final field NOT_ALLOWED Lio/github/valerioisufi/pageboard/sync/RefusedChanges$Reason;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

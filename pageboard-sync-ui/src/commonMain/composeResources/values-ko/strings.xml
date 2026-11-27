@@ -127,5 +127,6 @@
     <string name="sync_refused_not_admitted">%1$s이(가) 이 폴더에 한 일부 변경 사항이 거부되었습니다: 해당 공유에서 허용되지 않습니다.</string>
     <string name="sync_not_passed_on">%1$s의 일부 변경 사항(여기 또는 그 안의 폴더에서 한 것)은 이 기기에서 그 구성원에게 전달되지 않습니다. 이 기기는 읽기만 할 수 있습니다.</string>
     <string name="sync_refused_clock">%1$s의 변경 사항이 거부되었습니다: 이 기기 또는 %1$s의 날짜와 시간이 1시간 넘게 어긋나 있습니다. 올바르게 설정하면 다시 동기화됩니다.</string>
+    <string name="sync_refused_clock_there">%1$s이(가) 이 기기의 변경 사항을 거부했습니다: 이 기기 또는 %1$s의 날짜와 시간이 1시간 넘게 어긋나 있습니다. 올바르게 설정하면 다시 동기화됩니다.</string>
     <string name="sync_clock_off">%1$s과(와) 동기화하지 않음: 이 기기 또는 %1$s의 날짜와 시간이 1시간 넘게 어긋나 있습니다.</string>
 </resources>

@@ -26,6 +26,7 @@ class SerialNamesTest {
                 "attachments",
                 "catalogOperations",
                 "challenge",
+                "closing",
                 "documentHeads",
                 "hello",
                 "joinRefused",

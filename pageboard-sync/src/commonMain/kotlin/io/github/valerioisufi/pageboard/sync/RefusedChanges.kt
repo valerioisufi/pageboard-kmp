@@ -38,6 +38,14 @@ public class RefusedChanges internal constructor(
          * carrying them is closed, and made again until the clocks agree; forgotten once a change
          * of that replica is taken.
          */
-        CLOCK_AHEAD
+        CLOCK_AHEAD,
+
+        /**
+         * Changes of this device refused by the device [RefusedChanges.device] (of
+         * [RefusedChanges.replica]), stamped more than an hour ahead of its clock: the clock of this
+         * device or of that one is off (told by that device as it closed the connection,
+         * `docs/plans/protocol-6.md`). Forgotten once a change of that replica is taken.
+         */
+        CLOCK_AHEAD_THERE
     }
 }

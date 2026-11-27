@@ -13,7 +13,8 @@ import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
  * memberships of the other accesses of a document (`accessMembership`), the grants and the
  * folders of a membership, and `shareItem`; version 5 adds `fontFamily`, `continueNumberingFrom`,
  * and `maxHeight` on `TextData`; version 6 is what the first release carries
- * (`docs/plans/protocol-6.md`): `restyleStrokes`.
+ * (`docs/plans/protocol-6.md`): `restyleStrokes`, the author of an operation, the presence and
+ * the items beside a document signed, `closing`.
  */
 internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
     1 to """
@@ -641,6 +642,7 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         catalogComposite CLASS(changes: List<io.github.valerioisufi.pageboard.store.space.CatalogChange>)
         catalogOperations CLASS(operations: List<io.github.valerioisufi.pageboard.sync.protocol.SealedOperation>)
         challenge CLASS(nonce: List<kotlin.Byte>)
+        closing CLASS(reason: io.github.valerioisufi.pageboard.sync.ClosingReason)
         composite CLASS(changes: List<io.github.valerioisufi.pageboard.model.change.DocumentChange>)
         confirmGiver CLASS(id: kotlin.String, replica: kotlin.String)
         custom CLASS(id: kotlin.String, elementType: kotlin.String, version: kotlin.Int, payload: List<kotlin.Byte>, x: kotlin.Float, y: kotlin.Float, width: kotlin.Float, height: kotlin.Float, rotation?: kotlin.Float, order?: ElementOrder?, locked?: kotlin.Boolean, layerId?: kotlin.String?)
@@ -683,6 +685,7 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.store.space.CatalogChange SEALED(type: kotlin.String, value: kotlinx.serialization.Sealed<CatalogChange>)
         io.github.valerioisufi.pageboard.store.space.CatalogOperation CLASS(id: io.github.valerioisufi.pageboard.model.change.OperationId, stamp: Stamp, change: io.github.valerioisufi.pageboard.store.space.CatalogChange)
         io.github.valerioisufi.pageboard.sync.AttachmentAsk CLASS(key: kotlin.String, version: kotlin.String, from?: kotlin.Long)
+        io.github.valerioisufi.pageboard.sync.ClosingReason ENUM(CLOCK_AHEAD)
         io.github.valerioisufi.pageboard.sync.ItemVersion CLASS(version: kotlin.String, size: kotlin.Long, sha256: kotlin.String, device: kotlin.String, proof: ByteString)
         io.github.valerioisufi.pageboard.sync.Presence CLASS(documentId: kotlin.String, pageId?: kotlin.String?, x?: kotlin.Float, y?: kotlin.Float, stroke?: kotlin.Long, ink?: List<kotlin.Float>, inkTool?: kotlin.String, inkColor?: kotlin.Int, inkSize?: kotlin.Float, inkInput?: kotlin.String, inkCancelled?: kotlin.Boolean, text?: text?, textPageId?: kotlin.String?, selection?: io.github.valerioisufi.pageboard.model.SelectionActivity?, shapeDraft?: io.github.valerioisufi.pageboard.model.shape.ShapeDraftActivity?, replica?: kotlin.String, name?: kotlin.String, sequence?: kotlin.Long)
         io.github.valerioisufi.pageboard.sync.PresenceContent CLASS(presence: io.github.valerioisufi.pageboard.sync.Presence, inkFrom?: kotlin.Int, textKept?: kotlin.Boolean, selectionKept?: kotlin.Boolean)
@@ -713,7 +716,7 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         kotlinx.serialization.Sealed<ElementData> CONTEXTUAL(custom: custom, image: image, pdf: pdf, stroke: stroke, text: text, textMarkup: textMarkup)
         kotlinx.serialization.Sealed<PageBackground> CONTEXTUAL(Dotted: Dotted, Grid: Grid, Ruled: Ruled, Solid: Solid)
         kotlinx.serialization.Sealed<Placement> CONTEXTUAL(box: box, stroke: stroke, text: text)
-        kotlinx.serialization.Sealed<SyncMessage> CONTEXTUAL(accessMembership: accessMembership, admission: admission, attachmentPart: attachmentPart, attachmentRequest: attachmentRequest, attachments: attachments, catalogOperations: catalogOperations, challenge: challenge, addresses: addresses, documentHeads: documentHeads, hello: hello, joinRefused: joinRefused, key: key, versions: versions, leave: leave, membership: membership, membershipQuery: membershipQuery, operations: operations, ping: ping, presence: presence, resourceChunk: resourceChunk, resourceMissing: resourceMissing, resourceRequest: resourceRequest, snapshot: snapshot)
+        kotlinx.serialization.Sealed<SyncMessage> CONTEXTUAL(accessMembership: accessMembership, admission: admission, attachmentPart: attachmentPart, attachmentRequest: attachmentRequest, attachments: attachments, catalogOperations: catalogOperations, challenge: challenge, closing: closing, addresses: addresses, documentHeads: documentHeads, hello: hello, joinRefused: joinRefused, key: key, versions: versions, leave: leave, membership: membership, membershipQuery: membershipQuery, operations: operations, ping: ping, presence: presence, resourceChunk: resourceChunk, resourceMissing: resourceMissing, resourceRequest: resourceRequest, snapshot: snapshot)
         leave OBJECT()
         lockElements CLASS(pageId: kotlin.String, ids: List<kotlin.String>, locked: kotlin.Boolean)
         membership CLASS(membership: io.github.valerioisufi.pageboard.sync.protocol.SignedMembership)

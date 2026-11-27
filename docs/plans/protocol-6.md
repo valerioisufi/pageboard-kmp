@@ -168,8 +168,8 @@ Variations).
 
 * **Information Expert.** A new message `Closing(reason)`, `reason` one of an enum of the protocol
   (`CLOCK_AHEAD` today), sent before the connection is closed for a reason the other device can act
-  on. The device closed on reports it as `RefusedChanges.Reason.CLOCK_AHEAD` with the device that
-  refused, so the interface of `reliability-fixes.md` shows it on both sides. An unknown reason fails
+  on. The device closed on reports it as `RefusedChanges.Reason.CLOCK_AHEAD_THERE` with the device
+  that refused, so the interface of `reliability-fixes.md` shows it on both sides. An unknown reason fails
   the connection as every frame not understood.
 
 ### What stays as it is
@@ -191,7 +191,7 @@ modules included.
 | 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | Done: `ChangeAuthor.Model(name)` (64 characters at most, checked by `DocumentSession.admits`); the proposals accepted through `ExternalAgents` carry the name of their client (`ProposalApplier.apply(…, author)`), the library items (`propose_library`) none; Room 29 (`Migration28To29`, tested from a database of version 28); the key-value store reads the operations written before (test). ABI of model and agent recorded on purpose |
 | 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | Done: `PresenceMessage(content, device, proof)`, the content (`PresenceContent`) in the bytes signed, decoded after the signature checks and its CBOR nesting; a presence the device at the other end made itself and that does not check fails the connection, one it relays is dropped; `ProtocolFormatTest` describes `PresenceContent` too |
 | 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | Done: `ItemVersion` and `ItemSignatures` (hashed and signed the first time a version is offered, kept in memory; a version received kept with the signature of its device); an offer not signed, or of a reader, fails the connection; only a version offered is received, its bytes hashed as they come and dropped when they differ; a transfer interrupted goes on only with the hash of what came (else from the start); `DocumentAttachments.takesFrom` and `owns`, `CombinedAttachments` (`+`); `LectureRecords.isTimely`. Not done: the `by` of a lecture stamp checked against the signer (left for later). ABI of model recorded on purpose |
-| 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | To do |
+| 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | Done: `Closing(ClosingReason.CLOCK_AHEAD)`, sent alone and last on the channel once its sender stopped; the device closed on keeps `RefusedChanges.Reason.CLOCK_AHEAD_THERE` with the device that refused, shown by the share sheet (`sync_refused_clock_there`, seven languages) and by the notice on the canvas; forgotten once a change of that device is taken. ABI of sync recorded on purpose. The screenshots of the share sheet with the new notice not recorded (the existing ones unchanged) |
 
 ## Decisions
 

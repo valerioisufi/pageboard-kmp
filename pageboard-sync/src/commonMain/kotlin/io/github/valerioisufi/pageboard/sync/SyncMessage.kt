@@ -243,6 +243,18 @@ internal class AttachmentPart(
 @SerialName("addresses")
 internal class DeviceAddresses(val addresses: List<DeviceAddress>) : SyncMessage
 
+/** Why a device closes a connection, when the other one can act on it (see [Closing]). */
+@Serializable
+internal enum class ClosingReason {
+    /** Changes of the other device stamped more than an hour ahead of the clock here (`RefusedChanges.Reason.CLOCK_AHEAD`). */
+    CLOCK_AHEAD
+}
+
+/** The device closes the connection for [reason], sent before it does (since protocol 6). */
+@Serializable
+@SerialName("closing")
+internal data class Closing(val reason: ClosingReason) : SyncMessage
+
 /** A connection with nothing to send says it is still there (see [SyncEngine]). */
 @Serializable
 @SerialName("ping")

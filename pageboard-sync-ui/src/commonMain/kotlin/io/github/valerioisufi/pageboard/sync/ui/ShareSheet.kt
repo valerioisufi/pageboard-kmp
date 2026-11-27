@@ -332,6 +332,7 @@ private fun Notices(state: SharingState, actions: SharingActions) {
             RefusedChanges.Reason.NOT_ALLOWED -> stringResource(Res.string.sync_refused_not_allowed, name)
             RefusedChanges.Reason.NOT_ADMITTED -> stringResource(Res.string.sync_refused_not_admitted, name)
             RefusedChanges.Reason.CLOCK_AHEAD -> stringResource(Res.string.sync_refused_clock, name)
+            RefusedChanges.Reason.CLOCK_AHEAD_THERE -> stringResource(Res.string.sync_refused_clock_there, name)
         }
         Notice(PageboardIcons.TriangleAlert, text)
     }

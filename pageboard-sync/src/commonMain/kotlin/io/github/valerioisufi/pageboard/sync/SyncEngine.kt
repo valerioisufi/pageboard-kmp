@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -509,7 +510,7 @@ public class SyncEngine(
             val (replica, reason) = key
             val device = when (reason) {
                 RefusedChanges.Reason.NOT_ADMITTED -> folder?.deviceOf(replica)
-                RefusedChanges.Reason.CLOCK_AHEAD -> union?.deviceOf(replica) ?: folder?.deviceOf(replica)
+                RefusedChanges.Reason.CLOCK_AHEAD, RefusedChanges.Reason.CLOCK_AHEAD_THERE -> union?.deviceOf(replica) ?: folder?.deviceOf(replica)
                 RefusedChanges.Reason.NOT_ALLOWED -> union?.deviceOf(replica)
             }
             RefusedChanges(itemId, replica, device, count, reason)
@@ -525,8 +526,20 @@ public class SyncEngine(
     /** A change of each of [replicas] was taken for [itemId]: their clocks agree with this one again. */
     private suspend fun forgetClockRefusals(itemId: String, replicas: Set<String>) = refusalsLock.withLock {
         val byReplica = refusals[itemId] ?: return@withLock
-        if (byReplica.keys.removeAll { (replica, reason) -> reason == RefusedChanges.Reason.CLOCK_AHEAD && replica in replicas } && byReplica.isEmpty()) {
+        val clock = setOf(RefusedChanges.Reason.CLOCK_AHEAD, RefusedChanges.Reason.CLOCK_AHEAD_THERE)
+        if (byReplica.keys.removeAll { (replica, reason) -> reason in clock && replica in replicas } && byReplica.isEmpty()) {
             refusals.remove(itemId)
+        }
+    }
+
+    /**
+     * The device at the other end of [link] closes it for [reason]: what it refused of this device
+     * is kept to be told (see [RefusedChanges.Reason.CLOCK_AHEAD_THERE]).
+     */
+    private suspend fun onClosing(link: Link, reason: ClosingReason) {
+        val peer = link.peer ?: return
+        when (reason) {
+            ClosingReason.CLOCK_AHEAD -> refuse(link.documentId, RefusedChanges.Reason.CLOCK_AHEAD_THERE, listOf(OperationId(peer.replica, 0)))
         }
     }
 
@@ -1069,6 +1082,9 @@ public class SyncEngine(
          */
         var closing = false
 
+        /** Why this device closes the connection, told to the other one as it does (see [Closing]). */
+        var closingReason: ClosingReason? = null
+
         /** Seals and opens the operations with the key of this connection. */
         val seal = OperationSeal(match.key)
 
@@ -1190,7 +1206,12 @@ public class SyncEngine(
             // What the other device sent made its handling fail: its connection closes, this device
             // and its other connections go on (what another device sends is untrusted)
         } finally {
-            sender.cancel()
+            val reason = link.closingReason
+            if (reason == null) sender.cancel() else withContext(NonCancellable) {
+                // Told last, alone on the channel
+                sender.cancelAndJoin()
+                withTimeoutOrNull(CLOSE_DELAY_MS) { runCatching { link.channel.send(SyncCodec.encode(Closing(reason))) } }
+            }
             transfers?.cancel()
             link.channel.close()
             withContext(NonCancellable) { detach(link) }
@@ -1295,6 +1316,7 @@ public class SyncEngine(
             is ResourceChunk -> onResourceChunk(link, message)
             is ResourceMissing -> link.requested.remove(message.id)
             is PresenceMessage -> onPresence(link, message)
+            is Closing -> onClosing(link, message.reason)
             is AttachmentVersions -> onAttachmentVersions(link, message.versions)
             is AttachmentRequest -> message.asks.forEach { link.attachmentRequests.trySend(it) }
             is AttachmentPart -> onAttachmentPart(link, message)
@@ -2108,7 +2130,9 @@ public class SyncEngine(
                             throw SyncException("A change of a folder not admitted")
                         }
                         if (!library.admits(spaceId, item.first)) {
-                            refuse(spaceId, if (isAhead(item.first.stamp)) RefusedChanges.Reason.CLOCK_AHEAD else RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
+                            val ahead = isAhead(item.first.stamp)
+                            refuse(spaceId, if (ahead) RefusedChanges.Reason.CLOCK_AHEAD else RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
+                            if (ahead) link.closingReason = ClosingReason.CLOCK_AHEAD
                             throw SyncException("A change of a folder not admitted")
                         }
                         batch += item
@@ -2245,7 +2269,10 @@ public class SyncEngine(
         val refused = sync.open.edit { session -> allowed.firstOrNull { !session.admits(it.operation) } }
         if (refused != null) {
             val id = refused.operation.id
-            if (isAhead(refused.operation.stamp)) refuse(link.documentId, RefusedChanges.Reason.CLOCK_AHEAD, listOf(id))
+            if (isAhead(refused.operation.stamp)) {
+                refuse(link.documentId, RefusedChanges.Reason.CLOCK_AHEAD, listOf(id))
+                link.closingReason = ClosingReason.CLOCK_AHEAD
+            }
             throw SyncException("An operation ${id.replica}/${id.sequence} stamped ${refused.operation.stamp}, ahead or carrying stamps after its own")
         }
         // Kept to give them on, as they came

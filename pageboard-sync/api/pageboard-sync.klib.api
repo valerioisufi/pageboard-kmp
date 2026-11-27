@@ -382,6 +382,7 @@ final class io.github.valerioisufi.pageboard.sync/RefusedChanges { // io.github.
 
     final enum class Reason : kotlin/Enum<io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason> { // io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason|null[0]
         enum entry CLOCK_AHEAD // io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason.CLOCK_AHEAD|null[0]
+        enum entry CLOCK_AHEAD_THERE // io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason.CLOCK_AHEAD_THERE|null[0]
         enum entry NOT_ADMITTED // io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason.NOT_ADMITTED|null[0]
         enum entry NOT_ALLOWED // io.github.valerioisufi.pageboard.sync/RefusedChanges.Reason.NOT_ALLOWED|null[0]
 

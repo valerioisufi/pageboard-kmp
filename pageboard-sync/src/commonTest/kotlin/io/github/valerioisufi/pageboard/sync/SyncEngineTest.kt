@@ -1244,11 +1244,28 @@ class SyncEngineTest {
         val hours = 2 * 60 * 60 * 1000L
         val ahead = impostor(bob, ada, document.id)
         ahead.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, bobReplica, 1, RenameDocument("Ahead"), bob.identity, Stamp(currentTimeMillis() + hours, 0, bobReplica))))))
+        // Told to Bob as the connection closes
+        assertTrue(messages(ahead).any { it is Closing && it.reason == ClosingReason.CLOCK_AHEAD })
         assertTrue(isClosed(ahead))
         advanceUntilIdle()
         val refused = ada.engine.refusedOf(document.id).single()
         assertEquals(RefusedChanges.Reason.CLOCK_AHEAD, refused.reason)
         assertEquals(bob.identity.publicKey, refused.device)
+
+        // Bob told so keeps it, with the device of Ada, until a change of Ada is taken
+        val closing = impostor(ada, bob, document.id)
+        closing.send(SyncCodec.encode(Closing(ClosingReason.CLOCK_AHEAD)))
+        advanceUntilIdle()
+        val there = bob.engine.refusedOf(document.id).single()
+        assertEquals(RefusedChanges.Reason.CLOCK_AHEAD_THERE, there.reason)
+        assertEquals(ada.identity.publicKey, there.device)
+        closing.close()
+        advanceUntilIdle()
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        ada.change(document.id) { RenameDocument("Optics") }
+        advanceUntilIdle()
+        assertTrue(bob.engine.refusedOf(document.id).isEmpty())
 
         // The clock set right: the change made again is taken, and the refusal forgotten
         val again = impostor(bob, ada, document.id)

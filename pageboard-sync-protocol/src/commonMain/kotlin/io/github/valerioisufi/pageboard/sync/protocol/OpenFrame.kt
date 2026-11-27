@@ -6,8 +6,10 @@ import kotlinx.serialization.cbor.Cbor
 
 /**
  * The version of the protocol of the synchronization. 6: what the first release carries
- * (`docs/plans/protocol-6.md`): strokes restyled keeping their id (`restyleStrokes`). 5: custom font family (`fontFamily`),
- * cross-box list numbering continuation (`continueNumberingFrom`), and manual chain height
+ * (`docs/plans/protocol-6.md`): strokes restyled keeping their id (`restyleStrokes`), the author
+ * of an operation (`ChangeAuthor`), the presence signed by its device, the items beside a document
+ * signed with the hash of their bytes (`ItemVersion`), the reason of a closing (`closing`).
+ * 5: custom font family (`fontFamily`), cross-box list numbering continuation (`continueNumberingFrom`), and manual chain height
  * (`maxHeight`) on texts (`docs/plans/text-editor-enhancements.md`). 4: a document shared on its
  * own and through shared folders at once, the memberships of its other accesses given to check
  * their members (`AccessMembership`), the grants of the owners (`Membership.grants`) and the

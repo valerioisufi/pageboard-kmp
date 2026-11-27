@@ -127,5 +127,6 @@
     <string name="sync_refused_not_admitted">Alcune modifiche di %1$s a questa cartella sono state rifiutate: la sua condivisione non le permette.</string>
     <string name="sync_not_passed_on">Alcune modifiche in %1$s, fatte qui o in una cartella al suo interno, non raggiungono le sue persone da questo dispositivo, che può solo leggerla.</string>
     <string name="sync_refused_clock">Le modifiche di %1$s sono rifiutate: la data e l\'ora di questo dispositivo o di %1$s sono sbagliate di oltre un\'ora. Correggile per sincronizzare di nuovo.</string>
+    <string name="sync_refused_clock_there">%1$s rifiuta le modifiche di questo dispositivo: la data e l\'ora di questo dispositivo o di %1$s sono sbagliate di oltre un\'ora. Correggile per sincronizzare di nuovo.</string>
     <string name="sync_clock_off">Sincronizzazione con %1$s ferma: la data e l\'ora di questo dispositivo o di %1$s sono sbagliate di oltre un\'ora.</string>
 </resources>

@@ -156,7 +156,7 @@ private fun BoxScope.ClockOffNotice(collaboration: Collaboration, documentId: St
     val memberships by collaboration.memberships.collectAsState()
     LaunchedEffect(documentId) {
         while (true) {
-            devices = collaboration.refusedOf(documentId).filter { it.reason == RefusedChanges.Reason.CLOCK_AHEAD }.map { it.device }.distinct()
+            devices = collaboration.refusedOf(documentId).filter { it.reason == RefusedChanges.Reason.CLOCK_AHEAD || it.reason == RefusedChanges.Reason.CLOCK_AHEAD_THERE }.map { it.device }.distinct()
             delay(CLOCK_OFF_CHECK_MS)
         }
     }

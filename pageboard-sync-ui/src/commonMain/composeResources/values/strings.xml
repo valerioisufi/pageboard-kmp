@@ -127,5 +127,6 @@
     <string name="sync_refused_not_admitted">Some changes of %1$s to this folder were refused: its sharing does not allow them.</string>
     <string name="sync_not_passed_on">Some changes in %1$s, made here or in a folder inside it, do not reach its people from this device, which can only read it.</string>
     <string name="sync_refused_clock">Changes of %1$s are refused: the date and time of this device or of %1$s are off by more than an hour. Set them right to sync again.</string>
+    <string name="sync_refused_clock_there">The changes of this device are refused by %1$s: the date and time of this device or of %1$s are off by more than an hour. Set them right to sync again.</string>
     <string name="sync_clock_off">Not syncing with %1$s: the date and time of this device or of %1$s are off by more than an hour.</string>
 </resources>
