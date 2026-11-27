@@ -617,7 +617,7 @@ to run.
 | Phase | Content | Status |
 |---|---|---|
 | 7a. The measures | `dv_iroh_stats`, `IrohBridge.stats` (JNI and cinterop), `ConnectionMeasure` and `NetworkReport` (sync), `SyncNetwork.report()`, `ConnectionMeasures`, `IrohSync.measures`, the section of the report; the strings in the 7 languages. Tests: Rust (the bytes of a relayed and of a direct connection between two endpoints with the dev relay), JVM and iOS simulator (a device joining: the times in order, the owner named once authorized, the bytes, through the dev relay on the JVM; the 64 kept; the kinds of the addresses), the report (its lines from a fixture) | done |
-| 7b. What to run | [real-network-tests.md](real-network-tests.md): the builds to install, the scenarios, what to copy and where to write it, the table to fill | proposed |
+| 7b. What to run | [real-network-tests.md](real-network-tests.md): the builds to install, the scenarios, what to copy and where to write it, the table to fill | done |
 | 7c. The runs | The maintainer, with the devices (see 7b); the results here | to do (the maintainer) |
 
 **Decisions.**

@@ -65,6 +65,7 @@ who uses the applications or the libraries.
 | [ink-latency](ink-latency.md) | Ink latency |
 | [instances](instances.md) | The store and the sessions as instances |
 | [internet-sync](internet-sync.md) | Synchronization over the internet |
+| [real-network-tests](real-network-tests.md) | What the maintainer runs on real networks (phase 7 of internet-sync) |
 | [ios-stability](ios-stability.md) | The crashes and the lag of the iPhone |
 | [last-place](last-place.md) | The last place of a document |
 | [lecture-assistant](lecture-assistant.md) | Lecture assistant: the transcription model chosen, the review on request |
