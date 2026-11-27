@@ -70,4 +70,3 @@ public class DocumentKey private constructor(private val bytes: ByteArray) {
     }
 }
 
-private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }

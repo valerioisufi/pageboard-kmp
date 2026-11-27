@@ -252,6 +252,16 @@ final class io.github.valerioisufi.pageboard.sync.protocol/Invitation { // io.gi
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync.protocol/MailboxKey { // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey|null[0]
+    final val capability // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.capability|{}capability[0]
+        final fun <get-capability>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.capability.<get-capability>|<get-capability>(){}[0]
+    final val id // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.id|{}id[0]
+        final fun <get-id>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.id.<get-id>|<get-id>(){}[0]
+
+    final fun slot(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.slot|slot(kotlin.String){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.toString|toString(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync.protocol/Member { // io.github.valerioisufi.pageboard.sync.protocol/Member|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role, kotlin/Long? = ...) // io.github.valerioisufi.pageboard.sync.protocol/Member.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Long?){}[0]
 
@@ -453,6 +463,26 @@ final class io.github.valerioisufi.pageboard.sync.protocol/Placement { // io.git
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync.protocol/RecordSeal { // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal|null[0]
+    constructor <init>(io.github.valerioisufi.pageboard.sync.protocol/MailboxKey) // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.<init>|<init>(io.github.valerioisufi.pageboard.sync.protocol.MailboxKey){}[0]
+
+    final fun open(io.github.valerioisufi.pageboard.sync.protocol/RecordPlace, kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.open|open(io.github.valerioisufi.pageboard.sync.protocol.RecordPlace;kotlin.ByteArray){}[0]
+    final fun seal(io.github.valerioisufi.pageboard.sync.protocol/RecordPlace, kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.seal|seal(io.github.valerioisufi.pageboard.sync.protocol.RecordPlace;kotlin.ByteArray){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion|null[0]
+        final const val MAX_PADDED // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_PADDED|{}MAX_PADDED[0]
+            final fun <get-MAX_PADDED>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_PADDED.<get-MAX_PADDED>|<get-MAX_PADDED>(){}[0]
+        final const val MAX_PAYLOAD // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_PAYLOAD|{}MAX_PAYLOAD[0]
+            final fun <get-MAX_PAYLOAD>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_PAYLOAD.<get-MAX_PAYLOAD>|<get-MAX_PAYLOAD>(){}[0]
+        final const val MAX_RECORD // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_RECORD|{}MAX_RECORD[0]
+            final fun <get-MAX_RECORD>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MAX_RECORD.<get-MAX_RECORD>|<get-MAX_RECORD>(){}[0]
+        final const val MIN_PADDED // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MIN_PADDED|{}MIN_PADDED[0]
+            final fun <get-MIN_PADDED>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.MIN_PADDED.<get-MIN_PADDED>|<get-MIN_PADDED>(){}[0]
+        final const val OVERHEAD // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.OVERHEAD|{}OVERHEAD[0]
+            final fun <get-OVERHEAD>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordSeal.Companion.OVERHEAD.<get-OVERHEAD>|<get-OVERHEAD>(){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync.protocol/SealedOperation { // io.github.valerioisufi.pageboard.sync.protocol/SealedOperation|null[0]
     constructor <init>(kotlin/String, kotlin/Long, kotlin/ByteArray, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/SealedOperation.<init>|<init>(kotlin.String;kotlin.Long;kotlin.ByteArray;kotlin.ByteArray){}[0]
 
@@ -514,6 +544,56 @@ final class io.github.valerioisufi.pageboard.sync.protocol/SignedMembership { //
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot { // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/ByteArray, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.<init>|<init>(kotlin.String;kotlin.String;kotlin.ByteArray;kotlin.ByteArray){}[0]
+
+    final val documentId // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.documentId|{}documentId[0]
+        final fun <get-documentId>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.documentId.<get-documentId>|<get-documentId>(){}[0]
+    final val giver // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.giver|{}giver[0]
+        final fun <get-giver>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.giver.<get-giver>|<get-giver>(){}[0]
+    final val snapshot // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.snapshot|{}snapshot[0]
+        final fun <get-snapshot>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.snapshot.<get-snapshot>|<get-snapshot>(){}[0]
+
+    final fun isSigned(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.isSigned|isSigned(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot> { // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot) // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot> // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.Companion.serializer|serializer(){}[0]
+        final fun sign(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/String, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot // io.github.valerioisufi.pageboard.sync.protocol/SignedSnapshot.Companion.sign|sign(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.String;kotlin.ByteArray){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/SignedVersions { // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.<init>|<init>(kotlin.ByteArray;kotlin.ByteArray){}[0]
+
+    final val bytes // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.bytes.<get-bytes>|<get-bytes>(){}[0]
+
+    final fun open(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/Versions? // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.open|open(kotlin.String){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync.protocol/SignedVersions> { // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync.protocol/SignedVersions // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync.protocol/SignedVersions) // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.protocol.SignedVersions){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync.protocol/SignedVersions> // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.Companion.serializer|serializer(){}[0]
+        final fun sign(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, io.github.valerioisufi.pageboard.sync.protocol/Versions): io.github.valerioisufi.pageboard.sync.protocol/SignedVersions // io.github.valerioisufi.pageboard.sync.protocol/SignedVersions.Companion.sign|sign(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;io.github.valerioisufi.pageboard.sync.protocol.Versions){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync.protocol/SpaceRef { // io.github.valerioisufi.pageboard.sync.protocol/SpaceRef|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>? = ...) // io.github.valerioisufi.pageboard.sync.protocol/SpaceRef.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Long>?){}[0]
 
@@ -552,6 +632,53 @@ final class io.github.valerioisufi.pageboard.sync.protocol/SyncException : kotli
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // io.github.valerioisufi.pageboard.sync.protocol/SyncException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.sync.protocol/Versions { // io.github.valerioisufi.pageboard.sync.protocol/Versions|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>>) // io.github.valerioisufi.pageboard.sync.protocol/Versions.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>){}[0]
+
+    final val device // io.github.valerioisufi.pageboard.sync.protocol/Versions.device|{}device[0]
+        final fun <get-device>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Versions.device.<get-device>|<get-device>(){}[0]
+    final val sharing // io.github.valerioisufi.pageboard.sync.protocol/Versions.sharing|{}sharing[0]
+        final fun <get-sharing>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Versions.sharing.<get-sharing>|<get-sharing>(){}[0]
+    final val versions // io.github.valerioisufi.pageboard.sync.protocol/Versions.versions|{}versions[0]
+        final fun <get-versions>(): kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> // io.github.valerioisufi.pageboard.sync.protocol/Versions.versions.<get-versions>|<get-versions>(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync.protocol/Versions> { // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync.protocol/Versions // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync.protocol/Versions) // io.github.valerioisufi.pageboard.sync.protocol/Versions.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.protocol.Versions){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/Versions.Companion|null[0]
+        final val $childSerializers // io.github.valerioisufi.pageboard.sync.protocol/Versions.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync.protocol/Versions> // io.github.valerioisufi.pageboard.sync.protocol/Versions.Companion.serializer|serializer(){}[0]
+    }
+}
+
+sealed class io.github.valerioisufi.pageboard.sync.protocol/RecordPlace { // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace|null[0]
+    final class Slot : io.github.valerioisufi.pageboard.sync.protocol/RecordPlace { // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot|null[0]
+        constructor <init>(kotlin/String) // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.<init>|<init>(kotlin.String){}[0]
+
+        final val name // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.name|{}name[0]
+            final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.toString|toString(){}[0]
+    }
+
+    final object Log : io.github.valerioisufi.pageboard.sync.protocol/RecordPlace { // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Log|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Log.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Log.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Log.toString|toString(){}[0]
+    }
+}
+
 final object io.github.valerioisufi.pageboard.sync.protocol/Capability { // io.github.valerioisufi.pageboard.sync.protocol/Capability|null[0]
     final const val BRING_SHARED // io.github.valerioisufi.pageboard.sync.protocol/Capability.BRING_SHARED|{}BRING_SHARED[0]
         final fun <get-BRING_SHARED>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Capability.BRING_SHARED.<get-BRING_SHARED>|<get-BRING_SHARED>(){}[0]
@@ -565,3 +692,5 @@ final const val io.github.valerioisufi.pageboard.sync.protocol/MAX_FRAME_SIZE //
     final fun <get-MAX_FRAME_SIZE>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MAX_FRAME_SIZE.<get-MAX_FRAME_SIZE>|<get-MAX_FRAME_SIZE>(){}[0]
 final const val io.github.valerioisufi.pageboard.sync.protocol/PROTOCOL_VERSION // io.github.valerioisufi.pageboard.sync.protocol/PROTOCOL_VERSION|{}PROTOCOL_VERSION[0]
     final fun <get-PROTOCOL_VERSION>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/PROTOCOL_VERSION.<get-PROTOCOL_VERSION>|<get-PROTOCOL_VERSION>(){}[0]
+
+final fun (io.github.valerioisufi.pageboard.sync.protocol/DocumentKey).io.github.valerioisufi.pageboard.sync.protocol/mailbox(): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/mailbox|mailbox@io.github.valerioisufi.pageboard.sync.protocol.DocumentKey(){}[0]

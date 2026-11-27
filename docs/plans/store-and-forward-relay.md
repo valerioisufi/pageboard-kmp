@@ -574,8 +574,8 @@ Not changed:
 
 | Phase | Content | Status |
 |---|---|---|
-| 0. This plan | Written, the decisions below for the maintainer | proposed |
-| 1. Keys and records | `DocumentKey.mailbox()` / `MailboxKey`, `RecordSeal` (padding; the mailbox, the place and the version authenticated), `SignedVersions`, `SignedSnapshot`; no change of behaviour. Tests: the derivations fixed from a known key and none of them derived from the tag; a record of another mailbox, place or version refused; bytes changed refused; the padding; random bytes to `open` and to the decoders | to do |
+| 0. This plan | Written, the decisions below for the maintainer | approved (2026-11-27) |
+| 1. Keys and records | `DocumentKey.mailbox()` / `MailboxKey`, `RecordSeal` (padding; the mailbox, the place and the version authenticated), `SignedVersions`, `SignedSnapshot`; no change of behaviour. Tests: the derivations fixed from a known key and none of them derived from the tag; a record of another mailbox, place or version refused; bytes changed refused; the padding; random bytes to `open` and to the decoders | done |
 | 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | to do |
 | 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | to do |
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | to do |
@@ -633,7 +633,14 @@ commit.
 
 ## Decisions
 
-### For the maintainer
+### Taken by the maintainer (2026-11-27)
+
+The plan approved with every decision below as proposed: `PROTOCOL_VERSION` 7, the store in Rust
+in the crate of the bridge, one token, 30 days and 64 MiB per mailbox, the snapshots (phase 5) and
+the compaction through the store (phase 4) in this plan, an endpoint of its own for each visit,
+records padded, one copy per access.
+
+### Proposed to the maintainer
 
 1. **`PROTOCOL_VERSION` 7** for what the devices leave in the store, with the ALPN of iroh
    following (`pageboard/sync/7`). The alternative is to keep 6 and record the new entries under
@@ -711,6 +718,19 @@ commit.
   the refactor before the store uses it.
 * **Visits every 5 minutes in the foreground and every 30 in the Android background service**,
   while a member is not connected.
+
+### Phase 1 results
+
+* `DocumentKey.mailbox()` gives a `MailboxKey`: `capability`, `id` (its SHA-256), the key of the
+  records and `slot(name)`, each an HMAC-SHA256 of the key with a label holding
+  `PROTOCOL_VERSION`. Their values for a known key are fixed by `MailboxTest`, and were checked by
+  another implementation (Python, `hmac` and `hashlib`); they change with the version (phase 3).
+* `RecordSeal` and `RecordPlace` (`Log`, `Slot(name)`): the payload with its length, padded with
+  zeros to a power of two from 1 KiB to 1 MiB, AES-256-GCM with the version, the identifier of the
+  mailbox and the place authenticated. Opening checks the size, the padding (zeros) and the length.
+* `Versions` / `SignedVersions` (CBOR, signed by its device after a label of its own, taken for its
+  access only) and `SignedSnapshot` (the document, the giver, the bytes of the snapshot, signed).
+* No behaviour changes: nothing uses them yet.
 
 ## Left for later
 
