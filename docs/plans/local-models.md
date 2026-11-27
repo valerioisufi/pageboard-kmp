@@ -457,7 +457,7 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 
 | Phase | Content | Status |
 |---|---|---|
-| 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | proposed |
+| 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | done |
 | 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | proposed (needs the material) |
 | 7. iOS | LiteRT-LM 0.20.0 everywhere, `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | proposed |
 | 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
@@ -470,7 +470,13 @@ gets no microphone permission without asking the student.
 
 ### Decisions
 
-#### For the maintainer
+#### Taken by the maintainer (2026-11-27)
+
+The plan approved as proposed: the lecture of the bench copied read-only for 6b; whisper.cpp
+removed only if the measure holds (decision 2 below); Ollama removed in phase 9; LiteRT-LM 0.20.0
+on every platform; the xcframework downloaded and checked at build time.
+
+#### Proposed to the maintainer
 
 1. **The material of the measure (6b).** `SpeechBench` needs ten minutes of a real lecture with its
    transcript. Proposed: the student names a lecture, and it is copied read-only from the data
@@ -494,6 +500,21 @@ gets no microphone permission without asking the student.
   whisper.cpp is preferred where it runs and its model is set, until phase 9 decides.
 * Clips of 30 s for Gemma 4, cut at a pause from 25 s; plain text, no schema; one segment a clip.
 * The files of whisper left on the disk after phase 9 are listed and deleted only on request.
+* **Phase 6a, as built:**
+  * whisper.cpp is chosen where it runs and has a model (the one of the settings, or one
+    downloaded); a computer without one transcribes with the device;
+  * `GemmaTranscriber` cuts any piece into clips (25 s aimed, 30 s at most), so the length of the
+    updates of the settings (30 to 120 s) does not matter; the model stays loaded 5 minutes between
+    two pieces and is freed by `close`;
+  * `canTranscribeHere(deviceModels)` is what the application gives to `AssistantSettingsStore`:
+    whether whisper.cpp or the runtime runs, not whether a model is downloaded (as for whisper.cpp
+    before: a model missing is said by the transcription);
+  * the settings show the model of the device for the transcription where whisper.cpp does not
+    run (the tablets), with its own hint, and the card of whisper only where it runs;
+  * the whisper models are downloaded at a fixed revision of their repository
+    (`5359861c`), each checked by its SHA-256 (from the API of Hugging Face, 2026-11-27), through
+    `downloadVerified` of `pageboard-ml`, taken out of `ModelDownloads` (which uses it); a `.part`
+    left by the version before is resumed and checked whole.
 * The settings version 3 drops the keys of Ollama and whisper rather than keeping them unused: a
   previous version reading a file of version 3 takes its defaults for them (it ignores nothing it
   needs: checked by reading the file of version 3 with the decoder of version 2 in a test).

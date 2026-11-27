@@ -35,7 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.valerioisufi.pageboard.lecture.ArrivalNotification
+import io.github.valerioisufi.pageboard.lecture.AssistantSettingsStore
 import io.github.valerioisufi.pageboard.lecture.DeviceModels
+import io.github.valerioisufi.pageboard.lecture.canTranscribeHere
 import io.github.valerioisufi.pageboard.lecture.LectureArrival
 import io.github.valerioisufi.pageboard.lecture.LectureAssistant
 import io.github.valerioisufi.pageboard.lecture.LectureStatus
@@ -177,7 +179,11 @@ public fun LectureDialogs(assistant: LectureAssistant) {
  * @param deviceModels the models of this device of the application (see [LectureAssistant]).
  */
 public fun createLectureAssistant(deviceModels: DeviceModels? = null): LectureAssistant =
-    LectureAssistant(deviceModels = deviceModels).apply { describeArrival = ::arrivalNotification }
+    LectureAssistant(
+        // The models of the device transcribe where whisper.cpp does not run
+        settingsStore = AssistantSettingsStore(canTranscribe = canTranscribeHere(deviceModels)),
+        deviceModels = deviceModels
+    ).apply { describeArrival = ::arrivalNotification }
 
 /** Asks the permission of the microphone for [assistant] from the window or activity shown. */
 @Composable

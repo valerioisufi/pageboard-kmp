@@ -147,9 +147,10 @@ public data class AssistantSettings(
     /** Provider and models of [task] (the defaults where not configured). */
     public fun task(task: LectureTask): TaskModel {
         val defaults = defaultTask(task)
-        // The transcription is on the computer, also where Gemini was saved for it
-        if (task == LectureTask.TRANSCRIPTION) return defaults
-        val saved = tasks[task] ?: return defaults
+        val saved = tasks[task]
+        // The transcription is on the device, also where Gemini was saved for it: its model of the device is kept
+        if (task == LectureTask.TRANSCRIPTION) return defaults.copy(device = saved?.device?.trim()?.ifEmpty { null } ?: defaults.device)
+        saved ?: return defaults
         return saved.copy(
             gemini = saved.gemini.trim().ifEmpty { defaults.gemini },
             local = saved.local.trim().ifEmpty { defaults.local },
@@ -190,9 +191,9 @@ public data class AssistantSettings(
         }
 
     /**
-     * These settings with the combination that cannot work corrected: where whisper.cpp does not
-     * run ([canTranscribe] false: the phones and the tablets), the lectures are recorded only, and
-     * a computer writes their notes.
+     * These settings with the combination that cannot work corrected: where nothing transcribes
+     * ([canTranscribe] false: neither whisper.cpp nor the models of the device run), the lectures
+     * are recorded only, and another device writes their notes.
      */
     internal fun consistent(canTranscribe: Boolean = true): AssistantSettings =
         if (!canTranscribe && generateHere) copy(generateHere = false) else this
@@ -217,7 +218,8 @@ public data class AssistantSettings(
         public val THINKING_LEVELS: List<String> = listOf("low", "medium", "high")
 
         public fun defaultTask(task: LectureTask): TaskModel = when (task) {
-            LectureTask.TRANSCRIPTION -> TaskModel(provider = ModelProvider.LOCAL)
+            // Gemma 4 hears: E4B on a computer (without whisper.cpp), E2B on a tablet or a phone
+            LectureTask.TRANSCRIPTION -> TaskModel(provider = ModelProvider.LOCAL, device = if (isComputer) DEVICE_E4B else DEVICE_E2B)
             LectureTask.LIVE_NOTES, LectureTask.CATCH_UP ->
                 TaskModel(gemini = DEFAULT_MODEL, local = DEFAULT_LOCAL_LIVE_MODEL, device = if (isComputer) DEVICE_E4B else DEVICE_E2B)
             LectureTask.FINAL_REVIEW ->
@@ -228,8 +230,8 @@ public data class AssistantSettings(
 
 /**
  * Persists the [AssistantSettings] in `assistant-settings.json` of the [lectureDataDirectory], the
- * API key in [secrets]. [canTranscribe]: whether the speech is recognized on this device (see
- * [AssistantSettings.consistent]).
+ * API key in [secrets]. [canTranscribe]: whether the speech is recognized on this device, by
+ * whisper.cpp or by the models of the device (see [AssistantSettings.consistent]).
  */
 public class AssistantSettingsStore(
     private val path: String = lectureDataDirectory() + "/assistant-settings.json",

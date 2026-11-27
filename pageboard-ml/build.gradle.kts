@@ -10,7 +10,8 @@ kotlin {
             api(project(":pageboard-platform"))
             api(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.io.core)
-            implementation(libs.ktor.client.core)
+            // downloadVerified takes the HttpClient of the application
+            api(libs.ktor.client.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

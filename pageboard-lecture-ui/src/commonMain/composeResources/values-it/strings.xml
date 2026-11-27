@@ -112,6 +112,7 @@
     <string name="lecture_task_catch_up">Mi sono perso qualcosa</string>
     <string name="lecture_task_final_review">Revisione finale</string>
     <string name="lecture_hint_transcription_local">whisper.cpp trascrive su questo computer: l\'audio non lo lascia mai, e i modelli online ricevono la trascrizione.</string>
+    <string name="lecture_hint_transcription_device">Un modello di questo dispositivo trascrive, 30 secondi alla volta: l\'audio non lo lascia mai, e i modelli online ricevono la trascrizione.</string>
     <string name="lecture_hint_live_local">Gratis e privato, ma deve tenere il passo della lezione: con 16 GB meglio un modello piccolo (gemma4:e4b). Legge la trascrizione.</string>
     <string name="lecture_hint_catch_up_local">Legge la trascrizione degli ultimi minuti.</string>
     <string name="lecture_hint_review_local">Rilegge la trascrizione e i tuoi appunti in 10–20 minuti; alla fine il modello viene scaricato. Deve accettare immagini (es. gemma4:12b).</string>

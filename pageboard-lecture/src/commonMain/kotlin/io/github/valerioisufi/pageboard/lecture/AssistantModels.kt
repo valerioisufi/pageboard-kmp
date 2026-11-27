@@ -39,8 +39,8 @@ internal class AssistantModels(
         device = deviceModels?.takeIf { it.isAvailable }?.let { DeviceBackend(it.installed, it.loaded) }
     )
 
-    /** The speech recognition of this computer. */
-    val transcribers = Transcribers(whisper)
+    /** The speech recognition of this device: whisper.cpp, or the models of the device. */
+    val transcribers = Transcribers(whisper, device = deviceModels)
 
     /** The models on this computer (Ollama, whisper.cpp), for the settings. */
     val localModels: LocalModels = LocalModels(settingsStore, localClient, stateContext = stateContext)

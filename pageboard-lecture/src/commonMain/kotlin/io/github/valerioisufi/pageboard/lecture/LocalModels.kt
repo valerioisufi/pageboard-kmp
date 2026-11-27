@@ -14,6 +14,7 @@ import io.github.valerioisufi.pageboard.lecture.transcription.WhisperEngine
 import io.github.valerioisufi.pageboard.lecture.transcription.WhisperTranscriber
 import io.github.valerioisufi.pageboard.lecture.transcription.encoderArchive
 import io.github.valerioisufi.pageboard.lecture.transcription.whisperEngine
+import io.github.valerioisufi.pageboard.ml.downloadVerified
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.prepareGet
@@ -47,14 +48,15 @@ import kotlinx.io.files.SystemFileSystem
 public enum class WhisperModel(
     public val fileName: String,
     public val sizeBytes: Long,
+    internal val sha256: String,
     public val encoderSizeBytes: Long,
     internal val encoderSha256: String
 ) {
     /** Accurate and light: the default. */
-    LARGE_V3_TURBO_Q5("ggml-large-v3-turbo-q5_0.bin", 574_041_195, 1_173_393_014, LARGE_V3_TURBO_ENCODER_SHA256),
-    LARGE_V3_TURBO("ggml-large-v3-turbo.bin", 1_624_555_275, 1_173_393_014, LARGE_V3_TURBO_ENCODER_SHA256),
-    SMALL("ggml-small.bin", 487_601_967, 163_083_239, "de43fb9fed471e95c19e60ae67575c2bf09e8fb607016da171b06ddad313988b"),
-    BASE("ggml-base.bin", 147_951_465, 37_922_638, "7e6ab77041942572f239b5b602f8aaa1c3ed29d73e3d8f20abea03a773541089");
+    LARGE_V3_TURBO_Q5("ggml-large-v3-turbo-q5_0.bin", 574_041_195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", 1_173_393_014, LARGE_V3_TURBO_ENCODER_SHA256),
+    LARGE_V3_TURBO("ggml-large-v3-turbo.bin", 1_624_555_275, "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69", 1_173_393_014, LARGE_V3_TURBO_ENCODER_SHA256),
+    SMALL("ggml-small.bin", 487_601_967, "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b", 163_083_239, "de43fb9fed471e95c19e60ae67575c2bf09e8fb607016da171b06ddad313988b"),
+    BASE("ggml-base.bin", 147_951_465, "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe", 37_922_638, "7e6ab77041942572f239b5b602f8aaa1c3ed29d73e3d8f20abea03a773541089");
 
     public val label: String get() = fileName.removePrefix("ggml-").removeSuffix(".bin")
     public val url: String get() = "$MODELS_URL/$fileName"
@@ -67,7 +69,8 @@ public enum class WhisperModel(
     internal val encoderUrl: String get() = "$MODELS_URL/$encoderFileName.zip"
 }
 
-private const val MODELS_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main"
+/** The models of whisper.cpp at a fixed revision of their repository, so that their SHA-256 hold (2026-11-27). */
+private const val MODELS_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1"
 private const val LARGE_V3_TURBO_ENCODER_SHA256 = "84bedfe895bd7b5de6e8e89a0803dfc5addf8c0c5bc4c937451716bf7cf7988a"
 private val QUANTIZATION = Regex("-q\\d_\\d$")
 
@@ -89,8 +92,12 @@ public class LocalModels internal constructor(
     private val stateContext: CoroutineContext = Dispatchers.Main,
     private val encoderArchive: EncoderArchive? = encoderArchive(),
     private val whisperEngine: WhisperEngine? = whisperEngine(),
-    private val encoderSha256: (WhisperModel) -> String = { it.encoderSha256 }
+    private val whisperFile: (WhisperModel) -> ExpectedFile = { ExpectedFile(it.sizeBytes, it.sha256) },
+    private val encoderFile: (WhisperModel) -> ExpectedFile = { ExpectedFile(it.encoderSizeBytes, it.encoderSha256) }
 ) {
+    /** The size and the SHA-256 a file downloaded must have. */
+    internal class ExpectedFile(val sizeBytes: Long, val sha256: String)
+
     public enum class OllamaState { CHECKING, RUNNING, NOT_FOUND }
 
     public var ollamaState: OllamaState by mutableStateOf(OllamaState.CHECKING)
@@ -236,7 +243,8 @@ public class LocalModels internal constructor(
     public fun whisperPath(model: WhisperModel): String = "$modelsDirectory/${model.fileName}"
 
     /**
-     * Downloads [model] into [modelsDirectory] (a `.part` file, renamed when complete), and then its encoder
+     * Downloads [model] into [modelsDirectory] (a `.part` file, resumed when interrupted, renamed when
+     * complete and matching its SHA-256), and then its encoder
      * where it runs on the Neural Engine ([usesNeuralEngine]) and is not downloaded yet.
      */
     public fun downloadWhisper(model: WhisperModel) {
@@ -246,7 +254,7 @@ public class LocalModels internal constructor(
         downloadError = null
         scope.launch {
             val downloaded = try {
-                download(model.url, whisperPath(model), model.sizeBytes) { progress ->
+                download(model.url, whisperPath(model), whisperFile(model)) { progress ->
                     scope.launch(stateContext) { if (name in downloads) downloads[name] = progress }
                 }
                 true
@@ -284,13 +292,13 @@ public class LocalModels internal constructor(
         scope.launch {
             val zip = "$modelsDirectory/$name.zip"
             val downloaded = try {
-                download(model.encoderUrl, zip, model.encoderSizeBytes) { progress ->
+                download(model.encoderUrl, zip, encoderFile(model)) { progress ->
                     scope.launch(stateContext) { if (name in downloads) downloads[name] = progress }
                 }
                 withContext(Dispatchers.IO) {
                     try {
                         // A native library loads what is extracted: only the zip published for this model is opened
-                        if (archive.sha256(zip) != encoderSha256(model)) throw IllegalStateException("the encoder downloaded is not the one expected")
+                        if (archive.sha256(zip) != encoderFile(model).sha256) throw IllegalStateException("the encoder downloaded is not the one expected")
                         archive.extract(zip, modelsDirectory, name, maxBytes = model.encoderSizeBytes * MAX_ENCODER_EXPANSION)
                     } finally {
                         SystemFileSystem.delete(Path(zip), mustExist = false)
@@ -327,48 +335,15 @@ public class LocalModels internal constructor(
         if (handle != 0L) engine.free(handle)
     }
 
-    private suspend fun download(url: String, target: String, expectedBytes: Long, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
-        SystemFileSystem.createDirectories(Path(target).parent ?: Path(modelsDirectory))
-        val partial = Path("$target.part")
-        httpClient.prepareGet(url) {
-            // Hundreds of megabytes: as long as it takes, as long as bytes arrive
-            timeout {
-                requestTimeoutMillis = Long.MAX_VALUE
-                socketTimeoutMillis = 60_000L
-            }
-        }.execute { response ->
-            if (!response.status.isSuccess()) throw IllegalStateException("HTTP ${response.status.value}")
-            val total = response.contentLength()?.takeIf { it > 0 } ?: expectedBytes
-            val channel = response.bodyAsChannel()
-            var written = 0L
-            var reported = 0f
-            SystemFileSystem.sink(partial).buffered().use { sink ->
-                val buffer = ByteArray(BUFFER_SIZE)
-                while (true) {
-                    val read = channel.readAvailable(buffer, 0, buffer.size)
-                    if (read == -1) break
-                    sink.write(buffer, 0, read)
-                    written += read
-                    val progress = written.toFloat() / total
-                    if (progress - reported >= 0.005f) {
-                        reported = progress
-                        onProgress(progress)
-                    }
-                }
-            }
-            if (written != total) {
-                SystemFileSystem.delete(partial, mustExist = false)
-                throw IllegalStateException("incomplete download ($written of $total bytes)")
-            }
+    /** [url] into [target], resumed and verified against [expected] (see [downloadVerified]). */
+    private suspend fun download(url: String, target: String, expected: ExpectedFile, onProgress: (Float) -> Unit) =
+        downloadVerified(httpClient, url, target, expected.sizeBytes, expected.sha256, name = Path(target).name) { written ->
+            onProgress(written.toFloat() / expected.sizeBytes)
         }
-        SystemFileSystem.atomicMove(partial, Path(target))
-    }
 
     private companion object {
         /** The port Ollama listens on. */
         const val OLLAMA_PORT = 11434
-
-        const val BUFFER_SIZE = 256 * 1024
 
         /** How many times its zip an encoder may take once extracted (1.09 for large-v3-turbo). */
         const val MAX_ENCODER_EXPANSION = 2

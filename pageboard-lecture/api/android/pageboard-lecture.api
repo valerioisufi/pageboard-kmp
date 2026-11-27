@@ -148,6 +148,10 @@ public final class io/github/valerioisufi/pageboard/lecture/DeviceModels {
 	public final fun spec (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/ml/ModelSpec;
 }
 
+public final class io/github/valerioisufi/pageboard/lecture/DeviceModelsKt {
+	public static final fun canTranscribeHere (Lio/github/valerioisufi/pageboard/lecture/DeviceModels;)Z
+}
+
 public final class io/github/valerioisufi/pageboard/lecture/DeviceUsage {
 	public static final field $stable I
 	public static final field Companion Lio/github/valerioisufi/pageboard/lecture/DeviceUsage$Companion;

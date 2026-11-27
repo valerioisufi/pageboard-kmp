@@ -10,9 +10,11 @@ import io.github.valerioisufi.pageboard.lecture.audio.RecordingFile
 import io.github.valerioisufi.pageboard.lecture.audio.SpeechChunker
 import io.github.valerioisufi.pageboard.lecture.audio.Wav
 import io.github.valerioisufi.pageboard.lecture.formatLectureTime
+import io.github.valerioisufi.pageboard.lecture.transcription.GemmaTranscriber
 import io.github.valerioisufi.pageboard.lecture.transcription.WhisperTranscriber
 import io.github.valerioisufi.pageboard.lecture.transcription.whisperEngine
 import io.github.valerioisufi.pageboard.ml.GeneratorOptions
+import io.github.valerioisufi.pageboard.ml.ModelInput
 import java.io.File
 import kotlin.time.TimeSource
 import kotlinx.serialization.Serializable
@@ -24,8 +26,9 @@ private class TranscribedLecture(val transcript: List<TranscriptSegment> = empty
 /**
  * Ten minutes of a lecture of `<bench>/material/pencilnotes` (from its tenth minute), transcribed
  * by whisper.cpp (`<bench>/whisper/ggml-large-v3-turbo-q5_0.bin`, pieces of a minute cut at a
- * pause, the prompt of the course), against the transcript of the lecture written by Gemini from
- * its audio when it was recorded: the words wrong and the time.
+ * pause, the prompt of the course) and by each model of the device that hears (in `<bench>/models`,
+ * clips of 30 s as `GemmaTranscriber` cuts them), against the transcript of the lecture written by
+ * Gemini from its audio when it was recorded: the words wrong and the time.
  */
 internal class SpeechBench(
     private val bench: Bench,
@@ -77,6 +80,25 @@ internal class SpeechBench(
             report.appendLine("| whisper.cpp large-v3-turbo q5 | ${pieces.size} | ${"%.1f".format(wordErrorRate(text, referenceText) * 100)} % | ${seconds(millis)} | ${"%.2f".format(millis / 1000.0 / audioSeconds)} |")
         } else {
             report.appendLine("| whisper.cpp | - | not available | | |")
+        }
+
+        // The models of the device that hear, as the assistant runs them (GemmaTranscriber: clips of 30 s at most)
+        val hints = LecturePrompts.speechHints(settings, context, emptyList())
+        for (model in bench.generators.filter { ModelInput.AUDIO in it.spec.inputs }) {
+            val gemma = GemmaTranscriber(model, bench.loaded)
+            val pieces = pieces(samples, targetSeconds = 60, maxSeconds = 90)
+            val start = TimeSource.Monotonic.markNow()
+            val text = try {
+                pieces.map { piece -> gemma.transcribe(Wav.encode(piece.samples), hints).segments.joinToString(" ") { it.text.trim() } }.joinToString(" ")
+            } catch (e: Exception) {
+                report.appendLine("| ${model.spec.name} | ${pieces.size} | failed: ${e.message} | | |")
+                gemma.close()
+                continue
+            }
+            val millis = start.elapsedNow().inWholeMilliseconds
+            gemma.close()
+            bench.output("speech/${model.spec.id}.txt").writeText(text)
+            report.appendLine("| ${model.spec.name} (clips of 30 s) | ${pieces.size} | ${"%.1f".format(wordErrorRate(text, referenceText) * 100)} % | ${seconds(millis)} | ${"%.2f".format(millis / 1000.0 / audioSeconds)} |")
         }
 
         report.appendLine()

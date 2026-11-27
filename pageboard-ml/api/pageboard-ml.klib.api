@@ -260,3 +260,5 @@ final class io.github.valerioisufi.pageboard.ml/ModelSpec { // io.github.valerio
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.ml/ModelSpec.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.ml/ModelSpec.toString|toString(){}[0]
 }
+
+final suspend fun io.github.valerioisufi.pageboard.ml/downloadVerified(io.ktor.client/HttpClient, kotlin/String, kotlin/String, kotlin/Long, kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Function1<kotlin/Long, kotlin/Unit> = ...) // io.github.valerioisufi.pageboard.ml/downloadVerified|downloadVerified(io.ktor.client.HttpClient;kotlin.String;kotlin.String;kotlin.Long;kotlin.String;kotlin.String;kotlin.String;kotlin.Function1<kotlin.Long,kotlin.Unit>){}[0]

@@ -194,3 +194,8 @@ public final class io/github/valerioisufi/pageboard/ml/ModelSpec {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/github/valerioisufi/pageboard/ml/VerifiedDownloadKt {
+	public static final fun downloadVerified (Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun downloadVerified$default (Lio/ktor/client/HttpClient;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+

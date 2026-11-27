@@ -44,7 +44,8 @@ class LocalModelsTest {
         engine: MockEngine,
         archive: EncoderArchive? = null,
         whisper: WhisperEngine? = null,
-        encoderSha256: (WhisperModel) -> String = { it.encoderSha256 }
+        // The files the server gives, by name: expected as they are (the real ones otherwise)
+        files: Map<String, ByteArray> = emptyMap()
     ) = LocalModels(
         AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()),
         OllamaClient(HttpClient(engine)),
@@ -53,8 +54,11 @@ class LocalModelsTest {
         stateContext = stateContext,
         encoderArchive = archive,
         whisperEngine = whisper,
-        encoderSha256 = encoderSha256
+        whisperFile = { model -> expected(files[model.fileName]) ?: LocalModels.ExpectedFile(model.sizeBytes, model.sha256) },
+        encoderFile = { model -> expected(files[model.encoderFileName + ".zip"]) ?: LocalModels.ExpectedFile(model.encoderSizeBytes, model.encoderSha256) }
     )
+
+    private fun expected(bytes: ByteArray?) = bytes?.let { LocalModels.ExpectedFile(it.size.toLong(), sha256(it)) }
 
     /** The loads of the model, to see the encoder prepared. */
     private class RecordingEngine : WhisperEngine {
@@ -111,11 +115,12 @@ class LocalModelsTest {
     @Test
     fun theEncoderFollowsTheModelOnTheNeuralEngineAndIsPrepared() = runBlocking<Unit> {
         val whisper = RecordingEngine()
+        val base = ByteArray(1_000) { 7 }
         val models = models(
-            serving("ggml-base.bin" to ByteArray(1_000) { 7 }, "ggml-base-encoder.mlmodelc.zip" to encoder),
+            serving("ggml-base.bin" to base, "ggml-base-encoder.mlmodelc.zip" to encoder),
             archive = JvmEncoderArchive,
             whisper = whisper,
-            encoderSha256 = { sha256(encoder) }
+            files = mapOf("ggml-base.bin" to base, "ggml-base-encoder.mlmodelc.zip" to encoder)
         )
         assertTrue(models.usesNeuralEngine)
         models.downloadWhisper(WhisperModel.BASE)
@@ -136,7 +141,8 @@ class LocalModelsTest {
 
     @Test
     fun withoutANeuralEngineOnlyTheModelIsDownloaded() = runBlocking<Unit> {
-        val models = models(serving("ggml-base.bin" to ByteArray(1_000) { 7 }, "ggml-base-encoder.mlmodelc.zip" to encoder))
+        val base = ByteArray(1_000) { 7 }
+        val models = models(serving("ggml-base.bin" to base, "ggml-base-encoder.mlmodelc.zip" to encoder), files = mapOf("ggml-base.bin" to base))
         assertFalse(models.usesNeuralEngine)
         models.downloadWhisper(WhisperModel.BASE)
         withTimeout(10_000) { while (WhisperModel.BASE !in models.whisperModels || models.downloads.isNotEmpty()) delay(20) }
@@ -148,7 +154,14 @@ class LocalModelsTest {
     @Test
     fun anEncoderNotTheOneExpectedIsRefusedAndDeleted() = runBlocking<Unit> {
         val whisper = RecordingEngine()
-        val models = models(serving("ggml-base-encoder.mlmodelc.zip" to encoder), archive = JvmEncoderArchive, whisper = whisper)
+        // As long as the one expected, other bytes
+        val other = encoder.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+        val models = models(
+            serving("ggml-base-encoder.mlmodelc.zip" to encoder),
+            archive = JvmEncoderArchive,
+            whisper = whisper,
+            files = mapOf("ggml-base-encoder.mlmodelc.zip" to other)
+        )
         models.downloadEncoder(WhisperModel.BASE)
         withTimeout(10_000) { while (models.downloadError == null) delay(20) }
         assertEquals("ggml-base-encoder.mlmodelc", models.downloadError?.first)
@@ -166,7 +179,7 @@ class LocalModelsTest {
                 "ggml-base-encoder.mlmodelc/../../evil.bin" to ByteArray(10)
             )
         )
-        val models = models(serving("ggml-base-encoder.mlmodelc.zip" to evil), archive = JvmEncoderArchive, encoderSha256 = { sha256(evil) })
+        val models = models(serving("ggml-base-encoder.mlmodelc.zip" to evil), archive = JvmEncoderArchive, files = mapOf("ggml-base-encoder.mlmodelc.zip" to evil))
         models.downloadEncoder(WhisperModel.BASE)
         withTimeout(10_000) { while (models.downloadError == null) delay(20) }
         withTimeout(10_000) { while (models.downloads.isNotEmpty()) delay(20) }
@@ -189,7 +202,7 @@ class LocalModelsTest {
         assertEquals("ggml-large-v3-turbo-encoder.mlmodelc", WhisperModel.LARGE_V3_TURBO_Q5.encoderFileName)
         assertEquals("ggml-large-v3-turbo-encoder.mlmodelc", WhisperModel.LARGE_V3_TURBO.encoderFileName)
         assertEquals("ggml-base-encoder.mlmodelc", WhisperModel.BASE.encoderFileName)
-        assertEquals("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-encoder.mlmodelc.zip", WhisperModel.SMALL.encoderUrl)
+        assertEquals("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-encoder.mlmodelc.zip", WhisperModel.SMALL.encoderUrl)
     }
 
     @Test
@@ -203,7 +216,7 @@ class LocalModelsTest {
                 else -> throw IllegalStateException("Connection refused")
             }
         }
-        val models = models(engine)
+        val models = models(engine, files = mapOf("ggml-base.bin" to bytes))
         models.downloadWhisper(WhisperModel.BASE)
         withTimeout(10_000) { while (WhisperModel.BASE !in models.whisperModels) delay(20) }
         val file = File(directory, "whisper/ggml-base.bin")
@@ -225,5 +238,39 @@ class LocalModelsTest {
         assertEquals("ggml-small.bin", models.downloadError?.first)
         assertFalse(File(directory, "whisper/ggml-small.bin").exists())
         assertFalse(WhisperModel.SMALL in models.whisperModels)
+    }
+
+    @Test
+    fun anInterruptedWhisperDownloadIsResumedFromWhereItStopped() = runBlocking<Unit> {
+        val bytes = ByteArray(700_000) { (it * 7).toByte() }
+        // What arrived before the download stopped
+        val part = File(directory, "whisper/ggml-base.bin.part").apply { parentFile.mkdirs(); writeBytes(bytes.copyOf(300_000)) }
+        val ranges = mutableListOf<String?>()
+        val engine = MockEngine { call ->
+            if (!call.url.toString().endsWith("ggml-base.bin")) throw IllegalStateException("Connection refused")
+            val range: String? = call.headers[HttpHeaders.Range]
+            ranges += range
+            val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+            val rest = bytes.copyOfRange(from, bytes.size)
+            respond(rest, if (from > 0) HttpStatusCode.PartialContent else HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, rest.size.toString()))
+        }
+        val models = models(engine, files = mapOf("ggml-base.bin" to bytes))
+        models.downloadWhisper(WhisperModel.BASE)
+        withTimeout(10_000) { while (WhisperModel.BASE !in models.whisperModels) delay(20) }
+        assertEquals(listOf<String?>("bytes=300000-"), ranges)
+        assertTrue(File(directory, "whisper/ggml-base.bin").readBytes().contentEquals(bytes))
+        assertFalse(part.exists())
+    }
+
+    @Test
+    fun aWhisperModelNotTheOneExpectedIsDeleted() = runBlocking<Unit> {
+        val bytes = ByteArray(1_000) { 3 }
+        val models = models(serving("ggml-base.bin" to bytes), files = mapOf("ggml-base.bin" to ByteArray(1_000) { 4 }))
+        models.downloadWhisper(WhisperModel.BASE)
+        withTimeout(10_000) { while (models.downloadError == null) delay(20) }
+        assertEquals("ggml-base.bin", models.downloadError?.first)
+        withTimeout(10_000) { while (models.downloads.isNotEmpty()) delay(20) }
+        assertEquals(emptySet(), File(directory, "whisper").list().orEmpty().toSet())
+        assertFalse(WhisperModel.BASE in models.whisperModels)
     }
 }

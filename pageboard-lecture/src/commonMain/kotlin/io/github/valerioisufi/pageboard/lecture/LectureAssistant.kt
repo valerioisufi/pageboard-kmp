@@ -634,8 +634,8 @@ public class LectureAssistant(
      */
     public fun retranscribe(lecture: Lecture): Boolean = work.retranscribe(lecture)
 
-    /** Whether this device can transcribe (whisper.cpp built in). */
-    public val canTranscribeHere: Boolean get() = WhisperTranscriber.isAvailable
+    /** Whether this device can transcribe (whisper.cpp built in, or the runtime of the models of the device). */
+    public val canTranscribeHere: Boolean get() = models.transcribers.canTranscribe
 
     /** The audio of [lecture] saved at [path], as m4a, then given to [deliver] (e.g. where the student chose). */
     public fun exportAudio(lecture: Lecture, path: String, deliver: suspend (written: String) -> Unit = {}) {

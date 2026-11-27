@@ -306,8 +306,11 @@ private fun LocalSection(draft: AssistantSettings, localModels: LocalModels, dev
         // Not on this device: on a computer of the local network
         if (!isComputer) OllamaOnTheNetwork(draft.localUrl, localModels) { onChange(draft.copy(localUrl = it)) }
     }
-    SettingsCard(Res.string.lecture_whisper_model) {
-        TranscriptionSetup(draft, localModels, onChange)
+    // Where whisper.cpp does not run, the model of the device that hears is chosen with the transcription
+    if (localModels.canTranscribe || deviceModels == null) {
+        SettingsCard(Res.string.lecture_whisper_model) {
+            TranscriptionSetup(draft, localModels, null, onChange)
+        }
     }
 }
 
@@ -419,14 +422,14 @@ private fun TaskModelRow(
     val label = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = stringResource(taskLabel(task)), style = MaterialTheme.typography.titleSmall)
-            taskHint(task, settings, onDevice = deviceModels != null && settings.localEngine == LocalEngine.DEVICE)?.let { Hint(stringResource(it)) }
+            taskHint(task, settings, onDevice = deviceModels != null && settings.localEngine == LocalEngine.DEVICE, transcribesOnDevice = !localModels.canTranscribe && deviceModels != null)?.let { Hint(stringResource(it)) }
         }
     }
     val choice = @Composable {
         // The transcription is on this computer only: no choice of the provider
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (task == LectureTask.TRANSCRIPTION) {
-                TranscriptionSetup(settings, localModels, onChange)
+                TranscriptionSetup(settings, localModels, deviceModels, onChange)
                 return@Column
             }
             SegmentedChoice(
@@ -616,11 +619,23 @@ private fun DeviceModelPicker(selected: String, deviceModels: DeviceModels, onSe
     }
 }
 
-/** The speech recognition model of this computer (downloaded from here). */
+/**
+ * The speech recognition model of this device (downloaded from here): whisper.cpp where it runs,
+ * else a model of the device that hears.
+ */
 @Composable
-private fun TranscriptionSetup(settings: AssistantSettings, localModels: LocalModels, onChange: (AssistantSettings) -> Unit) {
+private fun TranscriptionSetup(settings: AssistantSettings, localModels: LocalModels, deviceModels: DeviceModels?, onChange: (AssistantSettings) -> Unit) {
     if (!localModels.canTranscribe) {
-        Hint(stringResource(Res.string.lecture_whisper_unavailable))
+        if (deviceModels == null) {
+            Hint(stringResource(Res.string.lecture_whisper_unavailable))
+        } else {
+            val model = settings.task(LectureTask.TRANSCRIPTION)
+            DeviceModelPicker(
+                selected = model.device,
+                deviceModels = deviceModels,
+                onSelect = { onChange(settings.withTask(LectureTask.TRANSCRIPTION, model.copy(device = it))) }
+            )
+        }
         return
     }
     // The model chosen, or the largest one downloaded (the recommended one when none is)
@@ -822,10 +837,10 @@ private fun taskLabel(task: LectureTask): StringResource = when (task) {
 }
 
 /** What the choice of [task] implies. */
-private fun taskHint(task: LectureTask, settings: AssistantSettings, onDevice: Boolean): StringResource? {
+private fun taskHint(task: LectureTask, settings: AssistantSettings, onDevice: Boolean, transcribesOnDevice: Boolean = false): StringResource? {
     val local = settings.task(task).provider == ModelProvider.LOCAL
     return when (task) {
-        LectureTask.TRANSCRIPTION -> Res.string.lecture_hint_transcription_local
+        LectureTask.TRANSCRIPTION -> if (transcribesOnDevice) Res.string.lecture_hint_transcription_device else Res.string.lecture_hint_transcription_local
         LectureTask.LIVE_NOTES -> if (!local) null else if (onDevice) Res.string.lecture_hint_live_device else Res.string.lecture_hint_live_local
         LectureTask.CATCH_UP -> if (local) Res.string.lecture_hint_catch_up_local else null
         LectureTask.FINAL_REVIEW -> if (!local) null else if (onDevice) Res.string.lecture_hint_review_device else Res.string.lecture_hint_review_local

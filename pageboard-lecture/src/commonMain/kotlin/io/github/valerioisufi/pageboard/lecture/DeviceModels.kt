@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.lecture
 
+import io.github.valerioisufi.pageboard.lecture.transcription.WhisperTranscriber
 import io.github.valerioisufi.pageboard.ml.InstalledModels
 import io.github.valerioisufi.pageboard.ml.LoadedModels
 import io.github.valerioisufi.pageboard.ml.ModelDownloads
@@ -25,3 +26,10 @@ public class DeviceModels(
     public fun spec(id: String): ModelSpec? = installed.catalog[id]
 
 }
+
+/**
+ * Whether this device recognizes the speech of the lectures: whisper.cpp built in, or the runtime
+ * of the models of the device ([deviceModels], given by the application) running here. Given to
+ * the [AssistantSettingsStore] of the application.
+ */
+public fun canTranscribeHere(deviceModels: DeviceModels?): Boolean = WhisperTranscriber.isAvailable || deviceModels?.isAvailable == true
