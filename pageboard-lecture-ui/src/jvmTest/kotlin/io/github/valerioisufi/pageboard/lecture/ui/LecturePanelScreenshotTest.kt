@@ -226,11 +226,11 @@ class LecturePanelScreenshotTest {
             waitForIdle()
             onNodeWithText("Gemma 4 E4B · 3.7 GB ✓").assertExists()
             captureToImage().captureRoboImage("screenshots/lecture-settings-device.png")
-            // The engine of the local requests
+            // This device: the suggestions of its model while writing, no engine to choose (Ollama is gone)
             onNodeWithText("On this computer").performClick()
             waitForIdle()
-            onNodeWithText("This device").assertExists()
-            captureToImage().captureRoboImage("screenshots/lecture-settings-device-engine.png")
+            onNodeWithText("Suggest the next words while writing").assertExists()
+            captureToImage().captureRoboImage("screenshots/lecture-settings-device-local.png")
         }
     }
 

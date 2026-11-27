@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.lecture.model
 
+import io.github.valerioisufi.pageboard.lecture.Lecture
 import io.github.valerioisufi.pageboard.lecture.LectureAnalysis
 import io.github.valerioisufi.pageboard.lecture.LectureProblem
 import io.github.valerioisufi.pageboard.lecture.ModelProvider
@@ -32,7 +33,7 @@ internal enum class SchemaMode {
  * on the Mac, the constrained decoding of LiteRT-LM spoils the answers of Gemma 4 E2B and E4B on the
  * handwriting (`docs/plans/local-models.md`, phase 2).
  *
- * The models of the device are an engine of [ModelProvider.LOCAL], as Ollama is: the lecture
+ * The models of the device are the engine of [ModelProvider.LOCAL]: the lecture
  * records name the provider only.
  */
 internal class DeviceBackend(
@@ -42,8 +43,7 @@ internal class DeviceBackend(
 ) : ModelBackend {
     override val provider = ModelProvider.LOCAL
 
-    /** As the models of Ollama: few images and blocks a request. */
-    override val limits = OllamaBackend.LIMITS
+    override val limits = LIMITS
 
     /** Whether the model is here is known at the request only. */
     override fun unavailable(): LectureProblem? = null
@@ -76,8 +76,11 @@ internal class DeviceBackend(
     }
 
     companion object {
-        /** A model in memory between two requests of a lecture (as Ollama's `keep_alive`). */
-        const val LIVE_KEEP_LOADED_MILLIS = OllamaBackend.LIVE_KEEP_LOADED_SECONDS * 1000L
+        /** The local models read fewer images and blocks a request (a smaller context, a slower answer). */
+        val LIMITS = ModelLimits(imagePages = 1, reviewImages = Lecture.MAX_LOCAL_REVIEW_IMAGES, handwritingBatch = 3, handwritingPerUpdate = 3)
+
+        /** A model in memory between two requests of a lecture (ten minutes). */
+        const val LIVE_KEEP_LOADED_MILLIS = 600_000L
 
         /** The most tokens of an image: more than 560 read worse (`docs/plans/local-models.md`, phase 2). */
         const val MAX_IMAGE_TOKENS = 560

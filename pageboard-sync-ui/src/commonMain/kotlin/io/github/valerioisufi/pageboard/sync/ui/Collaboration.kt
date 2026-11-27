@@ -398,8 +398,8 @@ public class Collaboration(
     public fun answer(request: JoinRequest, approve: Boolean): Unit = engine.answer(request, approve)
 
     /**
-     * The hosts of the devices found on the local network within [waitMs] (e.g. a computer with
-     * the models of the lectures, see LocalModels.nearbyHosts).
+     * The hosts of the devices found on the local network within [waitMs] (e.g. to reach a service
+     * of the application on another device).
      */
     public suspend fun nearbyHosts(waitMs: Long = NEARBY_WAIT_MS): List<String> {
         val hosts = mutableSetOf<String>()

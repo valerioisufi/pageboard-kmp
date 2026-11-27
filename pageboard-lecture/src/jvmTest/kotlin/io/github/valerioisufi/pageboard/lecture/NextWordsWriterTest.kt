@@ -99,8 +99,7 @@ class NextWordsWriterTest {
         file.writeText(javaClass.getResource("/settings/assistant-settings-v2.json")!!.readText())
         val store = AssistantSettingsStore(file.absolutePath, MemorySecrets(), canTranscribe = true)
         assertFalse(store.settings.writingFromModel)
-        assertEquals(LocalEngine.DEVICE, store.settings.localEngine, "the rest read as it was")
-        assertEquals(45, store.settings.chunkSeconds)
+        assertEquals(45, store.settings.chunkSeconds, "the rest read as it was")
 
         store.update(store.settings.copy(writingFromModel = true))
         assertTrue(AssistantSettingsStore(file.absolutePath, MemorySecrets(), canTranscribe = true).settings.writingFromModel)

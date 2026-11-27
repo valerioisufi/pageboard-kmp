@@ -243,10 +243,10 @@ the student reached from a tablet on the local network. It is no longer the defa
 | 3. Android | done in code (the bench on the tablet left to run) |
 | 4. The assistant on the device | done in [docs/plans/lecture-backends.md](./lecture-backends.md): `DeviceBackend`, the settings version 2 and their migration; the live notes stay on Gemini by default ([docs/plans/local-notes.md](./local-notes.md)) |
 | 5. The settings | the engine and the models of the catalog with their size, memory and download, in [docs/plans/lecture-backends.md](./lecture-backends.md) |
-| 6. The speech on the device | planned below ([Phases 6 to 9](#phases-6-to-9-2026-11-27)), proposed |
-| 7. iOS | planned below, proposed |
-| 8. Documentation | planned below, proposed |
-| 9. Ollama and whisper.cpp removed | planned below, proposed |
+| 6. The speech on the device | done ([Phases 6 to 9](#phases-6-to-9-2026-11-27)): Gemma 4 on tablets and phones, whisper.cpp kept on the desktop |
+| 7. iOS | done (below) |
+| 8. Documentation | done (below) |
+| 9. Ollama removed | done (below); whisper.cpp kept |
 
 ### Phase 1 results
 
@@ -459,9 +459,9 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 |---|---|---|
 | 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | done |
 | 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | done: whisper.cpp stays on the desktop (see the results) |
-| 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done |
-| 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
-| 9. Ollama and whisper.cpp removed | Only as the maintainer decides after 6b (see the decisions). The settings of version 3 and their migration (fixtures of version 1 and 2: the same tasks, the device engine, the Gemini models kept), `OllamaClient`, `OllamaBackend`, `LocalEngine`, `WhisperTranscriber`, `WhisperNative`, `EncoderArchive`, `native/whisper`, its CMake and its licenses removed; the settings dialog without them, with the files left in `whisper/` listed and deleted on request; a lecture of before (a fixture transcribed by whisper.cpp, its final review by Ollama) read the same; the strings of the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | proposed |
+| 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, the C API opened at run time (`dlopen`, no cinterop), `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done |
+| 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | done |
+| 9. Ollama removed | As decided after 6b, Ollama alone (whisper.cpp stays on the desktop). The settings of version 3 and their migration (fixtures of version 1 and 2: the tasks on Ollama moved to the same Gemma 4 of the catalog, the others to the default of the device, the Gemini models and every other setting kept, the keys of Ollama dropped once saved; a file of version 3 read by the decoder of version 2), `OllamaClient`, `OllamaBackend`, `LocalEngine`, the Ollama of `LocalModels` removed, `NoDeviceModels` where the application gives no models of the device; the settings dialog without Ollama and without the choice of the engine; a lecture of before (its review written by a model of Ollama) read and written the same; the strings in English and Italian (the only languages of the assistant); the screenshots recorded in the Docker image; the desktop on a scratch data directory | done |
 
 Each phase ends with the checks of CLAUDE.md, `updateKotlinAbi` said in the commit where the ABI of
 `pageboard-lecture` or `pageboard-ml-litert` changes, the consumer checks (6a, 7, 9: published APIs
@@ -547,6 +547,44 @@ transcript, so the words wrong are an upper bound for every engine):
   1.7 s; the schema enforced still spoils the first string of E2B (and E4B now writes it valid),
   the schema asked is valid for both; EmbeddingGemma 2 gives the same cosines as before (0.767
   against 0.539 on the GPU).
+
+### Phase 9 results
+
+* **The settings, version 3** (`AssistantSettingsStore.read`): no `localEngine`, no `localUrl`, no
+  `local` model in the tasks. A file of version 1, or of version 2 with `"localEngine": "OLLAMA"`,
+  has its tasks moved to the device: `gemma4:e2b`, `gemma4:e4b`, `gemma4:12b` (and their variants,
+  `gemma4:12b-it-qat`) to the same model of the catalog, any other (`gemma4:26b`, `qwen3.5:9b`) to
+  the default of the device; a model of the device chosen before is kept. Read only until the
+  settings are saved, then written as version 3. The previous version reads a file of version 3 on
+  the device (the default of its `localEngine`), with the models chosen here (a test decodes it
+  with the shape of version 2).
+* **Where the application gives no models of the device** (the sample) or their runtime does not
+  run, the local requests are answered by no one: `NoDeviceModels` says so
+  (`LocalModelUnavailable`), as a model not downloaded did. Before, they went to Ollama.
+* **The lectures recorded before** name the model of a review as a string (`finalReviewBy`,
+  `gemma4:e4b` in a lecture of the student) and the provider `LOCAL`: nothing to migrate.
+  `LectureOfBeforeTest` reads such a lecture (a fixture made for it, not a copy) and writes it again
+  the same.
+* **Removed**: `OllamaClient`, `OllamaBackend`, `LocalEngine`, `InstalledModel` and the Ollama of
+  `LocalModels` (`ollamaState`, `pull`, `findOnNetwork`, `nearbyHosts`), the parameter
+  `localClient` of `LectureAssistant`; their tests. `LocalModels` keeps the whisper models and
+  their encoders. ABI of `pageboard-lecture` updated.
+* **The settings dialog**: no card of Ollama, no address of Ollama in "Advanced", no choice of the
+  engine; "On this computer" holds the suggestions while writing (where the models of the device
+  are given) and whisper.cpp; a request on the device without the models says so. The screenshot
+  `lecture-settings-device-engine` became `lecture-settings-device-local`.
+* **The tests of the recorder** that drove Ollama through its HTTP API drive a runtime of the tests
+  (`FakeDeviceModels`): the same assertions on the requests (the transcript, the image, the schema
+  asked), the models freed at the end.
+
+### Phase 8 results
+
+* README, `docs/reference.md` (the requests on the device, the speech on tablets and phones, the
+  downloads resumed and checked), `docs/plans/modularization.md`, CLAUDE.md (the planned work), the
+  `Module.md` of `pageboard-ml`, `pageboard-ml-litert` and `pageboard-lecture`.
+* `THIRD_PARTY_LICENSES.md`: LiteRT-LM on every platform, and Gemma 4 and EmbeddingGemma 2 (Apache
+  2.0, downloaded and not shipped). Taken by me (revertible): no About screen lists them, since the
+  applications ship no file of a model; the licenses file is where the libraries are listed.
 
 ### Phase 7 results
 

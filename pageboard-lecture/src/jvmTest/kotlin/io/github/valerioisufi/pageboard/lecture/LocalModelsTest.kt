@@ -1,6 +1,5 @@
 package io.github.valerioisufi.pageboard.lecture
 
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.testing.MemorySecrets
 import io.github.valerioisufi.pageboard.lecture.transcription.EncoderArchive
 import io.github.valerioisufi.pageboard.lecture.transcription.JvmEncoderArchive
@@ -47,8 +46,6 @@ class LocalModelsTest {
         // The files the server gives, by name: expected as they are (the real ones otherwise)
         files: Map<String, ByteArray> = emptyMap()
     ) = LocalModels(
-        AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()),
-        OllamaClient(HttpClient(engine)),
         HttpClient(engine),
         modelsDirectory = File(directory, "whisper").absolutePath,
         stateContext = stateContext,
@@ -107,7 +104,6 @@ class LocalModelsTest {
         when {
             file != null -> respond(file.second, HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, file.second.size.toString()))
             call.url.toString().contains("huggingface") -> respond("not found", HttpStatusCode.NotFound)
-            // Ollama not running
             else -> throw IllegalStateException("Connection refused")
         }
     }
@@ -212,7 +208,6 @@ class LocalModelsTest {
             when {
                 call.url.toString().endsWith("ggml-base.bin") ->
                     respond(bytes, HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, bytes.size.toString()))
-                // Ollama not running
                 else -> throw IllegalStateException("Connection refused")
             }
         }
@@ -222,8 +217,7 @@ class LocalModelsTest {
         val file = File(directory, "whisper/ggml-base.bin")
         assertTrue(file.readBytes().contentEquals(bytes))
         assertFalse(File(directory, "whisper/ggml-base.bin.part").exists())
-        withTimeout(10_000) { while (models.downloads.isNotEmpty() || models.ollamaState == LocalModels.OllamaState.CHECKING) delay(20) }
-        assertEquals(LocalModels.OllamaState.NOT_FOUND, models.ollamaState)
+        withTimeout(10_000) { while (models.downloads.isNotEmpty()) delay(20) }
     }
 
     @Test

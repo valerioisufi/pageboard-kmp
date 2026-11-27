@@ -15,6 +15,8 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -36,22 +38,9 @@ public interface SecretStorage {
     }
 }
 
-/** Who answers a request: the Gemini API (online) or a model of Ollama (on this computer, or one of the local network). */
+/** Who answers a request: the Gemini API (online) or a model of this device (LiteRT-LM, `pageboard-ml`). */
 @Serializable
 public enum class ModelProvider { GEMINI, LOCAL }
-
-/**
- * Which engine answers the requests of [ModelProvider.LOCAL] on this device: a setting of the device,
- * never written in the lectures (they name the provider only).
- */
-@Serializable
-public enum class LocalEngine {
-    /** The models of this device (LiteRT-LM, `pageboard-ml`), when the application gives them. */
-    DEVICE,
-
-    /** The server of Ollama of the settings ([AssistantSettings.localUrl]). */
-    OLLAMA
-}
 
 /** What to do with a lecture received without a transcript (recorded where the models are not). */
 @Serializable
@@ -84,21 +73,19 @@ public enum class LectureTask {
 }
 
 /**
- * The provider of a [LectureTask] and the model of each provider and engine (kept when switching);
- * an empty model is the default one of the task ([AssistantSettings.task]).
+ * The provider and the models of a kind of request.
  *
- * @param local the model of Ollama ([LocalEngine.OLLAMA]).
- * @param device the id of a model of the catalog of the device ([LocalEngine.DEVICE]).
+ * @param gemini the model of Gemini ([ModelProvider.GEMINI]).
+ * @param device the id of a model of the catalog of the device ([ModelProvider.LOCAL]).
  */
 @Serializable
 public data class TaskModel(
     val provider: ModelProvider = ModelProvider.GEMINI,
     val gemini: String = "",
-    val local: String = "",
     val device: String = ""
 ) {
-    /** The model of the chosen provider, for the local requests the one of Ollama (see [AssistantSettings.modelOf]). */
-    val model: String get() = if (provider == ModelProvider.GEMINI) gemini else local
+    /** The model of the chosen provider. */
+    val model: String get() = if (provider == ModelProvider.GEMINI) gemini else device
 }
 
 /**
@@ -107,22 +94,21 @@ public data class TaskModel(
  * @param apiKey key of the Gemini API (empty: the `GEMINI_API_KEY` environment variable), kept in
  *   the [SecretStorage], not with the other settings.
  * @param generateHere whether the models follow the lectures on this device (the computers by
- *   default; never where whisper.cpp does not run); otherwise they are recorded only, and a
- *   computer writes their notes.
+ *   default; never where nothing transcribes, see [consistent]); otherwise they are recorded only,
+ *   and another device writes their notes.
  * @param chunkSeconds new audio analyzed at every update.
  * @param notesSeconds how often the notes are asked: the transcript of the updates is gathered
  *   until then.
  * @param notesLanguage language of the notes (empty: the language of the lecture).
  * @param tasks provider and models of every kind of request (see [task]).
- * @param localUrl address of the Ollama server (the local models).
  * @param whisperModel path of the ggml model of whisper.cpp (e.g. ggml-large-v3-turbo.bin).
  * @param spokenLanguage language spoken, ISO code ("it", "en") or "auto" (recognized).
  * @param reviewAtTheEnd the final review is written when a lecture ends (otherwise on request).
  * @param writingFromModel the model of the device suggests the next words of a text while it is
  *   written (see `docs/plans/writing-suggestions-more.md`); off unless chosen.
- * @param localEngine which engine answers the local requests (see [LocalEngine]).
- * @param version the version of the file of the settings: a file without one is version 1, whose
- *   local requests stay with Ollama ([AssistantSettingsStore]).
+ * @param version the version of the file of the settings: a file without one is version 1; the
+ *   local requests of versions 1 and 2 on Ollama move to the models of the device
+ *   ([AssistantSettingsStore]).
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -134,14 +120,12 @@ public data class AssistantSettings(
     val notesLanguage: String = "",
     val thinkingLevel: String = "low",
     val tasks: Map<LectureTask, TaskModel> = emptyMap(),
-    val localUrl: String = DEFAULT_LOCAL_URL,
     val whisperModel: String = "",
     val spokenLanguage: String = "auto",
     /** What to do with the lectures received from devices without the models (see [ReceivedLectures]). */
     val receivedLectures: ReceivedLectures = ReceivedLectures.ASK,
     val reviewAtTheEnd: Boolean = true,
     val writingFromModel: Boolean = false,
-    @EncodeDefault val localEngine: LocalEngine = LocalEngine.DEVICE,
     @EncodeDefault val version: Int = CURRENT_VERSION
 ) {
     /** Provider and models of [task] (the defaults where not configured). */
@@ -153,17 +137,12 @@ public data class AssistantSettings(
         saved ?: return defaults
         return saved.copy(
             gemini = saved.gemini.trim().ifEmpty { defaults.gemini },
-            local = saved.local.trim().ifEmpty { defaults.local },
             device = saved.device.trim().ifEmpty { defaults.device }
         )
     }
 
-    /** The model of [model] for its provider: Gemini's, or the one of the [localEngine]. */
-    public fun modelOf(model: TaskModel): String = when {
-        model.provider == ModelProvider.GEMINI -> model.gemini
-        localEngine == LocalEngine.DEVICE -> model.device
-        else -> model.local
-    }
+    /** The model of [model] for its provider: Gemini's, or the one of the device. */
+    public fun modelOf(model: TaskModel): String = model.model
 
     public fun withTask(task: LectureTask, model: TaskModel): AssistantSettings = copy(tasks = tasks + (task to model))
 
@@ -200,14 +179,9 @@ public data class AssistantSettings(
 
     public companion object {
         /** The version of the file written by this version of the application. */
-        public const val CURRENT_VERSION: Int = 2
+        public const val CURRENT_VERSION: Int = 3
 
         internal const val DEFAULT_MODEL = "gemini-3.8-flash"
-        internal const val DEFAULT_LOCAL_MODEL = "gemma4:12b"
-
-        /** Smaller local model for the requests of every minute (it must keep up with the lecture). */
-        internal const val DEFAULT_LOCAL_LIVE_MODEL = "gemma4:e4b"
-        internal const val DEFAULT_LOCAL_URL = "http://localhost:11434"
 
         /** The models of the catalog of the device (`ModelCatalog` of `pageboard-ml`), by the profile of the device. */
         internal const val DEVICE_E2B = "gemma-4-e2b"
@@ -221,9 +195,9 @@ public data class AssistantSettings(
             // Gemma 4 hears: E4B on a computer (without whisper.cpp), E2B on a tablet or a phone
             LectureTask.TRANSCRIPTION -> TaskModel(provider = ModelProvider.LOCAL, device = if (isComputer) DEVICE_E4B else DEVICE_E2B)
             LectureTask.LIVE_NOTES, LectureTask.CATCH_UP ->
-                TaskModel(gemini = DEFAULT_MODEL, local = DEFAULT_LOCAL_LIVE_MODEL, device = if (isComputer) DEVICE_E4B else DEVICE_E2B)
+                TaskModel(gemini = DEFAULT_MODEL, device = if (isComputer) DEVICE_E4B else DEVICE_E2B)
             LectureTask.FINAL_REVIEW ->
-                TaskModel(gemini = DEFAULT_MODEL, local = DEFAULT_LOCAL_MODEL, device = if (isComputer) DEVICE_12B else DEVICE_E4B)
+                TaskModel(gemini = DEFAULT_MODEL, device = if (isComputer) DEVICE_12B else DEVICE_E4B)
         }
     }
 }
@@ -257,7 +231,6 @@ public class AssistantSettingsStore(
             notesSeconds = newSettings.notesSeconds.coerceIn(AssistantSettings.NOTES_SECONDS_RANGE),
             thinkingLevel = newSettings.thinkingLevel.takeIf { it in AssistantSettings.THINKING_LEVELS } ?: "low",
             tasks = LectureTask.entries.associateWith { newSettings.task(it) },
-            localUrl = newSettings.localUrl.trim().trimEnd('/').ifEmpty { AssistantSettings.DEFAULT_LOCAL_URL },
             whisperModel = newSettings.whisperModel.trim(),
             // An ISO code ("it") or "auto": a name typed by hand is not understood by whisper.cpp
             spokenLanguage = newSettings.spokenLanguage.trim().lowercase().takeIf { it == "auto" || ISO_LANGUAGE.matches(it) } ?: "auto"
@@ -293,14 +266,38 @@ public class AssistantSettingsStore(
         }
 
         /**
-         * The settings of [text], a file of any version: version 1 (no `version`) keeps its local
-         * requests with Ollama, as it chose them; the rest reads as it was written.
+         * The settings of [text], a file of any version (see `docs/plans/local-models.md`, phase 9):
+         *
+         * * version 1 (no `version`) had its local requests on Ollama, version 2 on Ollama when
+         *   its `localEngine` said `OLLAMA`: they move to the models of the device, a model of
+         *   Gemma 4 of Ollama (`gemma4:e2b`, `e4b`, `12b`) to the same one of the catalog, any
+         *   other to the default of the device;
+         * * the keys of Ollama (`localEngine`, `localUrl`, the `local` model of each task) are
+         *   dropped when the settings are saved again;
+         * * the rest reads as it was written.
          */
         fun read(text: String): AssistantSettings {
             val element = json.parseToJsonElement(text).jsonObject
             val settings = json.decodeFromJsonElement(AssistantSettings.serializer(), element)
             val version = element["version"]?.jsonPrimitive?.intOrNull ?: 1
-            return if (version < 2) settings.copy(localEngine = LocalEngine.OLLAMA, version = AssistantSettings.CURRENT_VERSION) else settings
+            if (version >= AssistantSettings.CURRENT_VERSION) return settings
+            val onOllama = version < 2 || element["localEngine"]?.jsonPrimitive?.contentOrNull == "OLLAMA"
+            if (!onOllama) return settings.copy(version = AssistantSettings.CURRENT_VERSION)
+            val saved = element["tasks"] as? JsonObject
+            val tasks = settings.tasks.mapValues { (task, model) ->
+                if (model.device.isNotBlank()) return@mapValues model
+                val ollama = (saved?.get(task.name) as? JsonObject)?.get("local")?.jsonPrimitive?.contentOrNull.orEmpty()
+                model.copy(device = deviceModelOfOllama(ollama).orEmpty())
+            }
+            return settings.copy(tasks = tasks, version = AssistantSettings.CURRENT_VERSION)
+        }
+
+        /** The model of the catalog that is the model [name] of Ollama, `null` for one that is not Gemma 4 E2B, E4B or 12B. */
+        fun deviceModelOfOllama(name: String): String? = when (name.trim().lowercase().substringBefore('-')) {
+            "gemma4:e2b" -> AssistantSettings.DEVICE_E2B
+            "gemma4:e4b" -> AssistantSettings.DEVICE_E4B
+            "gemma4:12b" -> AssistantSettings.DEVICE_12B
+            else -> null
         }
     }
 }

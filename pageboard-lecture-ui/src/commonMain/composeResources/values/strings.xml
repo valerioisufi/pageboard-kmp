@@ -81,14 +81,13 @@
     <string name="lecture_review_by">Review by %1$s</string>
     <string name="lecture_review_regenerate">Regenerate</string>
     <string name="lecture_review_with_gemini">Online (%1$s)</string>
-    <string name="lecture_review_with_local">On this computer (%1$s)</string>
+    <string name="lecture_review_with_local">On this device (%1$s)</string>
     <string name="lecture_usage_input">Input: %1$s</string>
     <string name="lecture_usage_skipped">Updates skipped (no speech): %1$d</string>
     <string name="lecture_modality_text">text</string>
     <string name="lecture_modality_image">images</string>
     <string name="lecture_modality_audio">audio</string>
     <string name="lecture_modality_document">PDF</string>
-    <string name="lecture_settings_local_url">Ollama address</string>
     <string name="lecture_recording_elsewhere">A lecture of «%1$s» is being recorded: one recording at a time.</string>
     <string name="lecture_delete">Delete this lecture</string>
     <string name="lecture_delete_title">Delete the lecture?</string>
@@ -104,7 +103,6 @@
     <string name="lecture_settings_lecture_section">Lecture</string>
     <string name="lecture_settings_whisper_language">Language spoken</string>
     <string name="lecture_settings_gemini_model">Gemini model</string>
-    <string name="lecture_settings_ollama_model">Ollama model</string>
     <string name="lecture_provider_online">Online</string>
     <string name="lecture_provider_local">This computer</string>
     <string name="lecture_task_transcription">Transcription</string>
@@ -113,9 +111,7 @@
     <string name="lecture_task_final_review">Final review</string>
     <string name="lecture_hint_transcription_local">whisper.cpp transcribes on this computer: the audio never leaves it, and the online models receive the transcript.</string>
     <string name="lecture_hint_transcription_device">A model of this device transcribes, 30 seconds at a time: the audio never leaves it, and the online models receive the transcript.</string>
-    <string name="lecture_hint_live_local">Free and private, but it must keep up with the lecture: on 16 GB prefer a small model (gemma4:e4b). It reads the transcript.</string>
     <string name="lecture_hint_catch_up_local">Reads the transcript of the last minutes.</string>
-    <string name="lecture_hint_review_local">Rereads the transcript and your notes in 10–20 minutes; the model is unloaded at the end. It must accept images (e.g. gemma4:12b).</string>
     <string name="lecture_problem_transcription">The audio cannot be transcribed: check the transcription in the settings (%1$s)</string>
     <string name="lecture_usage_tokens">%1$d requests · input %2$s (%3$s cached) · output %4$s</string>
     <string name="lecture_usage_local">Requests answered on this computer: %1$d</string>
@@ -140,19 +136,11 @@
     <string name="lecture_whisper_neural_engine_ready">Runs on the Neural Engine</string>
     <string name="lecture_whisper_unavailable">The lectures are transcribed on a computer, in the desktop app: here they are recorded, and a computer writes their notes.</string>
     <string name="lecture_language_auto">Automatic</string>
-    <string name="lecture_local_ollama_checking">Looking for Ollama…</string>
-    <string name="lecture_local_ollama_running">Ollama is running (%1$s).</string>
-    <string name="lecture_local_ollama_missing">The local models run in Ollama, which is not running on this computer: install it (it is free), open it, then check again.</string>
-    <string name="lecture_local_ollama_install">Get Ollama</string>
-    <string name="lecture_local_check_again">Check again</string>
     <string name="lecture_local_download">Download %1$s</string>
     <string name="lecture_local_downloading">Downloading… %1$d%</string>
     <string name="lecture_local_downloading_unknown">Downloading…</string>
     <string name="lecture_local_download_failed">The download failed: %1$s</string>
-    <string name="lecture_local_reads_images">reads images</string>
     <string name="lecture_local_recommended">recommended</string>
-    <string name="lecture_local_recommended_not_installed">recommended, to download</string>
-    <string name="lecture_local_no_images">This model does not read images: choose one that does (e.g. gemma4), to read your notes.</string>
     <string name="lecture_player_play">Play</string>
     <string name="lecture_player_pause">Pause</string>
     <string name="lecture_player_back">10 seconds back</string>
@@ -216,8 +204,6 @@
     <string name="lecture_settings_received_never">Leave them as they are</string>
     <string name="lecture_settings_generate_here">Write the notes on this device</string>
     <string name="lecture_settings_generate_here_hint">Otherwise the lectures are only recorded here: a computer with the models writes their notes once they are shared.</string>
-    <string name="lecture_local_network_hint">Ollama runs on a computer of the local network: start it there with OLLAMA_HOST=0.0.0.0 so that this device reaches it.</string>
-    <string name="lecture_local_find">Find on the network</string>
     <string name="lecture_offer_live_title">Follow the lecture live?</string>
     <string name="lecture_offer_live_message">%1$s is recording a lecture: this computer can write its notes as it goes, from its audio arriving as it is recorded, and its review at the end.</string>
     <string name="lecture_offer_tokens_hour">About %1$d tokens to Gemini an hour (the transcript, made on this computer, and the pages: the notes and the review), billed as your plan says.</string>
@@ -248,7 +234,6 @@
     <string name="lecture_settings_requests">Requests</string>
     <string name="lecture_settings_requests_hint">Each request runs online (Gemini) or on this device (free, nothing leaves it): the speech with whisper.cpp, the notes with the models of the device or Ollama.</string>
     <string name="lecture_settings_api_key_title">API key</string>
-    <string name="lecture_settings_ollama">Ollama</string>
     <string name="lecture_notes_insert_all">Insert all (%1$d)</string>
     <string name="lecture_place_all_label">%1$d notes</string>
     <string name="lecture_review_placing">The review of the lecture</string>
@@ -266,11 +251,8 @@
     <string name="lecture_text_notes_cost_gemini">%1$s will read the notebook and the text: about %2$d tokens (%3$d characters), billed by Gemini.</string>
     <string name="lecture_text_notes_cost_local">The local model %1$s will read the notebook and the text, free.</string>
     <string name="lecture_text_notes_failed">The notes could not be written: %1$s</string>
-    <string name="lecture_settings_local_engine">Local models</string>
-    <string name="lecture_engine_device">This device</string>
-    <string name="lecture_engine_ollama">Ollama</string>
-    <string name="lecture_engine_hint">The models of this device are downloaded once and run here, offline. Ollama runs larger models, also on a computer of the network.</string>
     <string name="lecture_device_model">Model of this device</string>
+    <string name="lecture_device_none">No models run on this device: the requests on this device are answered on a device with the models.</string>
     <string name="lecture_device_ready">Downloaded · it needs about %1$s of memory</string>
     <string name="lecture_hint_live_device">Free and private, on this device. On four lectures Gemma 4 E4B repeated the slides more often than Gemini: online writes better notes. It reads the transcript.</string>
     <string name="lecture_hint_review_device">Rereads the transcript and your notes on this device; the model is freed at the end. A larger model reads better and takes longer (Gemma 4 12B on a computer).</string>

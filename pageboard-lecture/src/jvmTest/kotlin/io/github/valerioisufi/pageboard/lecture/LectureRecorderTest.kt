@@ -9,10 +9,8 @@ import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiException
 import io.github.valerioisufi.pageboard.lecture.handwriting.HandwritingReader
 import io.github.valerioisufi.pageboard.model.ink.InkBlock
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.lecture.testing.FakeMicrophone
 import io.github.valerioisufi.pageboard.lecture.testing.FakeNotebook
 import io.github.valerioisufi.pageboard.lecture.testing.MemorySecrets
@@ -65,8 +63,12 @@ class LectureRecorderTest {
     private val directory: File = Files.createTempDirectory("lecture-test").toFile()
     private val stateContext = newSingleThreadContext("lecture-state")
 
+    /** The models of the device of the tests, deleted at the end. */
+    private val devices = Collections.synchronizedList(mutableListOf<FakeDeviceModels>())
+
     @AfterTest
     fun cleanUp() {
+        devices.forEach { it.delete() }
         directory.deleteRecursively()
         stateContext.close()
     }
@@ -285,23 +287,21 @@ class LectureRecorderTest {
         engine: MockEngine,
         record: LectureRecord? = null,
         name: String = "lecture",
-        courseContext: String = ""
+        courseContext: String = "",
+        device: FakeDeviceModels? = null
     ) = Lecture(
         documentId = record?.documentId ?: "7",
         directory = File(directory, name).absolutePath,
         record = record,
         settingsStore = settingsStore,
-        backends = ModelBackends(
-            GeminiBackend(GeminiClient(HttpClient(engine))) { settingsStore.apiKey },
-            OllamaBackend(OllamaClient(HttpClient(engine))) { settingsStore.settings.localUrl }
-        ),
+        backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { settingsStore.apiKey }, device?.backend),
         audioOutput = null,
         stateContext = stateContext,
         courseContext = { courseContext }
     ).apply { if (record == null) documentTitle = "Analisi 1" }
 
-    private fun recorder(settingsStore: AssistantSettingsStore, engine: MockEngine, microphone: FakeMicrophone) =
-        LectureRecorder(newLecture(settingsStore, engine), settingsStore, microphone, FakeNotebook(), FakeTranscriber())
+    private fun recorder(settingsStore: AssistantSettingsStore, engine: MockEngine, microphone: FakeMicrophone, device: FakeDeviceModels? = null) =
+        LectureRecorder(newLecture(settingsStore, engine, device = device), settingsStore, microphone, FakeNotebook(), FakeTranscriber())
 
     private suspend fun awaitFinished(lecture: Lecture) = withTimeout(20_000) {
         while (lecture.status != LectureStatus.FINISHED) delay(20)
@@ -318,7 +318,9 @@ class LectureRecorderTest {
             update(settings.copy(apiKey = "test-key").withTask(LectureTask.FINAL_REVIEW, TaskModel(provider = ModelProvider.LOCAL)))
         }
         val microphone = FakeMicrophone()
-        val recorder = recorder(settingsStore, engine, microphone)
+        // The models of the device given: what stops the review is the transcript missing
+        val device = FakeDeviceModels { _, _ -> "" }.also { devices += it }
+        val recorder = recorder(settingsStore, engine, microphone, device)
         val lecture = recorder.lecture
         recorder.start()
         // A minute of room noise, no speech
@@ -334,12 +336,13 @@ class LectureRecorderTest {
         // Nothing to review locally without a transcript
         assertEquals(LectureProblem.NoTranscript, lecture.problem)
         assertEquals(ReviewStatus.FAILED, lecture.reviewStatus)
+        assertTrue(device.requests.isEmpty())
     }
 
     @Test
     fun theLocalModelWritesTheReviewWithoutTheRecording() = runBlocking<Unit> {
         val geminiRequests = Collections.synchronizedList(mutableListOf<String>())
-        var ollamaRequest = ""
+        val device = FakeDeviceModels { _, _ -> """Here it is: {"notesMarkdown":"# Limiti","missing":[]}""" }.also { devices += it }
         val chunkAnswer = """{"transcript":"Il teorema ponte","currentTopic":"Limiti","outline":"- Limiti","notes":[]}"""
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
@@ -358,23 +361,14 @@ class LectureRecorderTest {
                         respond(geminiAnswer(chunkAnswer), HttpStatusCode.OK, jsonHeaders)
                     }
                 }
-                path == "/api/chat" -> {
-                    ollamaRequest = body
-                    val lines = listOf(
-                        """{"message":{"role":"assistant","content":"{\"notesMarkdown\":\"# Limiti\""},"done":false}""",
-                        """{"message":{"role":"assistant","content":",\"missing\":[]}"},"done":false}""",
-                        """{"message":{"role":"assistant","content":""},"done":true,"prompt_eval_count":5000,"eval_count":2,"total_duration":1000000}"""
-                    )
-                    respond(lines.joinToString("\n") + "\n", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-ndjson"))
-                }
                 else -> respond("unexpected $path", HttpStatusCode.NotFound)
             }
         }
         val settingsStore = AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()).apply {
-            update(settings.copy(apiKey = "test-key", localUrl = "http://ollama.test", notesSeconds = 60).withTask(LectureTask.FINAL_REVIEW, TaskModel(provider = ModelProvider.LOCAL)))
+            update(settings.copy(apiKey = "test-key", notesSeconds = 60).withTask(LectureTask.FINAL_REVIEW, TaskModel(provider = ModelProvider.LOCAL)))
         }
         val microphone = FakeMicrophone()
-        val recorder = recorder(settingsStore, engine, microphone)
+        val recorder = recorder(settingsStore, engine, microphone, device)
         val lecture = recorder.lecture
         recorder.start()
         val random = Random(4)
@@ -390,14 +384,16 @@ class LectureRecorderTest {
         assertEquals(2, geminiRequests.size)
         assertFalse(geminiRequests[1].contains("mediaResolution"))
         // The local review: transcript and notes
-        assertTrue(ollamaRequest.contains("\"model\":\"gemma4:12b\""), ollamaRequest)
-        assertTrue(ollamaRequest.contains("[0:02] Il teorema ponte"), ollamaRequest)
-        assertTrue(ollamaRequest.contains("\"images\":[\"AQID\"]"))
-        assertTrue(ollamaRequest.contains("\"keep_alive\":0"))
-        assertTrue(ollamaRequest.contains("\"format\":{"))
+        val local = device.requests.single()
+        assertTrue(local.contains("\"model\":\"gemma-4-12b\""), local)
+        assertTrue(local.contains("[0:02] Il teorema ponte"), local)
+        assertTrue(local.contains("[image AQID]"), local)
+        // The schema asked in the instructions, the model freed once the review is written
+        assertTrue(local.contains("JSON Schema"), local)
+        assertEquals(listOf("gemma-4-12b"), device.closed)
         assertEquals("# Limiti", lecture.finalReview)
         assertEquals(ModelProvider.LOCAL, lecture.reviewProvider)
-        assertEquals("gemma4:12b", lecture.reviewModel)
+        assertEquals("gemma-4-12b", lecture.reviewModel)
         assertEquals(ReviewStatus.DONE, lecture.reviewStatus)
         // The local review is free: only the live update is billed
         assertEquals(1, lecture.usage.requests)
@@ -488,14 +484,9 @@ class LectureRecorderTest {
 
     @Test
     fun aRecordingMadeElsewhereIsTranscribedAndReviewed() = runBlocking<Unit> {
-        val requests = Collections.synchronizedList(mutableListOf<String>())
-        val engine = MockEngine { request ->
-            val body = request.body.toByteArray().decodeToString()
-            if (request.url.encodedPath != "/api/chat") return@MockEngine respond("", HttpStatusCode.InternalServerError)
-            requests.add(body)
-            val answer = if (body.contains("The lecture is over")) """{"notesMarkdown":"# Limiti","missing":[]}""" else ""
-            respond(ollamaAnswer(answer), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-ndjson"))
-        }
+        val engine = MockEngine { respond("", HttpStatusCode.InternalServerError) }
+        val device = FakeDeviceModels { _, body -> if (body.contains("The lecture is over")) """{"notesMarkdown":"# Limiti","missing":[]}""" else "" }.also { devices += it }
+        val requests = device.requests
         val local = TaskModel(provider = ModelProvider.LOCAL)
         val settingsStore = AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()).apply {
             update(LectureTask.entries.fold(settings) { s, task -> s.withTask(task, local) })
@@ -509,7 +500,7 @@ class LectureRecorderTest {
         )
         val input = File(directory, "lezione.wav").apply { writeBytes(phone) }
         val transcriber = FakeTranscriber()
-        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1")
+        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1", device = device)
         val pages = listOf(PageContent(0, pageId = "10", slide = SlideText(1, 0, "Limiti")), PageContent(1, pageId = "11", slide = SlideText(1, 1, "Derivate")))
         // Converted at once, then transcribed and reviewed at its turn
         val importer = LectureImporter(lecture, settingsStore) { transcriber }
@@ -527,7 +518,7 @@ class LectureRecorderTest {
         assertEquals("# Limiti", lecture.finalReview)
         // The review knows the notebook, with no page on screen
         val review = requests.single { it.contains("The lecture is over") }
-        assertTrue(review.contains("### Page 2\\nSlide 2 of PDF 1:\\nDerivate"), review)
+        assertTrue(review.contains("### Page 2\nSlide 2 of PDF 1:\nDerivate"), review)
         assertFalse(review.contains("(visible)"))
         assertTrue(File(directory, "lecture/audio.opus").exists())
     }
@@ -668,25 +659,6 @@ class LectureRecorderTest {
         assertTrue(requests[review].contains("lim f(x) = L"))
     }
 
-    /** An answer of Ollama, streamed as its chat API does. */
-    private fun ollamaAnswer(payload: String) = listOf(
-        buildJsonObject {
-            put("message", buildJsonObject {
-                put("role", "assistant")
-                put("content", payload)
-            })
-            put("done", false)
-        },
-        buildJsonObject {
-            put("message", buildJsonObject {
-                put("role", "assistant")
-                put("content", "")
-            })
-            put("done", true)
-            put("eval_count", 10)
-        }
-    ).joinToString("\n") + "\n"
-
     /** whisper.cpp in the tests: every piece says the next of [said], as one segment; the audio of every piece is kept. */
     private class ScriptedTranscriber(private val said: List<String>) : Transcriber {
         val pieces: MutableList<ByteArray> = Collections.synchronizedList(mutableListOf())
@@ -701,23 +673,16 @@ class LectureRecorderTest {
 
     @Test
     fun theLocalModelReadsTheTranscriptOfThisComputer() = runBlocking<Unit> {
-        val ollamaRequests = Collections.synchronizedList(mutableListOf<String>())
         val notes = """{"currentTopic":"Limiti","outline":"- Limiti","notes":[{"kind":"THEOREM","title":"Teorema ponte","content":"Vale per ogni successione","importance":3,"atSeconds":2}]}"""
-        val engine = MockEngine { request ->
-            val body = request.body.toByteArray().decodeToString()
-            if (request.url.encodedPath == "/api/chat") {
-                ollamaRequests.add(body)
-                respond(ollamaAnswer(if (body.contains("\"messages\":[]")) "" else notes), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-ndjson"))
-            } else {
-                respond("", HttpStatusCode.NotFound)
-            }
-        }
-        val local = TaskModel(provider = ModelProvider.LOCAL, local = "gemma4:e4b")
+        val engine = MockEngine { respond("", HttpStatusCode.NotFound) }
+        val device = FakeDeviceModels { _, _ -> notes }.also { devices += it }
+        val ollamaRequests = device.requests
+        val local = TaskModel(provider = ModelProvider.LOCAL, device = "gemma-4-e4b")
         val settingsStore = AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()).apply {
             update(settings.copy(spokenLanguage = "it", reviewAtTheEnd = false, notesSeconds = 60).withTask(LectureTask.LIVE_NOTES, local).withTask(LectureTask.CATCH_UP, local))
         }
         val microphone = FakeMicrophone()
-        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1\nLimiti; successioni\nteorema ponte, epsilon-delta")
+        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1\nLimiti; successioni\nteorema ponte, epsilon-delta", device = device)
         val transcriber = ScriptedTranscriber(listOf("Il teorema ponte vale per ogni successione."))
         val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), transcriber)
         recorder.start()
@@ -748,18 +713,11 @@ class LectureRecorderTest {
     @Test
     fun theTranscriptIsGatheredUntilTheNotesAreAsked() = runBlocking<Unit> {
         val said = listOf("Il teorema ponte vale per ogni successione.", "Ne segue la continuità.", "Le ultime parole.")
-        val ollamaRequests = Collections.synchronizedList(mutableListOf<String>())
         val notes = """{"currentTopic":"Limiti","outline":"- Limiti","notes":[{"kind":"THEOREM","title":"Teorema ponte","content":"Vale per ogni successione","importance":3,"atSeconds":2}]}"""
-        val engine = MockEngine { request ->
-            val body = request.body.toByteArray().decodeToString()
-            if (request.url.encodedPath == "/api/chat") {
-                if (!body.contains("\"messages\":[]")) ollamaRequests.add(body)
-                respond(ollamaAnswer(if (body.contains("\"messages\":[]")) "" else notes), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-ndjson"))
-            } else {
-                respond("", HttpStatusCode.NotFound)
-            }
-        }
-        val local = TaskModel(provider = ModelProvider.LOCAL, local = "gemma4:e4b")
+        val engine = MockEngine { respond("", HttpStatusCode.NotFound) }
+        val device = FakeDeviceModels { _, _ -> notes }.also { devices += it }
+        val ollamaRequests = device.requests
+        val local = TaskModel(provider = ModelProvider.LOCAL, device = "gemma-4-e4b")
         val settingsStore = AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()).apply {
             update(
                 settings.copy(spokenLanguage = "it", reviewAtTheEnd = false, notesSeconds = 120)
@@ -768,7 +726,7 @@ class LectureRecorderTest {
             )
         }
         val microphone = FakeMicrophone()
-        val lecture = newLecture(settingsStore, engine)
+        val lecture = newLecture(settingsStore, engine, device = device)
         val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), ScriptedTranscriber(said))
         recorder.start()
         val random = Random(11)
@@ -897,44 +855,35 @@ class LectureRecorderTest {
 
     @Test
     fun aLectureEntirelyOnThisComputer() = runBlocking<Unit> {
-        val ollamaRequests = Collections.synchronizedList(mutableListOf<String>())
         val geminiRequests = Collections.synchronizedList(mutableListOf<String>())
         val notes = """{"currentTopic":"Limiti","outline":"- Limiti","notes":[{"kind":"THEOREM","title":"Teorema ponte","content":"Vale per ogni successione","importance":3,"atSeconds":2}]}"""
         val recap = """{"currentTopic":"Limiti","notes":[{"kind":"EXPLANATION","title":"Riepilogo","content":"Il teorema ponte collega limiti e successioni","importance":2,"atSeconds":0}]}"""
         val review = """{"notesMarkdown":"# Limiti","missing":[]}"""
         val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            val body = request.body.toByteArray().decodeToString()
-            when {
-                path == "/api/chat" -> {
-                    ollamaRequests.add(body)
-                    val answer = when {
-                        body.contains("\"messages\":[]") -> ""
-                        body.contains("The lecture is over") -> review
-                        body.contains("I missed something") -> recap
-                        else -> notes
-                    }
-                    respond(ollamaAnswer(answer), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/x-ndjson"))
-                }
-                else -> {
-                    geminiRequests.add(path)
-                    respond("", HttpStatusCode.InternalServerError)
-                }
-            }
+            geminiRequests.add(request.url.encodedPath)
+            respond("", HttpStatusCode.InternalServerError)
         }
+        val device = FakeDeviceModels { _, body ->
+            when {
+                body.contains("The lecture is over") -> review
+                body.contains("I missed something") -> recap
+                else -> notes
+            }
+        }.also { devices += it }
+        val ollamaRequests = device.requests
         val local = TaskModel(provider = ModelProvider.LOCAL)
         // No Gemini key: nothing goes online
         val settingsStore = AssistantSettingsStore(File(directory, "settings.json").absolutePath, MemorySecrets()).apply {
             update(
                 settings.copy(notesSeconds = 60).withTask(LectureTask.TRANSCRIPTION, local)
-                    .withTask(LectureTask.LIVE_NOTES, local.copy(local = "gemma4:e4b"))
-                    .withTask(LectureTask.CATCH_UP, local.copy(local = "gemma4:e4b"))
+                    .withTask(LectureTask.LIVE_NOTES, local.copy(device = "gemma-4-e4b"))
+                    .withTask(LectureTask.CATCH_UP, local.copy(device = "gemma-4-e4b"))
                     .withTask(LectureTask.FINAL_REVIEW, local)
             )
         }
         val microphone = FakeMicrophone()
         val transcriber = FakeTranscriber()
-        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1\nLimiti\nteorema ponte")
+        val lecture = newLecture(settingsStore, engine, courseContext = "Analisi 1\nLimiti\nteorema ponte", device = device)
         val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), transcriber)
         recorder.start()
         val random = Random(8)
@@ -946,15 +895,14 @@ class LectureRecorderTest {
         assertEquals("Il teorema ponte vale per ogni successione", lecture.transcript.single().text)
         assertEquals(2_000L, lecture.transcript.single().startMs)
         val live = ollamaRequests.single()
-        assertTrue(live.contains("\"model\":\"gemma4:e4b\""))
+        assertTrue(live.contains("\"model\":\"gemma-4-e4b\""))
         assertTrue(live.contains("## New transcript"))
         assertTrue(live.contains("[0:02] Il teorema ponte"))
-        assertTrue(live.contains("\"keep_alive\":600"))
         assertFalse(live.contains("audio/wav"))
         assertEquals(2_000L, lecture.suggestions.single().atMs)
         // The course context helps the transcription, and the models
         assertEquals("Analisi 1. Limiti. teorema ponte", transcriber.prompts.first())
-        assertTrue(live.contains("Course, topics and terminology:\\nAnalisi 1\\nLimiti\\nteorema ponte"), live)
+        assertTrue(live.contains("Course, topics and terminology:\nAnalisi 1\nLimiti\nteorema ponte"), live)
         assertEquals(1, lecture.usage.localRequests)
         assertEquals(0, lecture.usage.requests)
 
@@ -971,7 +919,7 @@ class LectureRecorderTest {
         assertEquals("# Limiti", lecture.finalReview)
         assertEquals(ModelProvider.LOCAL, lecture.reviewProvider)
         // The live model unloaded and the transcription stopped at the end
-        assertTrue(ollamaRequests.any { it.contains("\"messages\":[]") && it.contains("gemma4:e4b") })
+        assertTrue("gemma-4-e4b" in device.closed, device.closed.toString())
         assertTrue(transcriber.closed)
         assertTrue(geminiRequests.isEmpty(), geminiRequests.toString())
     }

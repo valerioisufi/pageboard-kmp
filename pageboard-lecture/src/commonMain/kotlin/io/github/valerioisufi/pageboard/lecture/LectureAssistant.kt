@@ -16,7 +16,6 @@ import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
 import io.github.valerioisufi.pageboard.lecture.handwriting.HandwritingReader
 import io.github.valerioisufi.pageboard.lecture.handwriting.DeviceHandwriting
 import io.github.valerioisufi.pageboard.handwriting.HandwritingReading
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.platform.ChosenFile
 import io.github.valerioisufi.pageboard.lecture.platform.showNotification
 import io.github.valerioisufi.pageboard.lecture.transcription.Transcriber
@@ -62,12 +61,11 @@ import kotlinx.io.files.Path
  *   the course context), as [AssistantSettings.generateHere] chooses: elsewhere the lectures are
  *   recorded only.
  * @param deviceModels the models of this device, given by the application: the local requests go
- *   to them when the settings choose them ([AssistantSettings.localEngine]), to Ollama otherwise.
+ *   to them (without them, the local requests cannot be answered).
  */
 public class LectureAssistant(
     public val settingsStore: AssistantSettingsStore = AssistantSettingsStore(),
     private val client: GeminiClient = GeminiClient(),
-    private val localClient: OllamaClient = OllamaClient(),
     private val captureFactory: () -> AudioCapture? = ::createAudioCapture,
     private val audioOutput: (() -> AudioOutput?)? = ::createAudioOutput.takeIf { createAudioOutput() != null },
     public val library: LectureLibrary = LectureLibrary(),
@@ -87,7 +85,7 @@ public class LectureAssistant(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** The models: the backends, the speech recognition, the handwriting. */
-    private val models = AssistantModels(settingsStore, client, localClient, whisper, library, stateContext, deviceModels)
+    private val models = AssistantModels(settingsStore, client, whisper, library, stateContext, deviceModels)
 
     /** The models of this device, for the settings, when the application gives them and they run here. */
     public val deviceModels: DeviceModels? = deviceModels?.takeIf { it.isAvailable }
@@ -103,7 +101,7 @@ public class LectureAssistant(
     /** The transcriptions, the imports, the reviews, the lectures followed and offered. */
     private val work = AssistantWork(library, settingsStore, models, lectures, scope, stateContext, canGenerate = { canGenerate })
 
-    /** The models on this computer (Ollama, whisper.cpp), for the settings. */
+    /** The speech recognition models of whisper.cpp on this computer, for the settings. */
     public val localModels: LocalModels get() = models.localModels
 
     /** The last recording (being recorded, being reviewed, or finished). */

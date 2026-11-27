@@ -1,0 +1,38 @@
+{
+    "generateHere": true,
+    "chunkSeconds": 60,
+    "notesSeconds": 240,
+    "notesLanguage": "it",
+    "thinkingLevel": "medium",
+    "tasks": {
+        "TRANSCRIPTION": {
+            "provider": "LOCAL"
+        },
+        "LIVE_NOTES": {
+            "provider": "LOCAL",
+            "gemini": "gemini-3.8-flash",
+            "local": "gemma4:e2b",
+            "device": ""
+        },
+        "CATCH_UP": {
+            "provider": "GEMINI",
+            "gemini": "gemini-3.8-flash",
+            "local": "gemma4:e4b",
+            "device": ""
+        },
+        "FINAL_REVIEW": {
+            "provider": "LOCAL",
+            "gemini": "gemini-3.8-pro",
+            "local": "gemma4:12b-it-qat",
+            "device": "gemma-4-e4b"
+        }
+    },
+    "localUrl": "http://192.168.1.20:11434",
+    "whisperModel": "/models/ggml-large-v3-turbo.bin",
+    "spokenLanguage": "it",
+    "receivedLectures": "ASK",
+    "reviewAtTheEnd": false,
+    "writingFromModel": true,
+    "localEngine": "OLLAMA",
+    "version": 2
+}

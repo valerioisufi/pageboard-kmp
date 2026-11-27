@@ -4,13 +4,11 @@ import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
 import io.github.valerioisufi.pageboard.lecture.handwriting.HandwritingReader
 import io.github.valerioisufi.pageboard.lecture.handwriting.DeviceHandwriting
 import kotlin.concurrent.Volatile
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.model.DeviceBackend
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
 import io.github.valerioisufi.pageboard.lecture.model.ModelPrompt
 import io.github.valerioisufi.pageboard.lecture.model.ModelUse
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.lecture.model.PromptPart
 import io.github.valerioisufi.pageboard.lecture.model.TaskBackend
 import io.github.valerioisufi.pageboard.lecture.transcription.Transcriber
@@ -27,7 +25,6 @@ import kotlin.coroutines.CoroutineContext
 internal class AssistantModels(
     private val settingsStore: AssistantSettingsStore,
     client: GeminiClient,
-    localClient: OllamaClient,
     whisper: (AssistantSettings) -> Transcriber,
     private val library: LectureLibrary,
     stateContext: CoroutineContext,
@@ -35,15 +32,14 @@ internal class AssistantModels(
 ) {
     val backends = ModelBackends(
         gemini = GeminiBackend(client) { settingsStore.apiKey },
-        local = OllamaBackend(localClient) { settingsStore.settings.localUrl },
         device = deviceModels?.takeIf { it.isAvailable }?.let { DeviceBackend(it.installed, it.loaded) }
     )
 
     /** The speech recognition of this device: whisper.cpp, or the models of the device. */
     val transcribers = Transcribers(whisper, device = deviceModels)
 
-    /** The models on this computer (Ollama, whisper.cpp), for the settings. */
-    val localModels: LocalModels = LocalModels(settingsStore, localClient, stateContext = stateContext)
+    /** The speech recognition models of whisper.cpp on this computer, for the settings. */
+    val localModels: LocalModels = LocalModels(stateContext = stateContext)
 
     /** The readers of handwriting of the device and the language of the notes, given by the application. */
     @Volatile

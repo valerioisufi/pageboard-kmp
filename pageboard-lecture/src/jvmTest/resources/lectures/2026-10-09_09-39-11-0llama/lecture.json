@@ -1,0 +1,20 @@
+{
+    "id": "2026-10-09_09-39-11-0llama",
+    "documentId": "eb419115-0000-4000-8000-000000000000",
+    "documentTitle": "Analisi 1",
+    "startedAt": 1791538751000,
+    "durationMs": 5400000,
+    "status": "FINISHED",
+    "outline": "- Limiti\n- Teorema ponte",
+    "currentTopic": "Teorema ponte",
+    "transcript": [
+        {"startMs": 0, "endMs": 60000, "text": "Oggi parliamo dei limiti di funzione."},
+        {"startMs": 60000, "endMs": 120000, "text": "Il teorema ponte collega i limiti e le successioni."}
+    ],
+    "finalReview": "# Limiti\n\nIl teorema ponte collega i limiti e le successioni.",
+    "finalReviewBy": "gemma4:e4b",
+    "finalReviewProvider": "LOCAL",
+    "recordedBy": "device-1",
+    "recordedOn": "Windows pc",
+    "audioShared": true
+}

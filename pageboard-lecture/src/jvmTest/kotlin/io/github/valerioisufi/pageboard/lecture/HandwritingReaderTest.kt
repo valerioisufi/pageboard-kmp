@@ -12,10 +12,8 @@ import io.github.valerioisufi.pageboard.lecture.handwriting.DeviceHandwriting
 import io.github.valerioisufi.pageboard.model.ink.InkBlock
 import io.github.valerioisufi.pageboard.model.ink.blockKey
 import io.github.valerioisufi.pageboard.model.ink.groupStrokes
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -106,7 +104,7 @@ class HandwritingReaderTest {
                 headersOf(HttpHeaders.ContentType, "application/json")
             )
         }
-        val backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { "key" }, OllamaBackend(OllamaClient(HttpClient(engine))) { "" })
+        val backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { "key" })
         val task = backends.forTask(AssistantSettings(), LectureTask.LIVE_NOTES)
         val path = File(directory, "handwriting.json").absolutePath
         val reader = HandwritingReader(path)
@@ -172,7 +170,7 @@ class HandwritingReaderTest {
             requests.add(request.body.toByteArray().decodeToString())
             respond(geminiAnswer("""{"blocks":[{"image":1,"text":"figura"}]}"""), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
-        val backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { "key" }, OllamaBackend(OllamaClient(HttpClient(engine))) { "" })
+        val backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { "key" })
         val task = backends.forTask(AssistantSettings(), LectureTask.LIVE_NOTES)
         val path = File(directory, "handwriting.json").absolutePath
         val device = DeviceReader()

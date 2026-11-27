@@ -1,9 +1,9 @@
 package io.github.valerioisufi.pageboard.lecture.model
 
+import io.github.valerioisufi.pageboard.ml.ModelException
 import io.github.valerioisufi.pageboard.lecture.AssistantSettings
 import io.github.valerioisufi.pageboard.lecture.LectureProblem
 import io.github.valerioisufi.pageboard.lecture.LectureTask
-import io.github.valerioisufi.pageboard.lecture.LocalEngine
 import io.github.valerioisufi.pageboard.lecture.TaskModel
 import io.github.valerioisufi.pageboard.lecture.ModelProvider
 import io.github.valerioisufi.pageboard.lecture.TokenUsage
@@ -133,36 +133,29 @@ internal class TaskBackend(val backend: ModelBackend, val model: String) {
 
 /**
  * The providers of the assistant: the one of a task is chosen by the settings ([forTask]). The local
- * requests go to the models of the device ([device]) when the settings choose them
- * ([AssistantSettings.localEngine]) and the application gives them, to Ollama otherwise.
+ * requests go to the models of the device ([device]), when the application gives them and they run
+ * here; otherwise they cannot be answered ([NoDeviceModels]).
  */
 internal class ModelBackends(
     internal val gemini: GeminiBackend,
-    internal val local: OllamaBackend,
     internal val device: DeviceBackend? = null
 ) {
-    /** The backend of [provider] in [settings]. */
-    fun of(provider: ModelProvider, settings: AssistantSettings): ModelBackend = when (provider) {
+    private val local: ModelBackend = device ?: NoDeviceModels
+
+    /** The backend of [provider]. */
+    fun of(provider: ModelProvider): ModelBackend = when (provider) {
         ModelProvider.GEMINI -> gemini
-        ModelProvider.LOCAL -> device?.takeIf { settings.localEngine == LocalEngine.DEVICE } ?: local
+        ModelProvider.LOCAL -> local
     }
 
     /** The backend and the model of [task] in [settings]. */
-    fun forTask(settings: AssistantSettings, task: LectureTask): TaskBackend = taskBackend(settings.task(task), settings)
+    fun forTask(settings: AssistantSettings, task: LectureTask): TaskBackend = taskBackend(settings.task(task))
 
     /** The backend of the review by [provider] (the one claimed by the lecture), with its model in [settings]. */
     fun forReview(settings: AssistantSettings, provider: ModelProvider): TaskBackend =
-        taskBackend(settings.task(LectureTask.FINAL_REVIEW).copy(provider = provider), settings)
+        taskBackend(settings.task(LectureTask.FINAL_REVIEW).copy(provider = provider))
 
-    private fun taskBackend(chosen: TaskModel, settings: AssistantSettings): TaskBackend {
-        val backend = of(chosen.provider, settings)
-        val model = when {
-            backend === gemini -> chosen.gemini
-            backend === device -> chosen.device
-            else -> chosen.local
-        }
-        return TaskBackend(backend, model)
-    }
+    private fun taskBackend(chosen: TaskModel): TaskBackend = TaskBackend(of(chosen.provider), chosen.model)
 
     /** Frees the models kept in memory for the requests made during a lecture (the live notes and the catch-up). */
     suspend fun releaseLiveModels(settings: AssistantSettings) {
@@ -170,4 +163,25 @@ internal class ModelBackends(
             .groupBy({ it.backend }, { it.model })
             .forEach { (backend, models) -> backend.release(models.toSet()) }
     }
+}
+
+/**
+ * The local requests where the application gives no models of the device, or their runtime does
+ * not run (the sample): they cannot be answered, and say so.
+ */
+internal object NoDeviceModels : ModelBackend {
+    override val provider = ModelProvider.LOCAL
+
+    override val limits = DeviceBackend.LIMITS
+
+    override fun unavailable(): LectureProblem = LectureProblem.LocalModelUnavailable("no models run on this device")
+
+    override fun newPromptCache(): PromptCache? = null
+
+    override suspend fun generate(prompt: ModelPrompt, model: String, use: ModelUse, cache: PromptCache?, onProgress: (Int) -> Unit): ModelAnswer =
+        throw ModelException("No models run on this device")
+
+    override fun isRetryable(error: Throwable): Boolean? = if (error is ModelException) false else null
+
+    override suspend fun release(models: Set<String>) {}
 }

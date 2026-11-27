@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.lecture
 
+import io.github.valerioisufi.pageboard.lecture.platform.isComputer
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
 import io.github.valerioisufi.pageboard.lecture.gemini.GenerateContentRequest
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
@@ -475,18 +476,18 @@ class AssistantSettingsTest {
         for (model in listOf("gemini-3.5-transcribe-live", "gemini-3.5-transcribe", "gemini-3.8-flash")) {
             val saved = AssistantSettingsStore.json.decodeFromString(
                 AssistantSettings.serializer(),
-                """{"generateHere":true,"tasks":{"TRANSCRIPTION":{"provider":"GEMINI","gemini":"$model"},"LIVE_NOTES":{"gemini":"gemini-3.8-flash","local":"qwen3.5:9b"}},"spokenLanguage":"it"}"""
+                """{"generateHere":true,"tasks":{"TRANSCRIPTION":{"provider":"GEMINI","gemini":"$model"},"LIVE_NOTES":{"gemini":"gemini-3.8-flash","device":"gemma-4-e2b"}},"spokenLanguage":"it"}"""
             )
             assertEquals(ModelProvider.LOCAL, saved.task(LectureTask.TRANSCRIPTION).provider, model)
             assertEquals("gemini-3.8-flash", saved.task(LectureTask.LIVE_NOTES).gemini)
-            assertEquals("qwen3.5:9b", saved.task(LectureTask.LIVE_NOTES).local)
+            assertEquals("gemma-4-e2b", saved.task(LectureTask.LIVE_NOTES).device)
             assertEquals("it", saved.spokenLanguage)
             assertEquals(setOf(SharedData.TRANSCRIPT, SharedData.NOTEBOOK), saved.sentToGoogle)
             // Where whisper.cpp does not run (a phone), recorded only: a computer writes the notes
             assertTrue(saved.consistent(canTranscribe = true).generateHere)
             assertFalse(saved.consistent(canTranscribe = false).generateHere)
         }
-        assertEquals(AssistantSettings.DEFAULT_LOCAL_LIVE_MODEL, AssistantSettings().task(LectureTask.LIVE_NOTES).local)
+        assertEquals(if (isComputer) AssistantSettings.DEVICE_E4B else AssistantSettings.DEVICE_E2B, AssistantSettings().task(LectureTask.LIVE_NOTES).device)
     }
 
     @Test

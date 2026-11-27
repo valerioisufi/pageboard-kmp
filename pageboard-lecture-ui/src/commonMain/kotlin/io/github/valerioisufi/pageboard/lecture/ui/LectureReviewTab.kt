@@ -164,7 +164,7 @@ private fun RegenerateReviewButton(
                 }
             )
             MenuItem(
-                text = stringResource(Res.string.lecture_review_with_local, settings.task(LectureTask.FINAL_REVIEW).local),
+                text = stringResource(Res.string.lecture_review_with_local, settings.task(LectureTask.FINAL_REVIEW).device.let { id -> assistant.deviceModels?.spec(id)?.name ?: id }),
                 icon = rememberVectorPainter(PageboardIcons.Monitor),
                 onClick = {
                     expanded = false

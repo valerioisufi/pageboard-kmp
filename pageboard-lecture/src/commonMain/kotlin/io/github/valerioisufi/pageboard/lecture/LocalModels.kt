@@ -1,14 +1,13 @@
 package io.github.valerioisufi.pageboard.lecture
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.transcription.EncoderArchive
 import io.github.valerioisufi.pageboard.lecture.transcription.WhisperEngine
 import io.github.valerioisufi.pageboard.lecture.transcription.WhisperTranscriber
@@ -16,12 +15,6 @@ import io.github.valerioisufi.pageboard.lecture.transcription.encoderArchive
 import io.github.valerioisufi.pageboard.lecture.transcription.whisperEngine
 import io.github.valerioisufi.pageboard.ml.downloadVerified
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.timeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.contentLength
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.readAvailable
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,12 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -74,19 +63,14 @@ private const val MODELS_URL = "https://huggingface.co/ggerganov/whisper.cpp/res
 private const val LARGE_V3_TURBO_ENCODER_SHA256 = "84bedfe895bd7b5de6e8e89a0803dfc5addf8c0c5bc4c937451716bf7cf7988a"
 private val QUANTIZATION = Regex("-q\\d_\\d$")
 
-/** A model installed in Ollama, and whether it reads images (the notes of the student). */
-public class InstalledModel(public val name: String, public val sizeBytes: Long, public val readsImages: Boolean)
-
 /**
- * The models on this computer, for the settings of the assistant: Ollama (whether it runs, its
- * models, their downloads) and the speech recognition models of whisper.cpp (downloaded into
- * [modelsDirectory]). The downloads go on when the settings are closed.
+ * The speech recognition models of whisper.cpp on this computer, for the settings of the
+ * assistant (downloaded into [modelsDirectory], with their encoders for the Neural Engine). The
+ * downloads go on when the settings are closed.
  *
  * Every observable property is Compose state, updated on [stateContext].
  */
 public class LocalModels internal constructor(
-    private val settingsStore: AssistantSettingsStore,
-    private val ollama: OllamaClient,
     private val httpClient: HttpClient = GeminiClient.defaultHttpClient(),
     internal val modelsDirectory: String = WhisperTranscriber.modelsDirectory(),
     private val stateContext: CoroutineContext = Dispatchers.Main,
@@ -98,18 +82,7 @@ public class LocalModels internal constructor(
     /** The size and the SHA-256 a file downloaded must have. */
     internal class ExpectedFile(val sizeBytes: Long, val sha256: String)
 
-    public enum class OllamaState { CHECKING, RUNNING, NOT_FOUND }
-
-    public var ollamaState: OllamaState by mutableStateOf(OllamaState.CHECKING)
-        private set
-
-    public var ollamaVersion: String? by mutableStateOf<String?>(null)
-        private set
-
-    /** The models of Ollama, by name. */
-    public val installed: SnapshotStateList<InstalledModel> = mutableStateListOf<InstalledModel>()
-
-    /** Downloads in progress (Ollama models and whisper models), by name: progress 0..1, or -1 when unknown. */
+    /** Downloads in progress (the whisper models and their encoders), by name: progress 0..1, or -1 when unknown. */
     public val downloads: SnapshotStateMap<String, Float> = mutableStateMapOf()
 
     /** The last download that failed, and why. */
@@ -139,103 +112,18 @@ public class LocalModels internal constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /**
-     * The hosts of the other devices of the local network (given by the application, which finds
-     * them): where [findOnNetwork] looks for Ollama.
-     */
-    public var nearbyHosts: suspend () -> List<String> = { emptyList() }
-
-    /** The addresses of Ollama found on the local network ([findOnNetwork]). */
-    public val foundServers: SnapshotStateList<String> = mutableStateListOf<String>()
-
-    public var isSearching: Boolean by mutableStateOf(false)
-        private set
-
-    /** Looks for Ollama on the devices of the local network (e.g. the computer of the student, from a tablet). */
-    public fun findOnNetwork() {
-        if (isSearching) return
-        isSearching = true
-        scope.launch {
-            val found = try {
-                coroutineScope {
-                    nearbyHosts().distinct().map { host ->
-                        async {
-                            val url = "http://" + (if (':' in host) "[$host]" else host) + ":" + OLLAMA_PORT
-                            url.takeIf { ollama.version(url) != null }
-                        }
-                    }.awaitAll().filterNotNull()
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            withContext(stateContext) {
-                foundServers.clear()
-                foundServers.addAll(found)
-                isSearching = false
-            }
-        }
-    }
-
-    /** Whether the transcription can run on this device (the desktop, for now). */
+    /** Whether whisper.cpp runs on this device (the desktop). */
     public val canTranscribe: Boolean get() = WhisperTranscriber.isAvailable
 
-    /** Checks Ollama (at [url]) and its models, and the whisper models downloaded. */
-    public fun refresh(url: String = settingsStore.settings.localUrl) {
+    /** Checks the whisper models and the encoders downloaded. */
+    public fun refresh() {
         scope.launch {
             val whisper = WhisperModel.entries.filter { SystemFileSystem.exists(Path(whisperPath(it))) }.toSet()
             val encoded = WhisperModel.entries.filter { SystemFileSystem.metadataOrNull(Path(encoderPath(it)))?.isDirectory == true }.toSet()
             withContext(stateContext) {
                 whisperModels = whisper
                 encoders = encoded
-                if (installed.isEmpty()) ollamaState = OllamaState.CHECKING
             }
-            val version = ollama.version(url)
-            val models = if (version == null) emptyList() else try {
-                ollama.models(url).map { model ->
-                    val capabilities = try {
-                        ollama.capabilities(url, model.name)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                    InstalledModel(model.name, model.size, "vision" in capabilities)
-                }.sortedBy { it.name }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            withContext(stateContext) {
-                ollamaVersion = version
-                ollamaState = if (version != null) OllamaState.RUNNING else OllamaState.NOT_FOUND
-                installed.clear()
-                installed.addAll(models)
-            }
-        }
-    }
-
-    public fun isInstalled(model: String): Boolean = installed.any { it.name == model || it.name == "$model:latest" }
-
-    /** Downloads [model] into Ollama. */
-    public fun pull(model: String) {
-        if (model.isBlank() || model in downloads) return
-        downloads[model] = -1f
-        downloadError = null
-        scope.launch {
-            try {
-                ollama.pull(settingsStore.settings.localUrl, model) { done, total ->
-                    if (total > 0) scope.launch(stateContext) { if (model in downloads) downloads[model] = done.toFloat() / total }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                withContext(stateContext) { downloadError = model to (e.message ?: e::class.simpleName.orEmpty()) }
-            }
-            withContext(stateContext) { downloads.remove(model) }
-            refresh()
         }
     }
 
@@ -342,9 +230,6 @@ public class LocalModels internal constructor(
         }
 
     private companion object {
-        /** The port Ollama listens on. */
-        const val OLLAMA_PORT = 11434
-
         /** How many times its zip an encoder may take once extracted (1.09 for large-v3-turbo). */
         const val MAX_ENCODER_EXPANSION = 2
     }

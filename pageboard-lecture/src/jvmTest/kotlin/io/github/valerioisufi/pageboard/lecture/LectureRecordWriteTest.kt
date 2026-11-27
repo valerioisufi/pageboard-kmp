@@ -1,10 +1,8 @@
 package io.github.valerioisufi.pageboard.lecture
 
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.lecture.testing.MemorySecrets
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -46,10 +44,7 @@ class LectureRecordWriteTest {
             directory = File(directory, "lecture").absolutePath,
             record = null,
             settingsStore = settings,
-            backends = ModelBackends(
-                GeminiBackend(GeminiClient(HttpClient(engine))) { settings.apiKey },
-                OllamaBackend(OllamaClient(HttpClient(engine))) { settings.settings.localUrl }
-            ),
+            backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { settings.apiKey }),
             audioOutput = null,
             stateContext = stateContext,
             onChanged = onChanged,

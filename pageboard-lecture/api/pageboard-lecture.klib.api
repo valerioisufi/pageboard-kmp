@@ -103,22 +103,6 @@ final enum class io.github.valerioisufi.pageboard.lecture/LectureTask : kotlin/E
     }
 }
 
-final enum class io.github.valerioisufi.pageboard.lecture/LocalEngine : kotlin/Enum<io.github.valerioisufi.pageboard.lecture/LocalEngine> { // io.github.valerioisufi.pageboard.lecture/LocalEngine|null[0]
-    enum entry DEVICE // io.github.valerioisufi.pageboard.lecture/LocalEngine.DEVICE|null[0]
-    enum entry OLLAMA // io.github.valerioisufi.pageboard.lecture/LocalEngine.OLLAMA|null[0]
-
-    final val entries // io.github.valerioisufi.pageboard.lecture/LocalEngine.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.lecture/LocalEngine> // io.github.valerioisufi.pageboard.lecture/LocalEngine.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.lecture/LocalEngine // io.github.valerioisufi.pageboard.lecture/LocalEngine.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.lecture/LocalEngine> // io.github.valerioisufi.pageboard.lecture/LocalEngine.values|values#static(){}[0]
-
-    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.github.valerioisufi.pageboard.lecture/LocalEngine.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.lecture/LocalEngine> // io.github.valerioisufi.pageboard.lecture/LocalEngine.Companion.serializer|serializer(){}[0]
-        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.github.valerioisufi.pageboard.lecture/LocalEngine.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
-    }
-}
-
 final enum class io.github.valerioisufi.pageboard.lecture/ModelProvider : kotlin/Enum<io.github.valerioisufi.pageboard.lecture/ModelProvider> { // io.github.valerioisufi.pageboard.lecture/ModelProvider|null[0]
     enum entry GEMINI // io.github.valerioisufi.pageboard.lecture/ModelProvider.GEMINI|null[0]
     enum entry LOCAL // io.github.valerioisufi.pageboard.lecture/ModelProvider.LOCAL|null[0]
@@ -431,44 +415,6 @@ final class io.github.valerioisufi.pageboard.lecture.gemini/GeminiClient { // io
     final object Companion // io.github.valerioisufi.pageboard.lecture.gemini/GeminiClient.Companion|null[0]
 }
 
-final class io.github.valerioisufi.pageboard.lecture.local/OllamaClient { // io.github.valerioisufi.pageboard.lecture.local/OllamaClient|null[0]
-    constructor <init>(io.ktor.client/HttpClient = ...) // io.github.valerioisufi.pageboard.lecture.local/OllamaClient.<init>|<init>(io.ktor.client.HttpClient){}[0]
-
-    final suspend fun capabilities(kotlin/String, kotlin/String): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.lecture.local/OllamaClient.capabilities|capabilities(kotlin.String;kotlin.String){}[0]
-    final suspend fun models(kotlin/String): kotlin.collections/List<io.github.valerioisufi.pageboard.lecture.local/OllamaModel> // io.github.valerioisufi.pageboard.lecture.local/OllamaClient.models|models(kotlin.String){}[0]
-    final suspend fun pull(kotlin/String, kotlin/String, kotlin/Function2<kotlin/Long, kotlin/Long, kotlin/Unit>) // io.github.valerioisufi.pageboard.lecture.local/OllamaClient.pull|pull(kotlin.String;kotlin.String;kotlin.Function2<kotlin.Long,kotlin.Long,kotlin.Unit>){}[0]
-    final suspend fun version(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.lecture.local/OllamaClient.version|version(kotlin.String){}[0]
-}
-
-final class io.github.valerioisufi.pageboard.lecture.local/OllamaModel { // io.github.valerioisufi.pageboard.lecture.local/OllamaModel|null[0]
-    constructor <init>(kotlin/String, kotlin/Long = ...) // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.<init>|<init>(kotlin.String;kotlin.Long){}[0]
-
-    final val name // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.name|{}name[0]
-        final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.name.<get-name>|<get-name>(){}[0]
-    final val size // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.size|{}size[0]
-        final fun <get-size>(): kotlin/Long // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.size.<get-size>|<get-size>(){}[0]
-
-    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.component1|component1(){}[0]
-    final fun component2(): kotlin/Long // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.component2|component2(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/Long = ...): io.github.valerioisufi.pageboard.lecture.local/OllamaModel // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.copy|copy(kotlin.String;kotlin.Long){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.lecture.local/OllamaModel> { // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer|null[0]
-        final val descriptor // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.lecture.local/OllamaModel // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.lecture.local/OllamaModel) // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.lecture.local.OllamaModel){}[0]
-    }
-
-    final object Companion { // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.lecture.local/OllamaModel> // io.github.valerioisufi.pageboard.lecture.local/OllamaModel.Companion.serializer|serializer(){}[0]
-    }
-}
-
 final class io.github.valerioisufi.pageboard.lecture.platform/ChosenFile { // io.github.valerioisufi.pageboard.lecture.platform/ChosenFile|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/Long?, kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.lecture.platform/ChosenFile.<init>|<init>(kotlin.String;kotlin.String;kotlin.Long?;kotlin.Boolean){}[0]
 
@@ -508,7 +454,7 @@ final class io.github.valerioisufi.pageboard.lecture/ArrivalNotification { // io
 }
 
 final class io.github.valerioisufi.pageboard.lecture/AssistantSettings { // io.github.valerioisufi.pageboard.lecture/AssistantSettings|null[0]
-    constructor <init>(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<io.github.valerioisufi.pageboard.lecture/LectureTask, io.github.valerioisufi.pageboard.lecture/TaskModel> = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.lecture/ReceivedLectures = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.lecture/LocalEngine = ..., kotlin/Int = ...) // io.github.valerioisufi.pageboard.lecture/AssistantSettings.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.String;kotlin.String;kotlin.collections.Map<io.github.valerioisufi.pageboard.lecture.LectureTask,io.github.valerioisufi.pageboard.lecture.TaskModel>;kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.lecture.ReceivedLectures;kotlin.Boolean;kotlin.Boolean;io.github.valerioisufi.pageboard.lecture.LocalEngine;kotlin.Int){}[0]
+    constructor <init>(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<io.github.valerioisufi.pageboard.lecture/LectureTask, io.github.valerioisufi.pageboard.lecture/TaskModel> = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.lecture/ReceivedLectures = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ...) // io.github.valerioisufi.pageboard.lecture/AssistantSettings.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.String;kotlin.String;kotlin.collections.Map<io.github.valerioisufi.pageboard.lecture.LectureTask,io.github.valerioisufi.pageboard.lecture.TaskModel>;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.lecture.ReceivedLectures;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
 
     final val apiKey // io.github.valerioisufi.pageboard.lecture/AssistantSettings.apiKey|{}apiKey[0]
         final fun <get-apiKey>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.apiKey.<get-apiKey>|<get-apiKey>(){}[0]
@@ -518,10 +464,6 @@ final class io.github.valerioisufi.pageboard.lecture/AssistantSettings { // io.g
         final fun <get-generateHere>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.generateHere.<get-generateHere>|<get-generateHere>(){}[0]
     final val liveLocalModels // io.github.valerioisufi.pageboard.lecture/AssistantSettings.liveLocalModels|{}liveLocalModels[0]
         final fun <get-liveLocalModels>(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.lecture/AssistantSettings.liveLocalModels.<get-liveLocalModels>|<get-liveLocalModels>(){}[0]
-    final val localEngine // io.github.valerioisufi.pageboard.lecture/AssistantSettings.localEngine|{}localEngine[0]
-        final fun <get-localEngine>(): io.github.valerioisufi.pageboard.lecture/LocalEngine // io.github.valerioisufi.pageboard.lecture/AssistantSettings.localEngine.<get-localEngine>|<get-localEngine>(){}[0]
-    final val localUrl // io.github.valerioisufi.pageboard.lecture/AssistantSettings.localUrl|{}localUrl[0]
-        final fun <get-localUrl>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.localUrl.<get-localUrl>|<get-localUrl>(){}[0]
     final val notesLanguage // io.github.valerioisufi.pageboard.lecture/AssistantSettings.notesLanguage|{}notesLanguage[0]
         final fun <get-notesLanguage>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.notesLanguage.<get-notesLanguage>|<get-notesLanguage>(){}[0]
     final val notesSeconds // io.github.valerioisufi.pageboard.lecture/AssistantSettings.notesSeconds|{}notesSeconds[0]
@@ -548,12 +490,10 @@ final class io.github.valerioisufi.pageboard.lecture/AssistantSettings { // io.g
         final fun <get-writingFromModel>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.writingFromModel.<get-writingFromModel>|<get-writingFromModel>(){}[0]
 
     final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component1|component1(){}[0]
-    final fun component10(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component10|component10(){}[0]
-    final fun component11(): io.github.valerioisufi.pageboard.lecture/ReceivedLectures // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component11|component11(){}[0]
+    final fun component10(): io.github.valerioisufi.pageboard.lecture/ReceivedLectures // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component11|component11(){}[0]
     final fun component12(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component12|component12(){}[0]
-    final fun component13(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component13|component13(){}[0]
-    final fun component14(): io.github.valerioisufi.pageboard.lecture/LocalEngine // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component14|component14(){}[0]
-    final fun component15(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component15|component15(){}[0]
+    final fun component13(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component13|component13(){}[0]
     final fun component2(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component2|component2(){}[0]
     final fun component3(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component3|component3(){}[0]
     final fun component4(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component4|component4(){}[0]
@@ -562,7 +502,7 @@ final class io.github.valerioisufi.pageboard.lecture/AssistantSettings { // io.g
     final fun component7(): kotlin.collections/Map<io.github.valerioisufi.pageboard.lecture/LectureTask, io.github.valerioisufi.pageboard.lecture/TaskModel> // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component7|component7(){}[0]
     final fun component8(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component8|component8(){}[0]
     final fun component9(): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.component9|component9(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<io.github.valerioisufi.pageboard.lecture/LectureTask, io.github.valerioisufi.pageboard.lecture/TaskModel> = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.lecture/ReceivedLectures = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.lecture/LocalEngine = ..., kotlin/Int = ...): io.github.valerioisufi.pageboard.lecture/AssistantSettings // io.github.valerioisufi.pageboard.lecture/AssistantSettings.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.String;kotlin.String;kotlin.collections.Map<io.github.valerioisufi.pageboard.lecture.LectureTask,io.github.valerioisufi.pageboard.lecture.TaskModel>;kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.lecture.ReceivedLectures;kotlin.Boolean;kotlin.Boolean;io.github.valerioisufi.pageboard.lecture.LocalEngine;kotlin.Int){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<io.github.valerioisufi.pageboard.lecture/LectureTask, io.github.valerioisufi.pageboard.lecture/TaskModel> = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.lecture/ReceivedLectures = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ...): io.github.valerioisufi.pageboard.lecture/AssistantSettings // io.github.valerioisufi.pageboard.lecture/AssistantSettings.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.Int;kotlin.String;kotlin.String;kotlin.collections.Map<io.github.valerioisufi.pageboard.lecture.LectureTask,io.github.valerioisufi.pageboard.lecture.TaskModel>;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.lecture.ReceivedLectures;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/AssistantSettings.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/AssistantSettings.hashCode|hashCode(){}[0]
     final fun modelOf(io.github.valerioisufi.pageboard.lecture/TaskModel): kotlin/String // io.github.valerioisufi.pageboard.lecture/AssistantSettings.modelOf|modelOf(io.github.valerioisufi.pageboard.lecture.TaskModel){}[0]
@@ -769,17 +709,6 @@ final class io.github.valerioisufi.pageboard.lecture/GenerationOffer { // io.git
         final fun <get-provider>(): io.github.valerioisufi.pageboard.lecture/ModelProvider // io.github.valerioisufi.pageboard.lecture/GenerationOffer.provider.<get-provider>|<get-provider>(){}[0]
 }
 
-final class io.github.valerioisufi.pageboard.lecture/InstalledModel { // io.github.valerioisufi.pageboard.lecture/InstalledModel|null[0]
-    constructor <init>(kotlin/String, kotlin/Long, kotlin/Boolean) // io.github.valerioisufi.pageboard.lecture/InstalledModel.<init>|<init>(kotlin.String;kotlin.Long;kotlin.Boolean){}[0]
-
-    final val name // io.github.valerioisufi.pageboard.lecture/InstalledModel.name|{}name[0]
-        final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/InstalledModel.name.<get-name>|<get-name>(){}[0]
-    final val readsImages // io.github.valerioisufi.pageboard.lecture/InstalledModel.readsImages|{}readsImages[0]
-        final fun <get-readsImages>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/InstalledModel.readsImages.<get-readsImages>|<get-readsImages>(){}[0]
-    final val sizeBytes // io.github.valerioisufi.pageboard.lecture/InstalledModel.sizeBytes|{}sizeBytes[0]
-        final fun <get-sizeBytes>(): kotlin/Long // io.github.valerioisufi.pageboard.lecture/InstalledModel.sizeBytes.<get-sizeBytes>|<get-sizeBytes>(){}[0]
-}
-
 final class io.github.valerioisufi.pageboard.lecture/Lecture { // io.github.valerioisufi.pageboard.lecture/Lecture|null[0]
     final val canGenerateReview // io.github.valerioisufi.pageboard.lecture/Lecture.canGenerateReview|{}canGenerateReview[0]
         final fun <get-canGenerateReview>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/Lecture.canGenerateReview.<get-canGenerateReview>|<get-canGenerateReview>(){}[0]
@@ -910,7 +839,7 @@ final class io.github.valerioisufi.pageboard.lecture/LectureArrival { // io.gith
 }
 
 final class io.github.valerioisufi.pageboard.lecture/LectureAssistant { // io.github.valerioisufi.pageboard.lecture/LectureAssistant|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.lecture/AssistantSettingsStore = ..., io.github.valerioisufi.pageboard.lecture.gemini/GeminiClient = ..., io.github.valerioisufi.pageboard.lecture.local/OllamaClient = ..., kotlin/Function0<io.github.valerioisufi.pageboard.lecture.audio/AudioCapture?> = ..., kotlin/Function0<io.github.valerioisufi.pageboard.lecture.audio/AudioOutput?>? = ..., io.github.valerioisufi.pageboard.lecture/LectureLibrary = ..., kotlin.coroutines/CoroutineContext = ..., kotlin/Function1<io.github.valerioisufi.pageboard.lecture/AssistantSettings, io.github.valerioisufi.pageboard.lecture.transcription/Transcriber> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.lecture/DeviceModels? = ...) // io.github.valerioisufi.pageboard.lecture/LectureAssistant.<init>|<init>(io.github.valerioisufi.pageboard.lecture.AssistantSettingsStore;io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient;io.github.valerioisufi.pageboard.lecture.local.OllamaClient;kotlin.Function0<io.github.valerioisufi.pageboard.lecture.audio.AudioCapture?>;kotlin.Function0<io.github.valerioisufi.pageboard.lecture.audio.AudioOutput?>?;io.github.valerioisufi.pageboard.lecture.LectureLibrary;kotlin.coroutines.CoroutineContext;kotlin.Function1<io.github.valerioisufi.pageboard.lecture.AssistantSettings,io.github.valerioisufi.pageboard.lecture.transcription.Transcriber>;kotlin.Boolean;io.github.valerioisufi.pageboard.lecture.DeviceModels?){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.lecture/AssistantSettingsStore = ..., io.github.valerioisufi.pageboard.lecture.gemini/GeminiClient = ..., kotlin/Function0<io.github.valerioisufi.pageboard.lecture.audio/AudioCapture?> = ..., kotlin/Function0<io.github.valerioisufi.pageboard.lecture.audio/AudioOutput?>? = ..., io.github.valerioisufi.pageboard.lecture/LectureLibrary = ..., kotlin.coroutines/CoroutineContext = ..., kotlin/Function1<io.github.valerioisufi.pageboard.lecture/AssistantSettings, io.github.valerioisufi.pageboard.lecture.transcription/Transcriber> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.lecture/DeviceModels? = ...) // io.github.valerioisufi.pageboard.lecture/LectureAssistant.<init>|<init>(io.github.valerioisufi.pageboard.lecture.AssistantSettingsStore;io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient;kotlin.Function0<io.github.valerioisufi.pageboard.lecture.audio.AudioCapture?>;kotlin.Function0<io.github.valerioisufi.pageboard.lecture.audio.AudioOutput?>?;io.github.valerioisufi.pageboard.lecture.LectureLibrary;kotlin.coroutines.CoroutineContext;kotlin.Function1<io.github.valerioisufi.pageboard.lecture.AssistantSettings,io.github.valerioisufi.pageboard.lecture.transcription.Transcriber>;kotlin.Boolean;io.github.valerioisufi.pageboard.lecture.DeviceModels?){}[0]
 
     final val activeRecorder // io.github.valerioisufi.pageboard.lecture/LectureAssistant.activeRecorder|{}activeRecorder[0]
         final fun <get-activeRecorder>(): io.github.valerioisufi.pageboard.lecture/LectureRecorder? // io.github.valerioisufi.pageboard.lecture/LectureAssistant.activeRecorder.<get-activeRecorder>|<get-activeRecorder>(){}[0]
@@ -1234,10 +1163,6 @@ final class io.github.valerioisufi.pageboard.lecture/LocalModels { // io.github.
         final fun <get-canTranscribe>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/LocalModels.canTranscribe.<get-canTranscribe>|<get-canTranscribe>(){}[0]
     final val downloads // io.github.valerioisufi.pageboard.lecture/LocalModels.downloads|{}downloads[0]
         final fun <get-downloads>(): androidx.compose.runtime.snapshots/SnapshotStateMap<kotlin/String, kotlin/Float> // io.github.valerioisufi.pageboard.lecture/LocalModels.downloads.<get-downloads>|<get-downloads>(){}[0]
-    final val foundServers // io.github.valerioisufi.pageboard.lecture/LocalModels.foundServers|{}foundServers[0]
-        final fun <get-foundServers>(): androidx.compose.runtime.snapshots/SnapshotStateList<kotlin/String> // io.github.valerioisufi.pageboard.lecture/LocalModels.foundServers.<get-foundServers>|<get-foundServers>(){}[0]
-    final val installed // io.github.valerioisufi.pageboard.lecture/LocalModels.installed|{}installed[0]
-        final fun <get-installed>(): androidx.compose.runtime.snapshots/SnapshotStateList<io.github.valerioisufi.pageboard.lecture/InstalledModel> // io.github.valerioisufi.pageboard.lecture/LocalModels.installed.<get-installed>|<get-installed>(){}[0]
     final val preparing // io.github.valerioisufi.pageboard.lecture/LocalModels.preparing|{}preparing[0]
         final fun <get-preparing>(): androidx.compose.runtime.snapshots/SnapshotStateList<kotlin/String> // io.github.valerioisufi.pageboard.lecture/LocalModels.preparing.<get-preparing>|<get-preparing>(){}[0]
     final val usesNeuralEngine // io.github.valerioisufi.pageboard.lecture/LocalModels.usesNeuralEngine|{}usesNeuralEngine[0]
@@ -1247,38 +1172,14 @@ final class io.github.valerioisufi.pageboard.lecture/LocalModels { // io.github.
         final fun <get-downloadError>(): kotlin/Pair<kotlin/String, kotlin/String>? // io.github.valerioisufi.pageboard.lecture/LocalModels.downloadError.<get-downloadError>|<get-downloadError>(){}[0]
     final var encoders // io.github.valerioisufi.pageboard.lecture/LocalModels.encoders|{}encoders[0]
         final fun <get-encoders>(): kotlin.collections/Set<io.github.valerioisufi.pageboard.lecture/WhisperModel> // io.github.valerioisufi.pageboard.lecture/LocalModels.encoders.<get-encoders>|<get-encoders>(){}[0]
-    final var isSearching // io.github.valerioisufi.pageboard.lecture/LocalModels.isSearching|{}isSearching[0]
-        final fun <get-isSearching>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/LocalModels.isSearching.<get-isSearching>|<get-isSearching>(){}[0]
-    final var nearbyHosts // io.github.valerioisufi.pageboard.lecture/LocalModels.nearbyHosts|{}nearbyHosts[0]
-        final fun <get-nearbyHosts>(): kotlin.coroutines/SuspendFunction0<kotlin.collections/List<kotlin/String>> // io.github.valerioisufi.pageboard.lecture/LocalModels.nearbyHosts.<get-nearbyHosts>|<get-nearbyHosts>(){}[0]
-        final fun <set-nearbyHosts>(kotlin.coroutines/SuspendFunction0<kotlin.collections/List<kotlin/String>>) // io.github.valerioisufi.pageboard.lecture/LocalModels.nearbyHosts.<set-nearbyHosts>|<set-nearbyHosts>(kotlin.coroutines.SuspendFunction0<kotlin.collections.List<kotlin.String>>){}[0]
-    final var ollamaState // io.github.valerioisufi.pageboard.lecture/LocalModels.ollamaState|{}ollamaState[0]
-        final fun <get-ollamaState>(): io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState // io.github.valerioisufi.pageboard.lecture/LocalModels.ollamaState.<get-ollamaState>|<get-ollamaState>(){}[0]
-    final var ollamaVersion // io.github.valerioisufi.pageboard.lecture/LocalModels.ollamaVersion|{}ollamaVersion[0]
-        final fun <get-ollamaVersion>(): kotlin/String? // io.github.valerioisufi.pageboard.lecture/LocalModels.ollamaVersion.<get-ollamaVersion>|<get-ollamaVersion>(){}[0]
     final var whisperModels // io.github.valerioisufi.pageboard.lecture/LocalModels.whisperModels|{}whisperModels[0]
         final fun <get-whisperModels>(): kotlin.collections/Set<io.github.valerioisufi.pageboard.lecture/WhisperModel> // io.github.valerioisufi.pageboard.lecture/LocalModels.whisperModels.<get-whisperModels>|<get-whisperModels>(){}[0]
 
     final fun downloadEncoder(io.github.valerioisufi.pageboard.lecture/WhisperModel) // io.github.valerioisufi.pageboard.lecture/LocalModels.downloadEncoder|downloadEncoder(io.github.valerioisufi.pageboard.lecture.WhisperModel){}[0]
     final fun downloadWhisper(io.github.valerioisufi.pageboard.lecture/WhisperModel) // io.github.valerioisufi.pageboard.lecture/LocalModels.downloadWhisper|downloadWhisper(io.github.valerioisufi.pageboard.lecture.WhisperModel){}[0]
     final fun encoderPath(io.github.valerioisufi.pageboard.lecture/WhisperModel): kotlin/String // io.github.valerioisufi.pageboard.lecture/LocalModels.encoderPath|encoderPath(io.github.valerioisufi.pageboard.lecture.WhisperModel){}[0]
-    final fun findOnNetwork() // io.github.valerioisufi.pageboard.lecture/LocalModels.findOnNetwork|findOnNetwork(){}[0]
-    final fun isInstalled(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/LocalModels.isInstalled|isInstalled(kotlin.String){}[0]
-    final fun pull(kotlin/String) // io.github.valerioisufi.pageboard.lecture/LocalModels.pull|pull(kotlin.String){}[0]
-    final fun refresh(kotlin/String = ...) // io.github.valerioisufi.pageboard.lecture/LocalModels.refresh|refresh(kotlin.String){}[0]
+    final fun refresh() // io.github.valerioisufi.pageboard.lecture/LocalModels.refresh|refresh(){}[0]
     final fun whisperPath(io.github.valerioisufi.pageboard.lecture/WhisperModel): kotlin/String // io.github.valerioisufi.pageboard.lecture/LocalModels.whisperPath|whisperPath(io.github.valerioisufi.pageboard.lecture.WhisperModel){}[0]
-
-    final enum class OllamaState : kotlin/Enum<io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState> { // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState|null[0]
-        enum entry CHECKING // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.CHECKING|null[0]
-        enum entry NOT_FOUND // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.NOT_FOUND|null[0]
-        enum entry RUNNING // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.RUNNING|null[0]
-
-        final val entries // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.entries|#static{}entries[0]
-            final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState> // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.entries.<get-entries>|<get-entries>#static(){}[0]
-
-        final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.valueOf|valueOf#static(kotlin.String){}[0]
-        final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState> // io.github.valerioisufi.pageboard.lecture/LocalModels.OllamaState.values|values#static(){}[0]
-    }
 }
 
 final class io.github.valerioisufi.pageboard.lecture/NoteSuggestion { // io.github.valerioisufi.pageboard.lecture/NoteSuggestion|null[0]
@@ -1538,14 +1439,12 @@ final class io.github.valerioisufi.pageboard.lecture/Stamp : kotlin/Comparable<i
 }
 
 final class io.github.valerioisufi.pageboard.lecture/TaskModel { // io.github.valerioisufi.pageboard.lecture/TaskModel|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.lecture/ModelProvider = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...) // io.github.valerioisufi.pageboard.lecture/TaskModel.<init>|<init>(io.github.valerioisufi.pageboard.lecture.ModelProvider;kotlin.String;kotlin.String;kotlin.String){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.lecture/ModelProvider = ..., kotlin/String = ..., kotlin/String = ...) // io.github.valerioisufi.pageboard.lecture/TaskModel.<init>|<init>(io.github.valerioisufi.pageboard.lecture.ModelProvider;kotlin.String;kotlin.String){}[0]
 
     final val device // io.github.valerioisufi.pageboard.lecture/TaskModel.device|{}device[0]
         final fun <get-device>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.device.<get-device>|<get-device>(){}[0]
     final val gemini // io.github.valerioisufi.pageboard.lecture/TaskModel.gemini|{}gemini[0]
         final fun <get-gemini>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.gemini.<get-gemini>|<get-gemini>(){}[0]
-    final val local // io.github.valerioisufi.pageboard.lecture/TaskModel.local|{}local[0]
-        final fun <get-local>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.local.<get-local>|<get-local>(){}[0]
     final val model // io.github.valerioisufi.pageboard.lecture/TaskModel.model|{}model[0]
         final fun <get-model>(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.model.<get-model>|<get-model>(){}[0]
     final val provider // io.github.valerioisufi.pageboard.lecture/TaskModel.provider|{}provider[0]
@@ -1554,8 +1453,7 @@ final class io.github.valerioisufi.pageboard.lecture/TaskModel { // io.github.va
     final fun component1(): io.github.valerioisufi.pageboard.lecture/ModelProvider // io.github.valerioisufi.pageboard.lecture/TaskModel.component1|component1(){}[0]
     final fun component2(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.component2|component2(){}[0]
     final fun component3(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.component3|component3(){}[0]
-    final fun component4(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.component4|component4(){}[0]
-    final fun copy(io.github.valerioisufi.pageboard.lecture/ModelProvider = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): io.github.valerioisufi.pageboard.lecture/TaskModel // io.github.valerioisufi.pageboard.lecture/TaskModel.copy|copy(io.github.valerioisufi.pageboard.lecture.ModelProvider;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun copy(io.github.valerioisufi.pageboard.lecture/ModelProvider = ..., kotlin/String = ..., kotlin/String = ...): io.github.valerioisufi.pageboard.lecture/TaskModel // io.github.valerioisufi.pageboard.lecture/TaskModel.copy|copy(io.github.valerioisufi.pageboard.lecture.ModelProvider;kotlin.String;kotlin.String){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture/TaskModel.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/TaskModel.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.lecture/TaskModel.toString|toString(){}[0]
@@ -1761,18 +1659,6 @@ final val io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi
 final val io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop // io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop[0]
@@ -1800,7 +1686,6 @@ final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pagebo
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop[0]
-final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_Lecture$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_Lecture$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_Lecture$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop[0]
@@ -1882,18 +1767,6 @@ final fun io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi
 final fun io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.gemini/io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_gemini_ThinkingConfig_$serializer$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop_getter|io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.handwriting/io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_handwriting_HandwritingReader_Entry_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaChatChunk_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaChatRequest_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaClient$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaMessage_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaModel$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaModelInfo_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaModelRequest_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaModel_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaModels_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaOptions_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaPullStatus_$serializer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.local/io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_local_OllamaVersion_$serializer$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop_getter|io_github_valerioisufi_pageboard_lecture_model_GeminiPromptCache_Use$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter|io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter|io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter(){}[0]
@@ -1923,7 +1796,6 @@ final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pagebo
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop_getter|io_github_valerioisufi_pageboard_lecture_GenerationLock$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_GenerationLock_$serializer$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_GenerationOffer$stableprop_getter(){}[0]
-final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop_getter|io_github_valerioisufi_pageboard_lecture_InstalledModel$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_Lecture$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_Lecture$stableprop_getter|io_github_valerioisufi_pageboard_lecture_Lecture$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_LectureAnalysis_ContextAnswer_$serializer$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture/io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_LectureAnalysis_HandwritingAnswer_$serializer$stableprop_getter(){}[0]

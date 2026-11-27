@@ -3,13 +3,10 @@ package io.github.valerioisufi.pageboard.lecture.model
 import io.github.valerioisufi.pageboard.lecture.AssistantSettings
 import io.github.valerioisufi.pageboard.lecture.LectureProblem
 import io.github.valerioisufi.pageboard.lecture.LectureTask
-import io.github.valerioisufi.pageboard.lecture.LocalEngine
 import io.github.valerioisufi.pageboard.lecture.ModelProvider
 import io.github.valerioisufi.pageboard.lecture.TaskModel
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiException
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
-import io.github.valerioisufi.pageboard.lecture.local.OllamaException
 import io.github.valerioisufi.pageboard.ml.Embedder
 import io.github.valerioisufi.pageboard.ml.EmbedderOptions
 import io.github.valerioisufi.pageboard.ml.Generator
@@ -48,63 +45,59 @@ class ModelBackendsTest {
             headersOf(HttpHeaders.ContentType, "application/json")
         )
     }
-    private val backends = ModelBackends(
-        GeminiBackend(GeminiClient(HttpClient(engine))) { key },
-        OllamaBackend(OllamaClient(HttpClient(engine))) { "http://localhost:11434" }
-    )
+    private val device = DeviceBackend(InstalledModels(ModelCatalog.Default, "/nowhere"), LoadedModels(NoRuntime))
+    private val backends = ModelBackends(GeminiBackend(GeminiClient(HttpClient(engine))) { key }, device)
 
     @Test
     fun theSettingsChooseTheBackendAndTheModelOfATask() {
         val settings = AssistantSettings()
-            .withTask(LectureTask.LIVE_NOTES, TaskModel(ModelProvider.LOCAL, gemini = "gemini-x", local = "gemma4:e4b"))
-            .withTask(LectureTask.FINAL_REVIEW, TaskModel(ModelProvider.GEMINI, gemini = "gemini-y", local = "gemma4:12b"))
+            .withTask(LectureTask.LIVE_NOTES, TaskModel(ModelProvider.LOCAL, gemini = "gemini-x", device = "gemma-4-e4b"))
+            .withTask(LectureTask.FINAL_REVIEW, TaskModel(ModelProvider.GEMINI, gemini = "gemini-y", device = "gemma-4-12b"))
         val live = backends.forTask(settings, LectureTask.LIVE_NOTES)
-        assertSame(backends.local, live.backend)
-        assertEquals("gemma4:e4b", live.model)
+        assertSame(device, live.backend)
+        assertEquals("gemma-4-e4b", live.model)
         val review = backends.forTask(settings, LectureTask.FINAL_REVIEW)
         assertSame(backends.gemini, review.backend)
         assertEquals("gemini-y", review.model)
         // The review claimed by another provider takes the model of that provider
-        assertEquals("gemma4:12b", backends.forReview(settings, ModelProvider.LOCAL).model)
-        val bothLocal = settings.withTask(LectureTask.CATCH_UP, TaskModel(ModelProvider.LOCAL))
-        assertEquals(mapOf(ModelProvider.LOCAL to setOf("gemma4:e4b")), bothLocal.copy(localEngine = LocalEngine.OLLAMA).liveModels)
+        assertEquals("gemma-4-12b", backends.forReview(settings, ModelProvider.LOCAL).model)
+        val bothLocal = settings.withTask(LectureTask.CATCH_UP, TaskModel(ModelProvider.LOCAL, device = "gemma-4-e4b"))
         assertEquals(mapOf(ModelProvider.LOCAL to setOf("gemma-4-e4b")), bothLocal.liveModels)
     }
 
     @Test
     fun whatDiffersByProviderIsAMemberOfItsBackend() {
         assertEquals(2, backends.gemini.limits.imagePages)
-        assertEquals(1, backends.local.limits.imagePages)
+        assertEquals(1, device.limits.imagePages)
         assertEquals(6, backends.gemini.limits.handwritingBatch)
-        assertEquals(3, backends.local.limits.handwritingBatch)
+        assertEquals(3, device.limits.handwritingBatch)
         assertNotNull(backends.gemini.newPromptCache())
-        assertNull(backends.local.newPromptCache())
+        assertNull(device.newPromptCache())
         assertNull(backends.gemini.unavailable())
         key = ""
         assertEquals(LectureProblem.MissingApiKey, backends.gemini.unavailable())
-        assertNull(backends.local.unavailable())
+        assertNull(device.unavailable())
         assertEquals(true, backends.gemini.isRetryable(GeminiException(503, "busy")))
         assertEquals(false, backends.gemini.isRetryable(GeminiException(400, "bad")))
-        assertNull(backends.gemini.isRetryable(OllamaException(500, "error")))
-        assertEquals(true, backends.local.isRetryable(OllamaException(500, "error")))
-        assertEquals(false, backends.local.isRetryable(OllamaException(404, "missing")))
-        assertNull(backends.local.isRetryable(IllegalArgumentException()))
+        assertNull(backends.gemini.isRetryable(ModelException("none")))
+        assertEquals(false, device.isRetryable(ModelException("missing")))
+        assertNull(device.isRetryable(IllegalArgumentException()))
     }
 
     @Test
-    fun theLocalRequestsGoToTheEngineOfTheSettingsWhenItIsHere() {
-        val device = DeviceBackend(InstalledModels(ModelCatalog.Default, "/nowhere"), LoadedModels(NoRuntime))
-        val withDevice = ModelBackends(backends.gemini, backends.local, device)
-        val settings = AssistantSettings(localEngine = LocalEngine.DEVICE)
-            .withTask(LectureTask.LIVE_NOTES, TaskModel(ModelProvider.LOCAL, local = "gemma4:e4b", device = "gemma-4-e2b"))
-        val live = withDevice.forTask(settings, LectureTask.LIVE_NOTES)
-        assertSame(device, live.backend)
+    fun withoutTheModelsOfTheDeviceTheLocalRequestsSayTheyCannotBeAnswered() = runTest {
+        val withoutDevice = ModelBackends(backends.gemini)
+        val settings = AssistantSettings().withTask(LectureTask.LIVE_NOTES, TaskModel(ModelProvider.LOCAL, device = "gemma-4-e2b"))
+        val live = withoutDevice.forTask(settings, LectureTask.LIVE_NOTES)
+        assertSame(NoDeviceModels, live.backend)
         assertEquals("gemma-4-e2b", live.model)
-        // Ollama chosen, or no models of the device given by the application
-        assertSame(backends.local, withDevice.forTask(settings.copy(localEngine = LocalEngine.OLLAMA), LectureTask.LIVE_NOTES).backend)
-        val withoutDevice = backends.forTask(settings, LectureTask.LIVE_NOTES)
-        assertSame(backends.local, withoutDevice.backend)
-        assertEquals("gemma4:e4b", withoutDevice.model)
+        assertTrue(live.unavailable() is LectureProblem.LocalModelUnavailable)
+        val prompt = ModelPrompt("Answer", listOf(PromptPart.Text("?")), schema = null, maxOutputTokens = 16, thinkingLevel = "low")
+        val error = kotlin.runCatching { live.generate(prompt) }.exceptionOrNull()
+        assertTrue(error is ModelException, "$error")
+        assertEquals(false, NoDeviceModels.isRetryable(error))
+        // The local requests of the device when it gives its models
+        assertSame(device, backends.forTask(settings, LectureTask.LIVE_NOTES).backend)
     }
 
     private object NoRuntime : ModelRuntime {

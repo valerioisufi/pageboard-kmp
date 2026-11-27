@@ -18,7 +18,6 @@ import io.github.valerioisufi.pageboard.lecture.model.ModelAnswer
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
 import io.github.valerioisufi.pageboard.lecture.model.ModelPrompt
 import io.github.valerioisufi.pageboard.lecture.model.ModelUse
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.lecture.model.TaskBackend
 import io.github.valerioisufi.pageboard.lecture.platform.pauseThread
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
@@ -54,7 +53,7 @@ public sealed interface LectureProblem {
     /** An update failed: its content will be covered by the final review. */
     public data class Failed(val detail: String) : LectureProblem
 
-    /** The local model (Ollama) cannot be reached or is not installed. */
+    /** The model of the device is not downloaded, cannot be loaded or does not run here. */
     public data class LocalModelUnavailable(val detail: String) : LectureProblem
 
     /** The local review needs the transcript of the live analysis, which is empty. */
@@ -79,7 +78,7 @@ public sealed interface LectureProblem {
  * A lecture outlives the editor of its document: it is recorded by a [LectureRecorder] (also
  * while the document is closed), loaded again by the [LectureLibrary], and can be listened to and
  * reviewed at any time. The final review is written by Gemini (with the complete recording when the
- * audio may leave the device) or by a local model (Ollama) with the transcript.
+ * audio may leave the device) or by a model of the device with the transcript.
  *
  * The devices working on the notebook have the lecture too ([LectureAttachments]): what they
  * change is merged into it ([merge]), as is what changes here into theirs.
@@ -726,7 +725,7 @@ public class Lecture internal constructor(
     internal companion object {
         /** The problem shown for a failed request. */
         fun problemOf(e: Throwable): LectureProblem {
-            return GeminiBackend.problemOf(e) ?: OllamaBackend.problemOf(e) ?: DeviceBackend.problemOf(e) ?: LectureProblem.Failed(e.message ?: e::class.simpleName.orEmpty())
+            return GeminiBackend.problemOf(e) ?: DeviceBackend.problemOf(e) ?: LectureProblem.Failed(e.message ?: e::class.simpleName.orEmpty())
         }
 
         const val MAX_ATTEMPTS_WHEN_STOPPED = 2

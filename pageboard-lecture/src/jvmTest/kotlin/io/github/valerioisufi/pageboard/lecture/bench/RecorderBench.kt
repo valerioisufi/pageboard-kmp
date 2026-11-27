@@ -14,10 +14,9 @@ import io.github.valerioisufi.pageboard.lecture.audio.LECTURE_SAMPLE_RATE
 import io.github.valerioisufi.pageboard.lecture.audio.RecordingFile
 import io.github.valerioisufi.pageboard.lecture.formatLectureTime
 import io.github.valerioisufi.pageboard.lecture.gemini.GeminiClient
-import io.github.valerioisufi.pageboard.lecture.local.OllamaClient
 import io.github.valerioisufi.pageboard.lecture.model.GeminiBackend
 import io.github.valerioisufi.pageboard.lecture.model.ModelBackends
-import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
+import io.github.valerioisufi.pageboard.lecture.model.DeviceBackend
 import io.github.valerioisufi.pageboard.lecture.testing.MemorySecrets
 import io.github.valerioisufi.pageboard.lecture.transcription.Transcribers
 import io.github.valerioisufi.pageboard.lecture.transcription.whisperEngine
@@ -71,7 +70,7 @@ internal class RecorderBench(
             directory = directory.path,
             record = null,
             settingsStore = settingsStore,
-            backends = ModelBackends(GeminiBackend(GeminiClient()) { settingsStore.apiKey }, OllamaBackend(OllamaClient()) { settingsStore.settings.localUrl }),
+            backends = ModelBackends(GeminiBackend(GeminiClient()) { settingsStore.apiKey }, DeviceBackend(bench.installed, bench.loaded)),
             audioOutput = null,
             stateContext = stateContext,
             courseContext = { source.courseContext }

@@ -159,8 +159,6 @@ object PencilNotesServices {
             handwriting?.restore()
             search.start(scope)
         }
-        // A tablet uses the models of a computer of the local network (Ollama)
-        lectureAssistant.localModels.nearbyHosts = collaboration::nearbyHosts
         scope.launch {
             snapshotFlow { !lectureAssistant.isBusy }.collect(indexingConditions::setCanIndex)
         }
