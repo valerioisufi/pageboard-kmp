@@ -31,6 +31,7 @@ who uses the applications or the libraries.
 | [agent-preview](agent-preview.md) | What a model proposes, shown on the page |
 | [agent-tools](agent-tools.md) | External models on the documents |
 | [android-release](android-release.md) | The release of PencilNotes on Google Play |
+| [api-before-release](api-before-release.md) | The public API before the first release |
 | [app-icon](app-icon.md) | Application icon on desktop platforms |
 | [app-identity](app-identity.md) | The visual identity of PencilNotes |
 | [architecture](architecture.md) | The architecture after the cleanup |
@@ -89,9 +90,11 @@ who uses the applications or the libraries.
 | [placement-text-size](placement-text-size.md) | The size of the text placed |
 | [play-console](play-console.md) | PencilNotes on Google Play: the answers of the Play Console |
 | [pointer-selection](pointer-selection.md) | Selecting with a pointer at the ends of a format |
+| [protocol-6](protocol-6.md) | Protocol 6: what travels, settled before the first release |
 | [quiescent-compaction](quiescent-compaction.md) | Compaction while connected |
 | [relative-resource-paths](relative-resource-paths.md) | Relative paths for stored document resources |
 | [reliability-fixes](reliability-fixes.md) | Small reliability fixes that protect the notes |
+| [release-builds](release-builds.md) | The builds of a release: the BOM and the applications |
 | [search-snippet-latex](search-snippet-latex.md) | Search snippets without the LaTeX source |
 | [search](search.md) | Search in the notes: words, meaning, and questions |
 | [selection-formatting](selection-formatting.md) | Formatting a selection |
