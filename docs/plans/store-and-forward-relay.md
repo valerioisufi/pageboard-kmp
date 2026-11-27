@@ -15,8 +15,29 @@ Variations).
 
 ## Starting point
 
-Written on 2026-11-25 from `feat/shared-access` (`e7c24dd8`, protocol 4), which is not merged into
-`main` yet (`main` is on protocol 3 at `a366e7ec`). Nothing of this plan is built.
+Written on 2026-11-25 from `feat/shared-access` (`e7c24dd8`, protocol 4). Brought up to date on
+2026-11-27 on `feat/store-and-forward`, from `feat/pre-release` (`39c538f7`): shared access, the
+reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is built.
+
+**What changed since the first writing** (protocol 4 to 6, [protocol-6.md](protocol-6.md)):
+
+* `PROTOCOL_VERSION` is 6, and the ALPN of iroh `pageboard/sync/6`.
+* An operation may carry an author (`Operation.author`, `ChangeAuthor.Model`): it is inside the
+  sealed content, so the store sees nothing of it, and the checks of the intake take it as on a
+  connection.
+* `restyleStrokes` is a new operation: the same, sealed.
+* The presence is signed by its device (`PresenceMessage(content, device, proof)`) and relayed as it
+  came. It still never goes through the store.
+* The versions of the items beside a document (`AttachmentVersions`) are signed with their size and
+  SHA-256 by their maker (`ItemSignatures`, in memory only). The files of the items stay out of the
+  store (left for later): what changes is that a device catching up through the store knows which
+  version of an item to ask for when the maker is online.
+* `Closing(reason)` is the last frame before a close for `CLOCK_AHEAD`: a connection only.
+* `WaitingChanges` says why changes of another device wait (`UNKNOWN_DEVICE`, `DEVICES_DISAGREE`,
+  `EARLIER_MISSING`). The changes taken from the store wait for the same reasons, and are told the
+  same way.
+* `SyncEngine` is 2,700 lines; the split of [sync-engine-split.md](sync-engine-split.md) (steps 2
+  and 3) is still to do, so phase 2 (one intake) comes first as planned.
 
 * **What travels between two devices.**
   * `OpenFrame(protocol, tag)` in clear. The tag is an HMAC of the key of the access, 128 bits
@@ -47,7 +68,7 @@ Written on 2026-11-25 from `feat/shared-access` (`e7c24dd8`, protocol 4), which 
 * **How the devices meet.**
   * `LanSync` on the local network.
   * `IrohSync` connects to the members of each access with that access's key, every 10 s.
-    `IrohTransport` binds one endpoint with one ALPN (`pageboard/sync/4`); the bridge connects
+    `IrohTransport` binds one endpoint with one ALPN (`pageboard/sync/6`); the bridge connects
     with the ALPN of the endpoint.
   * `tools/relay` runs the `iroh-relay` 1.4.1 of n0. It carries the encrypted QUIC traffic of the
     endpoints online and keeps nothing. Access is by one shared token.
@@ -516,11 +537,11 @@ Not changed:
 
 * What the devices leave for each other is part of the synchronization: a device reading a
   mailbox must read every entry the others leave.
-* `PROTOCOL_VERSION` goes to 5 (proposed, see Decisions), after the 4 of `feat/shared-access`. If
-  `main` does not take `feat/shared-access` first, the number is agreed again when phase 3 starts.
-* The ALPN of iroh follows (`pageboard/sync/5`). The labels of the mailboxes hold the version, so
-  the devices of 4 and 5 never read each other's mailboxes.
-* `ProtocolFormats` records format 5 beside 1 to 4, with `MailboxRecord`, `MailboxEntry`,
+* `PROTOCOL_VERSION` goes to 7 (proposed, see Decisions), after the 6 of `feat/pre-release`. If
+  another protocol change reaches `main` first, the number is agreed again when phase 3 starts.
+* The ALPN of iroh follows (`pageboard/sync/7`). The labels of the mailboxes hold the version, so
+  the devices of 6 and 7 never read each other's mailboxes.
+* `ProtocolFormats` records format 7 beside 1 to 6, with `MailboxRecord`, `MailboxEntry`,
   `SignedVersions` and `SignedSnapshot` among the roots of `ProtocolFormatTest`. The test also
   fixes the derivations of `MailboxKey` from a known key, and the padding.
 
@@ -614,11 +635,11 @@ commit.
 
 ### For the maintainer
 
-1. **`PROTOCOL_VERSION` 5** for what the devices leave in the store, with the ALPN of iroh
-   following. The alternative is to keep 4 and record the new entries under it, since the
-   connections do not change: but then two builds on the same number would disagree on what a
-   mailbox holds. Proposed: 5. The applications are not in production, so no device of 4 needs to
-   be served.
+1. **`PROTOCOL_VERSION` 7** for what the devices leave in the store, with the ALPN of iroh
+   following (`pageboard/sync/7`). The alternative is to keep 6 and record the new entries under
+   it, since the connections do not change: but then two builds on the same number would disagree
+   on what a mailbox holds. Proposed: 7. The applications are not in production, so no device of 6
+   needs to be served. `ProtocolFormatTest` is re-recorded in phase 3.
 2. **What the store is written in.**
    * Proposed: Rust, a binary of `native/iroh-bridge` behind a feature (`mailbox-store`, as
      `dev-relay`), never in the libraries. It shares the version of iroh and the `Cargo.lock` of the
