@@ -55,13 +55,13 @@ public fun Collaboration.joinAction(): LibraryAction = LibraryAction(
 
 /**
  * The dialogs of the collaboration shown wherever the application is: joining the invitations
- * opened from outside (see [InvitationLinks]), approving the devices joining the documents this
- * device owns.
+ * opened from outside ([invitations]), approving the devices joining the documents this device
+ * owns.
  */
 @Composable
-public fun CollaborationDialogs(collaboration: Collaboration) {
-    val link by InvitationLinks.link.collectAsState()
-    link?.let { JoinDialog(collaboration, it, onDismiss = InvitationLinks::consume) }
+public fun CollaborationDialogs(collaboration: Collaboration, invitations: InvitationLinks) {
+    val link by invitations.link.collectAsState()
+    link?.let { JoinDialog(collaboration, it, onDismiss = invitations::consume) }
     val requests by collaboration.joinRequests.collectAsState()
     requests.firstOrNull()?.let { request -> JoinRequestDialog(collaboration, request) }
 }

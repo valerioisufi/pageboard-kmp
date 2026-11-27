@@ -539,9 +539,11 @@ public fun CollaborationAccess(collaboration: Collaboration) {
 
 /**
  * The invitations opened from outside of the application (a `pageboard://join` link opened on the
- * device), waiting for [CollaborationDialogs] to join them.
+ * device), waiting for [CollaborationDialogs] to join them. Made by the application, which holds it
+ * from before any window exists (the platforms give it the links), and given to
+ * [CollaborationDialogs].
  */
-public object InvitationLinks {
+public class InvitationLinks {
     private val pending = MutableStateFlow<String?>(null)
 
     internal val link: StateFlow<String?> = pending.asStateFlow()

@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pencilnotes
 
+import io.github.valerioisufi.pageboard.sync.ui.InvitationLinks
 import io.github.valerioisufi.pageboard.ink.InkStrokeModeller
 import io.github.valerioisufi.pageboard.session.EditorSessions
 import io.github.valerioisufi.pageboard.store.OpenDocuments
@@ -24,4 +25,7 @@ object PencilNotesData {
 
     /** The editing sessions of every window: the desktop saves them before exiting. */
     val sessions: EditorSessions = EditorSessions()
+
+    /** The invitations opened from outside (a `pageboard://join` link), given by the platforms before any window exists. */
+    val invitations: InvitationLinks = InvitationLinks()
 }

@@ -71,12 +71,12 @@ public final class io/github/valerioisufi/pageboard/sync/ui/InternetSettings {
 
 public final class io/github/valerioisufi/pageboard/sync/ui/InvitationLinks {
 	public static final field $stable I
-	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/ui/InvitationLinks;
+	public fun <init> ()V
 	public final fun open (Ljava/lang/String;)V
 }
 
 public final class io/github/valerioisufi/pageboard/sync/ui/JoinDocumentKt {
-	public static final fun CollaborationDialogs (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;Landroidx/compose/runtime/Composer;I)V
+	public static final fun CollaborationDialogs (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;Lio/github/valerioisufi/pageboard/sync/ui/InvitationLinks;Landroidx/compose/runtime/Composer;I)V
 	public static final fun joinAction (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;)Lio/github/valerioisufi/pageboard/ui/extension/LibraryAction;
 }
 

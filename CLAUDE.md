@@ -150,7 +150,6 @@ Each one gets its own plan.
     writing suggestions.
   - The lectures already recorded are user data: their format needs a migration.
 - **Completion and suggestions while writing.**
-  - This needs a new extension point in the editor: `EditorExtension` has no hook into the text
-    box (`TextBoxEditor`).
-  - `EditorExtension` is a class built from lambdas, so every new hook breaks binary
-    compatibility once it is published. Decide its shape before the first release.
+  - The extension point is there: `EditorExtension.textSuggestions` (`docs/plans/text-box-hook.md`).
+  - `EditorExtension` is an abstract class of open members with defaults: a new hook is a new open
+    member, which breaks no binary built before (`docs/plans/editor-ports.md`).

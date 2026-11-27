@@ -47,7 +47,7 @@ Variations).
   case and accents, at the start of a word (`highlightsOf` of `pageboard-search`). `pageboard-explorer` draws them in bold with
   the accent color (`AnnotatedString`), in the row of the match.
 * **`InvitationLinks`, Creator.** A class with a public constructor, made by the application beside
-  its `Collaboration` (PencilNotes: in its services, which exist before any window), and given to
+  its `Collaboration` (PencilNotes: in `PencilNotesData`, which exists before any window), and given to
   `CollaborationDialogs(collaboration, invitations)`. `openInvitation` of PencilNotes reaches the
   instance of the services of the application; the sample, without collaboration, does not use it.
 
@@ -56,7 +56,7 @@ Variations).
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `LibrarySearchMatch` as a regular class with `highlights`; the ranges from `pageboard-search-ui`; drawn in `pageboard-explorer`; tests of the ranges, the screenshots of a search with words highlighted (recorded by the workflow); ABI updated | Done: `highlightsOf(snippet, query)` in `pageboard-search` (the words of the query at the start of a word, ignoring case and the Latin diacritics, merged), given by `ContentSearch`; the explorer draws them semi-bold in the primary color. The existing screenshots unchanged (their matches have no highlights); a screenshot with highlights not added (references are recorded in Docker only). ABI of explorer and search recorded on purpose |
-| 2 | `InvitationLinks` as an instance, PencilNotes holding it; ABI updated; `CLAUDE.md` on `EditorExtension` | To do |
+| 2 | `InvitationLinks` as an instance, PencilNotes holding it; ABI updated; `CLAUDE.md` on `EditorExtension` | Done: `InvitationLinks` a class, given to `CollaborationDialogs(collaboration, invitations)`; PencilNotes holds it in `PencilNotesData` (the object of the application that exists before any window, which `openInvitation` reaches from Android and iOS). ABI of sync-ui recorded on purpose |
 
 ## Decisions
 

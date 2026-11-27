@@ -48,7 +48,6 @@ import io.github.valerioisufi.pageboard.lecture.ui.LectureRecordingIndicator
 import io.github.valerioisufi.pageboard.lecture.ui.LectureMicrophone
 import io.github.valerioisufi.pageboard.search.ui.settingsAction
 import io.github.valerioisufi.pageboard.sync.ui.CollaborationDialogs
-import io.github.valerioisufi.pageboard.sync.ui.InvitationLinks
 import io.github.valerioisufi.pageboard.sync.ui.joinAction
 import io.github.valerioisufi.pageboard.sync.ui.shareAction
 import io.github.valerioisufi.pageboard.sync.ui.CollaborationAccess
@@ -171,7 +170,7 @@ private fun PencilNotesWindow(
             CommandRoot(host = commandHost) {
                 if (showsApplicationDialogs) {
                     SaveFailureDialog(PencilNotesData.documents)
-                    CollaborationDialogs(services.collaboration)
+                    CollaborationDialogs(services.collaboration, PencilNotesData.invitations)
                     LectureDialogs(services.lectureAssistant)
                 }
                 content()
@@ -224,7 +223,7 @@ private val PencilNotesLogo: ImageVector by lazy {
 }
 
 /** Opens the invitation [link] to a shared document (a `pageboard://join` link opened on the device). */
-fun openInvitation(link: String) = InvitationLinks.open(link)
+fun openInvitation(link: String) = PencilNotesData.invitations.open(link)
 
 /** The font of the PencilNotes title, listed by the About & Licenses dialog. */
 private val CherryBombOneLicense = ThirdPartyLicense(
