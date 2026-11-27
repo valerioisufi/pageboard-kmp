@@ -126,4 +126,6 @@
     <string name="sync_refused_not_allowed">%1$s の一部の変更は反映されませんでした：ここでの役割では許可されていません。</string>
     <string name="sync_refused_not_admitted">%1$s によるこのフォルダへの一部の変更は拒否されました：その共有では許可されていません。</string>
     <string name="sync_not_passed_on">%1$s の一部の変更（ここまたは中のフォルダで行われたもの）は、このデバイスからはそのメンバーに届きません。このデバイスは閲覧しかできないためです。</string>
+    <string name="sync_refused_clock">%1$s の変更は拒否されています：このデバイスまたは %1$s の日付と時刻が 1 時間以上ずれています。正しく設定すると再び同期します。</string>
+    <string name="sync_clock_off">%1$s と同期していません：このデバイスまたは %1$s の日付と時刻が 1 時間以上ずれています。</string>
 </resources>

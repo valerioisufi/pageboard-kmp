@@ -126,4 +126,6 @@
     <string name="sync_refused_not_allowed">Des modifications de %1$s n’ont pas été prises : son rôle ici ne les permet pas.</string>
     <string name="sync_refused_not_admitted">Des modifications de %1$s à ce dossier ont été refusées : son partage ne les permet pas.</string>
     <string name="sync_not_passed_on">Des modifications dans %1$s, faites ici ou dans un dossier qu’il contient, n’atteignent pas ses personnes depuis cet appareil, qui peut seulement le lire.</string>
+    <string name="sync_refused_clock">Les modifications de %1$s sont refusées : la date et l\'heure de cet appareil ou de %1$s sont décalées de plus d\'une heure. Corrigez-les pour synchroniser à nouveau.</string>
+    <string name="sync_clock_off">Synchronisation avec %1$s arrêtée : la date et l\'heure de cet appareil ou de %1$s sont décalées de plus d\'une heure.</string>
 </resources>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -86,6 +87,7 @@ public fun Collaboration.editorExtension(): EditorExtension {
         canvasOverlay { context ->
             CollaboratorsLayer(this@editorExtension, context.documentId, context.document, context.presence)
             WritingElsewhereNotice(context.presence)
+            ClockOffNotice(this@editorExtension, context.documentId)
             if (sharing.documentId == context.documentId) {
                 ShareDialog(this@editorExtension, ShareTarget.Document(context.documentId, context.document.document.title), onDismiss = { sharing.documentId = null })
             }
@@ -142,6 +144,47 @@ private fun BoxScope.WritingElsewhereNotice(presence: CollaboratorPresence) {
         )
     }
 }
+
+/**
+ * The devices whose changes to [documentId] are refused because the clock of this device or of
+ * theirs is off by more than an hour (`docs/plans/reliability-fixes.md`): told at the bottom of
+ * the canvas while it lasts, looked at again every [CLOCK_OFF_CHECK_MS].
+ */
+@Composable
+private fun BoxScope.ClockOffNotice(collaboration: Collaboration, documentId: String) {
+    var devices by remember(documentId) { mutableStateOf<List<String?>>(emptyList()) }
+    val memberships by collaboration.memberships.collectAsState()
+    LaunchedEffect(documentId) {
+        while (true) {
+            devices = collaboration.refusedOf(documentId).filter { it.reason == RefusedChanges.Reason.CLOCK_AHEAD }.map { it.device }.distinct()
+            delay(CLOCK_OFF_CHECK_MS)
+        }
+    }
+    if (devices.isEmpty()) return
+    val membership = memberships[documentId]
+    val unnamed = stringResource(Res.string.sync_device_unnamed)
+    val names = devices.joinToString { device -> device?.let { membership?.memberOf(it)?.name } ?: unnamed }
+    // Not a Surface: the canvas keeps the touches around it
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(PageboardIcons.TriangleAlert, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(16.dp))
+        Text(
+            text = stringResource(Res.string.sync_clock_off, names),
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+/** How often the editor looks at whether changes are refused for a clock. */
+private const val CLOCK_OFF_CHECK_MS = 5_000L
 
 /**
  * Who else is on the document now (their avatars, not on a phone) and the button sharing it

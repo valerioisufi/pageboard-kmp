@@ -126,4 +126,6 @@
     <string name="sync_refused_not_allowed">Algunos cambios de %1$s no se aplicaron: su rol aquí no los permite.</string>
     <string name="sync_refused_not_admitted">Algunos cambios de %1$s en esta carpeta se rechazaron: su uso compartido no los permite.</string>
     <string name="sync_not_passed_on">Algunos cambios en %1$s, hechos aquí o en una carpeta que contiene, no llegan a sus personas desde este dispositivo, que solo puede leerla.</string>
+    <string name="sync_refused_clock">Se rechazan los cambios de %1$s: la fecha y la hora de este dispositivo o de %1$s difieren en más de una hora. Corrígelas para volver a sincronizar.</string>
+    <string name="sync_clock_off">Sin sincronizar con %1$s: la fecha y la hora de este dispositivo o de %1$s difieren en más de una hora.</string>
 </resources>

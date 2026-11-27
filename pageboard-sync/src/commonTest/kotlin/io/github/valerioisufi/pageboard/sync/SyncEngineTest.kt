@@ -1138,6 +1138,55 @@ class SyncEngineTest {
     }
 
     @Test
+    fun aClockTwoHoursOffIsToldUntilAChangeOfThatDeviceIsTaken() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (ada, bob) = listOf("ada", "bob").map { Device(it, work, this, network) }
+        val document = ada.store.createDocument("Physics")
+        val invitation = ada.share(document.id, "Physics")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        val key = bob.engine.connectionKeys().first { it.first == document.id }.second
+        val bobReplica = bob.store.replicaId()
+
+        // The clock of Bob two hours ahead: refused, and kept to be told with the device of Bob
+        val hours = 2 * 60 * 60 * 1000L
+        val ahead = impostor(bob, ada, document.id)
+        ahead.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, bobReplica, 1, RenameDocument("Ahead"), bob.identity, Stamp(currentTimeMillis() + hours, 0, bobReplica))))))
+        assertTrue(isClosed(ahead))
+        advanceUntilIdle()
+        val refused = ada.engine.refusedOf(document.id).single()
+        assertEquals(RefusedChanges.Reason.CLOCK_AHEAD, refused.reason)
+        assertEquals(bob.identity.publicKey, refused.device)
+
+        // The clock set right: the change made again is taken, and the refusal forgotten
+        val again = impostor(bob, ada, document.id)
+        again.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, bobReplica, 1, RenameDocument("On time"), bob.identity, Stamp(currentTimeMillis(), 0, bobReplica))))))
+        advanceUntilIdle()
+        assertFalse(isClosed(again))
+        assertEquals("On time", ada.title(document.id))
+        assertTrue(ada.engine.refusedOf(document.id).isEmpty())
+    }
+
+    @Test
+    fun anOperationCarryingAStampAfterItsOwnIsNotToldAsAClock() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (ada, bob) = listOf("ada", "bob").map { Device(it, work, this, network) }
+        val document = ada.store.createDocument("Physics")
+        val invitation = ada.share(document.id, "Physics")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        val key = bob.engine.connectionKeys().first { it.first == document.id }.second
+        val bobReplica = bob.store.replicaId()
+
+        // Stamped now but carrying no valid replica stamp: refused, not as a clock off
+        val channel = impostor(bob, ada, document.id)
+        channel.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, bobReplica, 1, RenameDocument("Wrong"), bob.identity, Stamp(currentTimeMillis(), 0, "someone else"))))))
+        assertTrue(isClosed(channel))
+        advanceUntilIdle()
+        assertTrue(ada.engine.refusedOf(document.id).none { it.reason == RefusedChanges.Reason.CLOCK_AHEAD })
+    }
+
+    @Test
     fun anOperationOfAClockAFewMinutesAheadIsTaken() = syncTest { work ->
         val network = InMemoryNetwork()
         val (ada, bob, cy) = listOf("ada", "bob", "cy").map { Device(it, work, this, network) }

@@ -4,10 +4,12 @@ import dev.whyoleg.cryptography.random.CryptographyRandom
 import io.github.valerioisufi.pageboard.model.AttachmentChange
 import io.github.valerioisufi.pageboard.model.AttachmentReceiver
 import io.github.valerioisufi.pageboard.model.DocumentAttachments
+import io.github.valerioisufi.pageboard.model.Stamp
 import io.github.valerioisufi.pageboard.model.change.ChangeObserver
 import io.github.valerioisufi.pageboard.model.change.ChangeOrigin
 import io.github.valerioisufi.pageboard.model.change.DocumentSession
 import io.github.valerioisufi.pageboard.model.change.DocumentSnapshot
+import io.github.valerioisufi.pageboard.model.change.HybridClock
 import io.github.valerioisufi.pageboard.model.change.Operation
 import io.github.valerioisufi.pageboard.model.change.OperationId
 import io.github.valerioisufi.pageboard.model.change.TextData
@@ -494,9 +496,27 @@ public class SyncEngine(
         val folder = spaceSharing?.spaces?.membershipOf(itemId)
         return held.map { (key, count) ->
             val (replica, reason) = key
-            val device = if (reason == RefusedChanges.Reason.NOT_ADMITTED) folder?.deviceOf(replica) else union?.deviceOf(replica)
+            val device = when (reason) {
+                RefusedChanges.Reason.NOT_ADMITTED -> folder?.deviceOf(replica)
+                RefusedChanges.Reason.CLOCK_AHEAD -> union?.deviceOf(replica) ?: folder?.deviceOf(replica)
+                RefusedChanges.Reason.NOT_ALLOWED -> union?.deviceOf(replica)
+            }
             RefusedChanges(itemId, replica, device, count, reason)
         }.sortedWith(compareBy<RefusedChanges> { it.reason }.thenBy { it.replica })
+    }
+
+    /**
+     * Whether [stamp] is further ahead of the clock here than a stamp made elsewhere may be
+     * ([HybridClock.MAX_AHEAD_MS]): the clock of this device or of the one that made it is off.
+     */
+    private fun isAhead(stamp: Stamp): Boolean = stamp.time > currentTimeMillis() + HybridClock.MAX_AHEAD_MS
+
+    /** A change of each of [replicas] was taken for [itemId]: their clocks agree with this one again. */
+    private suspend fun forgetClockRefusals(itemId: String, replicas: Set<String>) = refusalsLock.withLock {
+        val byReplica = refusals[itemId] ?: return@withLock
+        if (byReplica.keys.removeAll { (replica, reason) -> reason == RefusedChanges.Reason.CLOCK_AHEAD && replica in replicas } && byReplica.isEmpty()) {
+            refusals.remove(itemId)
+        }
     }
 
     /** Keeps that the changes [ids] of [itemId] were refused, for [reason] (see [refusedOf]). */
@@ -2067,8 +2087,12 @@ public class SyncEngine(
                 when {
                     id.sequence <= last -> iterator.remove()
                     id.sequence == last + 1 -> {
-                        if (!spaceSharing.admitsChange(spaceId, item.first, item.second) || !library.admits(spaceId, item.first)) {
+                        if (!spaceSharing.admitsChange(spaceId, item.first, item.second)) {
                             refuse(spaceId, RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
+                            throw SyncException("A change of a folder not admitted")
+                        }
+                        if (!library.admits(spaceId, item.first)) {
+                            refuse(spaceId, if (isAhead(item.first.stamp)) RefusedChanges.Reason.CLOCK_AHEAD else RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
                             throw SyncException("A change of a folder not admitted")
                         }
                         batch += item
@@ -2084,6 +2108,7 @@ public class SyncEngine(
         library.saveProofs(spaceId, batch.associate { it.first.id to it.second.encode() })
         val operations = batch.map { it.first }
         library.receive(spaceId, operations)
+        forgetClockRefusals(spaceId, operations.mapTo(mutableSetOf()) { it.id.replica })
         followSpace(spaceId)
         catalogChanged.tryEmit(Unit)
         // To the other members connected about the folder (never back)
@@ -2204,6 +2229,7 @@ public class SyncEngine(
         val refused = sync.open.edit { session -> allowed.firstOrNull { !session.admits(it.operation) } }
         if (refused != null) {
             val id = refused.operation.id
+            if (isAhead(refused.operation.stamp)) refuse(link.documentId, RefusedChanges.Reason.CLOCK_AHEAD, listOf(id))
             throw SyncException("An operation ${id.replica}/${id.sequence} stamped ${refused.operation.stamp}, ahead or carrying stamps after its own")
         }
         // Kept to give them on, as they came
@@ -2213,6 +2239,7 @@ public class SyncEngine(
             sync.open.saveProofs(proofs.mapValues { it.value.encode() })
         }
         val accepted = allowed.map { it.operation }
+        forgetClockRefusals(link.documentId, accepted.mapTo(mutableSetOf()) { it.id.replica })
         // Prepared first, at the same time (e.g. the strokes modeled again: slow), so that the
         // document waits less
         coroutineScope {

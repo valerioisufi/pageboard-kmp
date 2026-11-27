@@ -92,7 +92,7 @@ be kept if the application is closed, and to export the note to keep a copy.
 
 | Responsibility | Class (module) | GRASP |
 |---|---|---|
-| Telling a stamp ahead from a malformed operation | `DocumentSession.isAhead(operation)` / `CatalogSession.isAhead` beside `admits` | Information Expert (the session has the clock) |
+| Telling a stamp ahead from a malformed operation | `SyncEngine.isAhead(stamp)`, the stamp against the wall clock and `HybridClock.MAX_AHEAD_MS` | Information Expert (the engine already reads the wall clock) |
 | Keeping that changes were refused for a clock | `SyncEngine.refuse(itemId, Reason.CLOCK_AHEAD, ids)`; forgotten when a later operation of the same replica is taken | Information Expert (the engine already keeps the refusals) |
 | The reason | `RefusedChanges.Reason.CLOCK_AHEAD` (local, never sent) | Protected Variations ("more reasons may be added") |
 | Telling it | `ShareSheet` (a notice, as the other refusals) and a banner of `Collaboration.editorExtension` on the canvas | Controller of the screen |
@@ -141,7 +141,7 @@ in the trash is kept.
 |---|---|---|
 | 0 | This plan | Done |
 | 1 | Save failures told: `PersistenceQueue.onFailure`, `OpenDocuments.saveFailures`, `EditorSessions`, the dialog of `DocumentLibrary`, the strings in every language; tests (`PersistenceQueueTest`, `KeyValueDocumentStoreTest`) and a screenshot of the dialog (`SaveFailureScreenshotTest`) | Done: `PersistenceQueue(…, onFailure)`, `OpenDocuments.saveFailures` with `SaveFailure`, `EditorSessions` reporting a last flush that failed, `SaveFailureDialog` (`pageboard-explorer`) shown by `DocumentLibrary` (`showsSaveFailures`) and, in PencilNotes, by the window showing the dialogs of the application; ABI of model, store and explorer recorded again (additions, the constructor of `PersistenceQueue` and `DocumentLibrary` with one more parameter) |
-| 2 | Clocks off told: `isAhead`, `Reason.CLOCK_AHEAD`, the notice of the share dialog and the banner of the editor; tests in `pageboard-sync` (a forged operation two hours ahead: refused, told, forgotten once one of that device is taken) and screenshots | Planned |
+| 2 | Clocks off told: `isAhead`, `Reason.CLOCK_AHEAD`, the notice of the share dialog and the banner of the editor; tests in `pageboard-sync` (a forged operation two hours ahead: refused, told, forgotten once one of that device is taken) and screenshots | Done: `RefusedChanges.Reason.CLOCK_AHEAD`, recorded by `SyncEngine` when the operation refused (of a document or of a shared folder) is stamped more than `HybridClock.MAX_AHEAD_MS` ahead of the wall clock, forgotten when a change of that replica is taken; told by the share dialog and by `ClockOffNotice` at the bottom of the canvas (looked at every 5 s). No helper of the model was needed: the engine compares the stamp with the wall clock itself. Nothing of what travels changes (`ProtocolFormatTest` untouched). Tests: `aClockTwoHoursOffIsToldUntilAChangeOfThatDeviceIsTaken`, `anOperationCarryingAStampAfterItsOwnIsNotToldAsAClock`, the screenshot `share-clock-off`; the sync tests on the iOS simulator. ABI of `pageboard-sync` recorded again (the new reason) |
 | 3 | Windows: `FileNames.sanitize`, the lecture export names, `lecture.json` tried again; tests (`FileNamesTest`, the retry of a lecture record that fails to write) | Planned |
 | 4 | `.part` files swept; test in `PartFileDownloadTest` | Planned |
 | 5 | The place forgotten with its document: `DocumentPreferences`, both stores; contract test | Planned |

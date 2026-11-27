@@ -285,6 +285,31 @@ class SharingScreenshotTest {
         }
     }
 
+    /** The changes of a device refused for a clock off by more than an hour (docs/plans/reliability-fixes.md). */
+    @Test
+    fun clockOff() = capture("share-clock-off", width = 608, height = 640) {
+        Dialog(ShareDialogNarrowWidth) {
+            ShareContent(
+                state = SharingState(
+                    shared = true,
+                    isOwner = true,
+                    owner = "Valerio’s Mac",
+                    invitation = null,
+                    requests = emptyList(),
+                    members = listOf(members[0].copy(me = true), members[1]),
+                    offline = false,
+                    otherVersion = false,
+                    refusals = listOf(SharingRefusal(RefusedChanges.Reason.CLOCK_AHEAD, "Marta’s iPad"))
+                ),
+                actions = noActions,
+                name = "Valerio’s Mac",
+                deviceName = "Valerio’s Mac",
+                onRename = {},
+                compact = false
+            )
+        }
+    }
+
     /** A member on a phone (a sheet): only the owner invites, another version met. */
     @Test
     fun participant() = capture("share-participant-phone", width = 411, height = 760) {
