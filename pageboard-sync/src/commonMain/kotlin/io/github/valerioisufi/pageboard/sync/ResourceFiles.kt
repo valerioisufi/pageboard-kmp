@@ -1,7 +1,9 @@
 package io.github.valerioisufi.pageboard.sync
 
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
+import io.github.valerioisufi.pageboard.platform.SyncLock
 import io.github.valerioisufi.pageboard.platform.newResourcePath
+import io.github.valerioisufi.pageboard.platform.syncLock
 import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -68,14 +70,61 @@ internal object PlatformResourceFiles : ResourceFiles {
         return path.takeIf { PlatformFiles.writeBytes(it, bytes) }
     }
 
-    override fun receive(extension: String): ResourceDownload = PartFileDownload(newResourcePath("shared", extension.ifEmpty { "bin" }))
+    /** The downloads of this process, and the ones left by a process stopped during one. */
+    private val parts = PartFiles(PlatformFiles::resourcesDirectory)
+
+    override fun receive(extension: String): ResourceDownload = parts.receive(newResourcePath(RECEIVED_PREFIX, extension.ifEmpty { "bin" }))
+}
+
+/** The beginning of the names of the files of the resources received from another device. */
+private const val RECEIVED_PREFIX = "shared"
+
+/**
+ * The `.part` files of the downloads in [directory] (see [PartFileDownload]): before the first
+ * download, the ones no download of this process has open are deleted, left by an application
+ * stopped during a download (the next download of the same resource takes another name). One
+ * process writes the resources of a data directory.
+ */
+internal class PartFiles(private val directory: () -> String) {
+    private val lock = SyncLock()
+    private val open = mutableSetOf<String>()
+    private var swept = false
+
+    /** A download to [path], its `.part` file kept from the sweep while it is written. */
+    fun receive(path: String): ResourceDownload {
+        val part = "$path.part"
+        syncLock(lock) {
+            if (!swept) {
+                swept = true
+                sweep()
+            }
+            open += Path(part).name
+        }
+        return PartFileDownload(path) { syncLock(lock) { open -= Path(part).name } }
+    }
+
+    /** Deletes the `.part` files of the downloads of [directory] not open. Called holding [lock]. */
+    private fun sweep() {
+        val root = Path(directory())
+        val left = try {
+            SystemFileSystem.list(root).filter { it.name.startsWith("${RECEIVED_PREFIX}_") && it.name.endsWith(".part") && it.name !in open }
+        } catch (_: IOException) {
+            return
+        }
+        for (file in left) {
+            try {
+                SystemFileSystem.delete(file, mustExist = false)
+            } catch (_: IOException) {
+            }
+        }
+    }
 }
 
 /**
  * A download written to the file [path] with `.part` after its name, renamed [path] once whole: the
- * memory does not hold the file, however large.
+ * memory does not hold the file, however large. [onDone] once finished or discarded.
  */
-private class PartFileDownload(private val path: String) : ResourceDownload {
+private class PartFileDownload(private val path: String, private val onDone: () -> Unit = {}) : ResourceDownload {
     private val part = Path("$path.part")
 
     override fun append(bytes: ByteArray): Boolean = try {
@@ -87,6 +136,7 @@ private class PartFileDownload(private val path: String) : ResourceDownload {
 
     override fun finish(): String? = try {
         SystemFileSystem.atomicMove(part, Path(path))
+        onDone()
         path
     } catch (_: IOException) {
         discard()
@@ -98,5 +148,6 @@ private class PartFileDownload(private val path: String) : ResourceDownload {
             SystemFileSystem.delete(part, mustExist = false)
         } catch (_: IOException) {
         }
+        onDone()
     }
 }

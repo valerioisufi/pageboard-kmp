@@ -27,4 +27,28 @@ class PartFileDownloadTest {
         val parts = java.io.File(PlatformFiles.resourcesDirectory()).listFiles().orEmpty().filter { it.name.endsWith(".part") }
         assertTrue(parts.isEmpty(), "left: $parts")
     }
+
+    @Test
+    fun thePartFilesLeftByAStoppedApplicationAreDeletedBeforeTheFirstDownload() {
+        val directory = java.nio.file.Files.createTempDirectory("parts").toFile()
+        try {
+            val left = java.io.File(directory, "shared_left.pdf.part").apply { writeBytes(byteArrayOf(1)) }
+            val kept = java.io.File(directory, "shared_whole.pdf").apply { writeBytes(byteArrayOf(2)) }
+            val other = java.io.File(directory, "notes.part").apply { writeBytes(byteArrayOf(3)) }
+            val parts = PartFiles { directory.absolutePath }
+            val first = parts.receive(java.io.File(directory, "shared_new.pdf").absolutePath)
+            assertTrue(first.append(byteArrayOf(4)))
+            assertFalse(left.exists())
+            assertTrue(kept.exists())
+            assertTrue(other.exists(), "not a download")
+            // A second download does not delete the part of the first one, being written
+            val second = parts.receive(java.io.File(directory, "shared_next.pdf").absolutePath)
+            assertTrue(second.append(byteArrayOf(5)))
+            assertTrue(java.io.File(directory, "shared_new.pdf.part").exists())
+            assertNotNull(first.finish())
+            assertNotNull(second.finish())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 }
