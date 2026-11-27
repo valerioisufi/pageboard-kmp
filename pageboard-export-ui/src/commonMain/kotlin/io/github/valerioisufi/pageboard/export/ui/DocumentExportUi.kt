@@ -27,6 +27,7 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.ui.command.Command
 import io.github.valerioisufi.pageboard.ui.command.CommandGroup
 import io.github.valerioisufi.pageboard.ui.command.Shortcut
+import io.github.valerioisufi.pageboard.store.PreferenceStore
 import io.github.valerioisufi.pageboard.ui.extension.EditorContext
 import io.github.valerioisufi.pageboard.ui.extension.EditorExtension
 import io.github.valerioisufi.pageboard.ui.extension.LibraryItemsAction
@@ -36,6 +37,7 @@ import io.github.valerioisufi.pageboard.ui.theme.PageboardIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -52,13 +54,16 @@ import org.jetbrains.compose.resources.stringResource
  *   [DocumentRecordings].
  * @param canGenerateRecordingTopic whether the device can generate missing lecture topics locally
  *   (used only to hint the user in `ExportSheet`).
+ * @param preferenceStore where the choices of the sheet are kept across launches (by default, in the
+ *   store of [documents] when it keeps preferences; `null`: while the application runs only).
  */
 public class DocumentExportUi(
     documents: OpenDocuments,
     private val appName: String? = null,
     private val markdownAppendix: MarkdownAppendix? = null,
     private val recordings: DocumentRecordings? = null,
-    private val canGenerateRecordingTopic: () -> Boolean = { false }
+    private val canGenerateRecordingTopic: () -> Boolean = { false },
+    preferenceStore: PreferenceStore? = documents.store as? PreferenceStore
 ) {
     private val export = DocumentExport(documents)
 
@@ -66,6 +71,21 @@ public class DocumentExportUi(
     internal val jobs = ExportJobs(export, CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     private val preferences = ExportPreferences()
+
+    init {
+        // The choices of the last launch, read once; each export keeps them again
+        if (preferenceStore != null) {
+            val store = preferenceStore
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            scope.launch {
+                store.preference(ExportPreferences.KEY)?.let(ExportPreferences::decode)?.let(preferences::takeFrom)
+            }
+            preferences.onChange = {
+                val text = preferences.encode()
+                scope.launch { store.setPreference(ExportPreferences.KEY, text) }
+            }
+        }
+    }
 
     /** The export asked in an editor, shown until it is dismissed. */
     private class EditorExport(val documentId: String, val state: ExportSheetState)

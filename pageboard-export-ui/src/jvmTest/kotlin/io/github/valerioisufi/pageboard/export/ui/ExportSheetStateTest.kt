@@ -8,6 +8,7 @@ import io.github.valerioisufi.pageboard.export.RecordingNamePart
 import io.github.valerioisufi.pageboard.store.DocumentSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ExportSheetStateTest {
@@ -162,5 +163,48 @@ class ExportSheetStateTest {
 
         val restoredNaming = ExportSheetState(ExportScope.Folder(null), preferences, hasRecordings = true)
         assertEquals(listOf(RecordingNamePart.TOPIC, RecordingNamePart.DATE), restoredNaming.recordingNameParts)
+    }
+
+    @Test
+    fun theChoicesAreKeptAcrossLaunches() {
+        val chosen = ExportPreferences().apply {
+            singleFormat = ExportFormat.MARKDOWN
+            multipleFormat = ExportFormat.COMBINED_PDF
+            backgroundPattern = false
+            includeSubfolders = false
+            includeTranscripts = true
+            recordingNameParts = listOf(RecordingNamePart.DATE, RecordingNamePart.TOPIC)
+        }
+        var kept = 0
+        chosen.onChange = { kept++ }
+        val read = assertNotNull(ExportPreferences.decode(chosen.encode()))
+        assertEquals(ExportFormat.MARKDOWN, read.singleFormat)
+        assertEquals(ExportFormat.COMBINED_PDF, read.multipleFormat)
+        assertEquals(false, read.backgroundPattern)
+        assertEquals(false, read.includeSubfolders)
+        assertEquals(true, read.includeTranscripts)
+        assertEquals(listOf(RecordingNamePart.DATE, RecordingNamePart.TOPIC), read.recordingNameParts)
+
+        // Kept by an export
+        ExportSheetState(ExportScope.Pages("note"), chosen).remember()
+        assertEquals(1, kept)
+    }
+
+    @Test
+    fun choicesNotUnderstoodGiveTheirDefaults() {
+        val defaults = ExportPreferences()
+        // A format and a field of another version, values of the wrong type
+        val read = assertNotNull(ExportPreferences.decode("""{"v":1,"single":"HOLOGRAM","multiple":3,"background":"no","subfolders":false,"recordingName":["NOTE","EMOJI","NOTE"],"later":{}}"""))
+        assertEquals(defaults.singleFormat, read.singleFormat)
+        assertEquals(defaults.multipleFormat, read.multipleFormat)
+        assertEquals(defaults.backgroundPattern, read.backgroundPattern)
+        assertEquals(false, read.includeSubfolders)
+        assertEquals(listOf(RecordingNamePart.NOTE), read.recordingNameParts)
+        // No field naming the parts: the default ones
+        assertEquals(defaults.recordingNameParts, assertNotNull(ExportPreferences.decode("""{"v":1,"recordingName":[]}""")).recordingNameParts)
+        // Another version, or not JSON: nothing read
+        assertNull(ExportPreferences.decode("""{"v":2,"single":"PDF"}"""))
+        assertNull(ExportPreferences.decode("not json"))
+        assertNull(ExportPreferences.decode("[1]"))
     }
 }

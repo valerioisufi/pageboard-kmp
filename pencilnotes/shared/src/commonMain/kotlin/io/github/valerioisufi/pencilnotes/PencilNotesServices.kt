@@ -39,6 +39,7 @@ import io.github.valerioisufi.pageboard.sync.ui.editorExtension
 import io.github.valerioisufi.pageboard.ui.extension.EditorExtension
 import io.github.valerioisufi.pageboard.ui.extension.DocumentTag
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -108,7 +109,7 @@ object PencilNotesServices {
      * Android, the ink of Windows on its desktop), in the language of the system.
      */
     private val handwriting: HandwritingSearch? = handwritingEngines().takeIf { it.text.isNotEmpty() }?.let { engines ->
-        HandwritingSearch(HandwritingReading(engines), language = Locale.current.toLanguageTag())
+        HandwritingSearch(HandwritingReading(engines), language = Locale.current.toLanguageTag(), preferences = PencilNotesData.store)
     }
 
     init {
@@ -153,7 +154,11 @@ object PencilNotesServices {
     val lectureTag: DocumentTag = lectureAssistant.documentTag()
 
     init {
-        search.start(scope)
+        // The switch of the handwriting as the user left it, before the first notes are read
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            handwriting?.restore()
+            search.start(scope)
+        }
         // A tablet uses the models of a computer of the local network (Ollama)
         lectureAssistant.localModels.nearbyHosts = collaboration::nearbyHosts
         scope.launch {

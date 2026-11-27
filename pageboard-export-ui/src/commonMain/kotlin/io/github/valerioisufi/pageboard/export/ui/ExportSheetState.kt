@@ -10,6 +10,14 @@ import io.github.valerioisufi.pageboard.export.ExportFormat
 import io.github.valerioisufi.pageboard.export.ExportOptions
 import io.github.valerioisufi.pageboard.export.ExportScope
 import io.github.valerioisufi.pageboard.export.RecordingNamePart
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 /** The pages of a note the user exports. */
 internal enum class PageChoice { ALL, ON_SCREEN, SELECTED, RANGE }
@@ -18,9 +26,11 @@ internal enum class PageChoice { ALL, ON_SCREEN, SELECTED, RANGE }
 internal enum class ExportProblem { LOADING, NO_NOTES, NOTE_MISSING, INVALID_RANGE, NO_NAME }
 
 /**
- * The choices remembered from one export to the next while the application runs (see
- * `docs/plans/export-ux.md`): the format of a note and of several, the pattern of the backgrounds, the
- * subfolders.
+ * The choices remembered from one export to the next (see `docs/plans/export-ux.md`): the format
+ * of a note and of several, the pattern of the backgrounds, the subfolders, the transcripts, the
+ * name of the recordings. Kept across launches by [DocumentExportUi] in a `PreferenceStore`
+ * ([encode], [decode], `docs/plans/reliability-fixes.md`); [onChange] is called when an export
+ * keeps them.
  */
 internal class ExportPreferences {
     var singleFormat: ExportFormat = ExportFormat.PDF
@@ -29,6 +39,66 @@ internal class ExportPreferences {
     var includeSubfolders: Boolean = true
     var includeTranscripts: Boolean = false
     var recordingNameParts: List<RecordingNamePart> = ExportOptions.DEFAULT_RECORDING_NAME_PARTS
+
+    /** Called when the choices of an export were kept ([ExportSheetState.remember]). */
+    var onChange: () -> Unit = {}
+
+    /** Takes the choices of [other] (e.g. read from the preferences). */
+    fun takeFrom(other: ExportPreferences) {
+        singleFormat = other.singleFormat
+        multipleFormat = other.multipleFormat
+        backgroundPattern = other.backgroundPattern
+        includeSubfolders = other.includeSubfolders
+        includeTranscripts = other.includeTranscripts
+        recordingNameParts = other.recordingNameParts
+    }
+
+    /** The choices as a short JSON object, with the version of the format ([FORMAT_VERSION]). */
+    fun encode(): String = buildJsonObject {
+        put("v", FORMAT_VERSION)
+        put("single", singleFormat.name)
+        put("multiple", multipleFormat.name)
+        put("background", backgroundPattern)
+        put("subfolders", includeSubfolders)
+        put("transcripts", includeTranscripts)
+        put("recordingName", JsonArray(recordingNameParts.map { JsonPrimitive(it.name) }))
+    }.toString()
+
+    companion object {
+        /** The key of the choices in a `PreferenceStore`. */
+        const val KEY = "pageboard.export"
+
+        /** The version of the format [encode] writes. */
+        const val FORMAT_VERSION = 1
+
+        /**
+         * The choices written by [encode], `null` when [text] is not of its version or not JSON;
+         * a value not understood (a format of another version, a field of the wrong type) gives
+         * its default, never fails.
+         */
+        fun decode(text: String): ExportPreferences? {
+            val root = try {
+                Json.parseToJsonElement(text) as? JsonObject
+            } catch (_: Exception) {
+                null
+            } ?: return null
+            if ((root["v"] as? JsonPrimitive)?.intOrNull != FORMAT_VERSION) return null
+            fun string(name: String) = (root[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            fun boolean(name: String) = (root[name] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+            fun format(name: String) = string(name)?.let { value -> ExportFormat.entries.firstOrNull { it.name == value } }
+            return ExportPreferences().apply {
+                format("single")?.let { singleFormat = it }
+                format("multiple")?.let { multipleFormat = it }
+                boolean("background")?.let { backgroundPattern = it }
+                boolean("subfolders")?.let { includeSubfolders = it }
+                boolean("transcripts")?.let { includeTranscripts = it }
+                val parts = (root["recordingName"] as? JsonArray)?.mapNotNull { element ->
+                    (element as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { value -> RecordingNamePart.entries.firstOrNull { it.name == value } }
+                }?.distinct()
+                if (!parts.isNullOrEmpty()) recordingNameParts = parts
+            }
+        }
+    }
 }
 
 /**
@@ -176,6 +246,7 @@ internal class ExportSheetState(
         if (!isSingleDocument) preferences.includeSubfolders = includeSubfolders
         preferences.includeTranscripts = includeTranscripts
         preferences.recordingNameParts = recordingNameParts
+        preferences.onChange()
     }
 
     companion object {

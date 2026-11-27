@@ -53,14 +53,15 @@ public final class io/github/valerioisufi/pageboard/search/EmbeddingPrompts {
 }
 
 public final class io/github/valerioisufi/pageboard/search/HandwritingSearch {
-	public fun <init> (Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;Ljava/lang/String;Z)V
-	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;Ljava/lang/String;ZLio/github/valerioisufi/pageboard/store/PreferenceStore;)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;Ljava/lang/String;ZLio/github/valerioisufi/pageboard/store/PreferenceStore;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getChanges ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getLanguage ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getReading ()Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;
 	public final fun isEnabled ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun pageText (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun readersChanged ()V
+	public final fun restore (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setEnabled (Z)V
 	public final fun setLanguage (Ljava/lang/String;)V
 	public final fun source (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lio/github/valerioisufi/pageboard/search/SearchIndex;)Lio/github/valerioisufi/pageboard/search/HandwritingSearchSource;

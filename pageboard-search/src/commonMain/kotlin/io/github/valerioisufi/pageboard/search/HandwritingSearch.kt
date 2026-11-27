@@ -2,24 +2,42 @@ package io.github.valerioisufi.pageboard.search
 
 import io.github.valerioisufi.pageboard.handwriting.HandwritingReading
 import io.github.valerioisufi.pageboard.store.DocumentStore
+import io.github.valerioisufi.pageboard.store.PreferenceStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 /**
  * The reading of the handwriting for the search, as the settings choose it (Controller): the
  * readers of the device ([reading]), the language the notes are read in, and whether they are read
  * at all. Its [source] is the [HandwritingSearchSource] of a search; a change here reads the
  * library again (the blocks read already are kept).
+ *
+ * With [preferences], whether the handwriting is read is kept across launches
+ * (`docs/plans/reliability-fixes.md`): [restore] reads it, [setEnabled] writes it.
  */
 public class HandwritingSearch(
     public val reading: HandwritingReading,
     language: String,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    private val preferences: PreferenceStore? = null
 ) {
+    private val writes = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     private val languageState = MutableStateFlow(language)
     private val enabledState = MutableStateFlow(enabled)
     private val readersState = MutableStateFlow(0)
@@ -30,8 +48,22 @@ public class HandwritingSearch(
     /** Whether the handwriting is read. */
     public val isEnabled: StateFlow<Boolean> = enabledState.asStateFlow()
 
+    /** Reads the handwriting or not, kept in the [preferences] when there are some. */
     public fun setEnabled(enabled: Boolean) {
+        if (enabledState.value == enabled) return
         enabledState.value = enabled
+        val store = preferences ?: return
+        val text = encodeEnabled(enabled)
+        writes.launch { store.setPreference(ENABLED_KEY, text) }
+    }
+
+    /**
+     * Takes whether the handwriting is read as kept in the [preferences] (as given to the
+     * constructor when nothing is kept, or a value not understood): before the search starts.
+     */
+    public suspend fun restore() {
+        val kept = preferences?.preference(ENABLED_KEY)?.let(::decodeEnabled) ?: return
+        enabledState.value = kept
     }
 
     public fun setLanguage(language: String) {
@@ -60,4 +92,27 @@ public class HandwritingSearch(
 
     /** The handwriting of a page, through the last [source] made (see [HandwritingSearchSource.pageText]). */
     public suspend fun pageText(documentId: String, pageId: String): String? = lastSource?.pageText(documentId, pageId)
+}
+
+/** The key of the switch of the handwriting in a [PreferenceStore]. */
+internal const val ENABLED_KEY: String = "pageboard.search.handwriting"
+
+/** The version of the format of the switch ([encodeEnabled]). */
+private const val ENABLED_FORMAT_VERSION = 1
+
+/** The switch as a short JSON object with the version of its format. */
+internal fun encodeEnabled(enabled: Boolean): String = buildJsonObject {
+    put("v", ENABLED_FORMAT_VERSION)
+    put("enabled", enabled)
+}.toString()
+
+/** The switch written by [encodeEnabled], `null` when [text] is of another version or not understood. */
+internal fun decodeEnabled(text: String): Boolean? {
+    val root = try {
+        Json.parseToJsonElement(text) as? JsonObject
+    } catch (_: Exception) {
+        null
+    } ?: return null
+    if ((root["v"] as? JsonPrimitive)?.intOrNull != ENABLED_FORMAT_VERSION) return null
+    return (root["enabled"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 }

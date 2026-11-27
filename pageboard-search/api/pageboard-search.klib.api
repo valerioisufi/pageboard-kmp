@@ -171,7 +171,7 @@ final class io.github.valerioisufi.pageboard.search/DocumentSearchSource : io.gi
 }
 
 final class io.github.valerioisufi.pageboard.search/HandwritingSearch { // io.github.valerioisufi.pageboard.search/HandwritingSearch|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.handwriting/HandwritingReading, kotlin/String, kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.search/HandwritingSearch.<init>|<init>(io.github.valerioisufi.pageboard.handwriting.HandwritingReading;kotlin.String;kotlin.Boolean){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.handwriting/HandwritingReading, kotlin/String, kotlin/Boolean = ..., io.github.valerioisufi.pageboard.store/PreferenceStore? = ...) // io.github.valerioisufi.pageboard.search/HandwritingSearch.<init>|<init>(io.github.valerioisufi.pageboard.handwriting.HandwritingReading;kotlin.String;kotlin.Boolean;io.github.valerioisufi.pageboard.store.PreferenceStore?){}[0]
 
     final val changes // io.github.valerioisufi.pageboard.search/HandwritingSearch.changes|{}changes[0]
         final fun <get-changes>(): kotlinx.coroutines.flow/Flow<kotlin/Unit> // io.github.valerioisufi.pageboard.search/HandwritingSearch.changes.<get-changes>|<get-changes>(){}[0]
@@ -187,6 +187,7 @@ final class io.github.valerioisufi.pageboard.search/HandwritingSearch { // io.gi
     final fun setLanguage(kotlin/String) // io.github.valerioisufi.pageboard.search/HandwritingSearch.setLanguage|setLanguage(kotlin.String){}[0]
     final fun source(io.github.valerioisufi.pageboard.store/DocumentStore, io.github.valerioisufi.pageboard.search/SearchIndex): io.github.valerioisufi.pageboard.search/HandwritingSearchSource // io.github.valerioisufi.pageboard.search/HandwritingSearch.source|source(io.github.valerioisufi.pageboard.store.DocumentStore;io.github.valerioisufi.pageboard.search.SearchIndex){}[0]
     final suspend fun pageText(kotlin/String, kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.search/HandwritingSearch.pageText|pageText(kotlin.String;kotlin.String){}[0]
+    final suspend fun restore() // io.github.valerioisufi.pageboard.search/HandwritingSearch.restore|restore(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.search/HandwritingSearchSource : io.github.valerioisufi.pageboard.search/SearchSource { // io.github.valerioisufi.pageboard.search/HandwritingSearchSource|null[0]
