@@ -1252,7 +1252,10 @@ class SyncEngineTest {
         assertEquals(RefusedChanges.Reason.CLOCK_AHEAD, refused.reason)
         assertEquals(bob.identity.publicKey, refused.device)
 
-        // Bob told so keeps it, with the device of Ada, until a change of Ada is taken
+        // Bob told so keeps it, with the device of Ada, until a change of Ada is taken (Bob on no
+        // other connection with Ada meanwhile: the two would become one)
+        bob.disconnect()
+        advanceUntilIdle()
         val closing = impostor(ada, bob, document.id)
         closing.send(SyncCodec.encode(Closing(ClosingReason.CLOCK_AHEAD)))
         advanceUntilIdle()
