@@ -576,7 +576,7 @@ Not changed:
 |---|---|---|
 | 0. This plan | Written, the decisions below for the maintainer | approved (2026-11-27) |
 | 1. Keys and records | `DocumentKey.mailbox()` / `MailboxKey`, `RecordSeal` (padding; the mailbox, the place and the version authenticated), `SignedVersions`, `SignedSnapshot`; no change of behaviour. Tests: the derivations fixed from a known key and none of them derived from the tag; a record of another mailbox, place or version refused; bytes changed refused; the padding; random bytes to `open` and to the decoders | done |
-| 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | to do |
+| 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | done |
 | 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | to do |
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | to do |
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | to do |
@@ -731,6 +731,21 @@ records padded, one copy per access.
 * `Versions` / `SignedVersions` (CBOR, signed by its device after a label of its own, taken for its
   access only) and `SignedSnapshot` (the document, the giver, the bytes of the snapshot, signed).
 * No behaviour changes: nothing uses them yet.
+
+### Phase 2 results
+
+* `Intake` (`pageboard-sync`): `sort` (the operations of a known device, those waiting for their
+  membership, whether a device is not known), `take` (signed by the device of the replica, a
+  replica allowed to write, stamps; the proofs kept; the operations prepared), `takeCatalog` (the
+  changes of a catalog checked, kept with their proofs and applied), `mayGive`, `versionsOf`.
+  `Received` moved there.
+* The handlers of a connection use it and keep their reaction: a refusal is a `SyncException`
+  that closes the connection (a clock ahead tells its reason first, through a callback); what waits
+  stays on the connection (`deferred`, `catalogPending`); the propagation to the other connections
+  stays in the engine.
+* The memberships of other accesses and the snapshots keep their checks in the engine for now
+  (`isAnchored`, `ownerGivesInstead`): phase 3 calls them for the mailboxes as they are.
+* Every test of the sync modules passes as before, on the JVM and the iOS simulator.
 
 ## Left for later
 

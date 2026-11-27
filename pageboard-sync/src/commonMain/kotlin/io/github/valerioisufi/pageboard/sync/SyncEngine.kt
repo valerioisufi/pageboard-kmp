@@ -170,6 +170,18 @@ public class SyncEngine(
     /** The sharing of the shared folders and of their documents (see `docs/plans/shared-folders.md`), when the application keeps spaces. */
     private val spaceSharing = spaces?.let { SpaceSharing(it, identity, sharing) }
 
+    /**
+     * What this device takes from the others, whatever brings it: the checks of the operations, of
+     * the changes of the catalogs, of who gives a document (see `docs/plans/store-and-forward-relay.md`).
+     */
+    private val intake = Intake(
+        sharing, spaces, spaceSharing, documents.strokeModeller,
+        replica = { replica() },
+        isAhead = { isAhead(it) },
+        refuse = { itemId, reason, ids -> refuse(itemId, reason, ids) },
+        forgetClockRefusals = { itemId, replicas -> forgetClockRefusals(itemId, replicas) }
+    )
+
     /** Where the root of each space being joined goes, as the user chose (see [joinSpace]). */
     private val spaceRoots = mutableMapOf<String, SpaceRoot>()
 
@@ -1146,9 +1158,6 @@ public class SyncEngine(
 
     private class OutgoingOperations(val operations: List<Operation>) : Outgoing
 
-    /** An operation received with the proof of its author (checked once the membership names it). */
-    private class Received(val operation: Operation, val proof: OperationProof)
-
     /** An item beside the document being received: [received] of its [size] bytes, at [version]. */
     private class Receiving(val receiver: AttachmentReceiver, val item: ItemVersion, val hash: Sha256) {
         val version: String get() = item.version
@@ -1858,13 +1867,7 @@ public class SyncEngine(
      * Whether [giver] may give the document [documentId] to a device without it: its owner, or, in
      * a shared folder, the device that brought it into the folder (see [SpaceSharing.mayGive]).
      */
-    private suspend fun mayGive(documentId: String, giver: String): Boolean {
-        val access = sharing.accessOf(documentId) ?: return false
-        // Any access: the owner of its own sharing, or of a shared folder it is in, or its giver there
-        if (access.own?.owner == giver) return true
-        val spaceSharing = spaceSharing ?: return false
-        return access.spaces.any { state -> state.space?.let { spaceSharing.mayGive(it, documentId, giver) } == true }
-    }
+    private suspend fun mayGive(documentId: String, giver: String): Boolean = intake.mayGive(documentId, giver)
 
     /**
      * Whether the document [documentId] of a shared folder is taken from its owner rather than from
@@ -2107,48 +2110,12 @@ public class SyncEngine(
      * closes the connection, before anything of the batch is applied.
      */
     private suspend fun applyCatalog(link: Link) {
-        val library = spaces ?: return
-        val spaceSharing = spaceSharing ?: return
+        if (spaces == null || spaceSharing == null) return
         val spaceId = link.documentId
         val membership = link.access.membershipOf(spaceId) ?: return
-        val next = mutableMapOf<String, Long>()
-        val batch = mutableListOf<Pair<CatalogOperation, OperationProof>>()
-        var progress = true
-        while (progress) {
-            progress = false
-            val iterator = link.catalogPending.iterator()
-            while (iterator.hasNext()) {
-                val item = iterator.next()
-                val id = item.first.id
-                if (!membership.knows(id.replica)) continue
-                val last = next.getOrPut(id.replica) { library.lastApplied(spaceId, id.replica) }
-                when {
-                    id.sequence <= last -> iterator.remove()
-                    id.sequence == last + 1 -> {
-                        if (!spaceSharing.admitsChange(spaceId, item.first, item.second)) {
-                            refuse(spaceId, RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
-                            throw SyncException("A change of a folder not admitted")
-                        }
-                        if (!library.admits(spaceId, item.first)) {
-                            val ahead = isAhead(item.first.stamp)
-                            refuse(spaceId, if (ahead) RefusedChanges.Reason.CLOCK_AHEAD else RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
-                            if (ahead) link.closingReason = ClosingReason.CLOCK_AHEAD
-                            throw SyncException("A change of a folder not admitted")
-                        }
-                        batch += item
-                        next[id.replica] = id.sequence
-                        iterator.remove()
-                        progress = true
-                    }
-                }
-            }
-        }
+        val operations = intake.takeCatalog(spaceId, membership, link.catalogPending) { link.closingReason = ClosingReason.CLOCK_AHEAD }
         link.recountWaiting()
-        if (batch.isEmpty()) return
-        library.saveProofs(spaceId, batch.associate { it.first.id to it.second.encode() })
-        val operations = batch.map { it.first }
-        library.receive(spaceId, operations)
-        forgetClockRefusals(spaceId, operations.mapTo(mutableSetOf()) { it.id.replica })
+        if (operations.isEmpty()) return
         followSpace(spaceId)
         catalogChanged.tryEmit(Unit)
         // To the other members connected about the folder (never back)
@@ -2237,57 +2204,20 @@ public class SyncEngine(
 
     private suspend fun onOperations(link: Link, operations: List<Received>) {
         val sync = link.sync ?: return
-        // The operations of the devices that may change the document only: the members of any of
-        // its accesses (its own sharing, the shared folders it is in, see UnionMembership)
-        val membership = sharing.unionOf(link.documentId) ?: return link.recountWaiting()
-        // Of a device this one does not know yet (admitted meanwhile): kept until the membership
-        // comes. Of a replica the accesses name for different devices: kept, never taken as either
-        val (known, waiting) = operations.partition { membership.knows(it.operation.id.replica) && !membership.disagreesOn(it.operation.id.replica) }
-        if (waiting.isNotEmpty()) {
-            link.deferred.addAll(waiting)
+        val sorted = intake.sort(link.documentId, operations) ?: return link.recountWaiting()
+        // Of a device this one does not know yet (admitted meanwhile), or that the accesses name for
+        // different devices: kept on the connection until the membership comes
+        if (sorted.waiting.isNotEmpty()) {
+            link.deferred.addAll(sorted.waiting)
             if (link.deferred.size > MAX_DEFERRED) throw SyncException("Too many operations waiting for their membership")
-            if (waiting.any { !membership.knows(it.operation.id.replica) }) {
+            if (sorted.unknownDevice) {
                 link.access.membershipOf(link.documentId, link.via)?.let { link.send(MembershipQuery(it.version)) }
             }
         }
         link.recountWaiting()
-        // Signed by the device of its replica, wherever it comes from: the connection carrying one
-        // that is not is closed
-        for (received in known) {
-            val id = received.operation.id
-            val author = membership.deviceOf(id.replica)
-            if (author == null || !received.proof.isBy(author, link.documentId, id.replica, id.sequence)) {
-                throw SyncException("An operation not signed by the device of ${id.replica}")
-            }
-        }
-        // Of a replica no access lets write them (any more): left out, and kept to be told
-        val (allowed, notAllowed) = known.partition { membership.mayWrite(it.operation.id.replica, it.operation.id.sequence) }
-        if (notAllowed.isNotEmpty()) refuse(link.documentId, RefusedChanges.Reason.NOT_ALLOWED, notAllowed.map { it.operation.id })
-        if (allowed.isEmpty()) return
-        // Stamped by its replica, at most an hour ahead of the clock here, carrying no stamp after
-        // its own: the connection carrying one that is not is closed, before anything of it is kept
-        val refused = sync.open.edit { session -> allowed.firstOrNull { !session.admits(it.operation) } }
-        if (refused != null) {
-            val id = refused.operation.id
-            if (isAhead(refused.operation.stamp)) {
-                refuse(link.documentId, RefusedChanges.Reason.CLOCK_AHEAD, listOf(id))
-                link.closingReason = ClosingReason.CLOCK_AHEAD
-            }
-            throw SyncException("An operation ${id.replica}/${id.sequence} stamped ${refused.operation.stamp}, ahead or carrying stamps after its own")
-        }
-        // Kept to give them on, as they came
-        val proofs = allowed.filter { it.operation.id.replica != replica() }.associate { it.operation.id to it.proof }
-        if (proofs.isNotEmpty()) {
-            sync.remember(proofs)
-            sync.open.saveProofs(proofs.mapValues { it.value.encode() })
-        }
-        val accepted = allowed.map { it.operation }
-        forgetClockRefusals(link.documentId, accepted.mapTo(mutableSetOf()) { it.id.replica })
-        // Prepared first, at the same time (e.g. the strokes modeled again: slow), so that the
-        // document waits less
-        coroutineScope {
-            for (operation in accepted) launch { operation.change.prepare(documents.strokeModeller) }
-        }
+        // The connection carrying one that is refused is closed
+        val accepted = intake.take(link.documentId, sorted, sync.open, { sync.remember(it) }) { link.closingReason = ClosingReason.CLOCK_AHEAD }
+        if (accepted.isEmpty()) return
         sync.open.edit { session ->
             link.pending.addAll(accepted)
             sync.receivingFrom = link
@@ -2330,7 +2260,7 @@ public class SyncEngine(
      */
     private suspend fun onKnownVersions(link: Link, versions: Map<String, Map<String, Long>>) {
         val sender = link.peerHello?.device ?: return
-        versions[sender]?.let { sharing.recordVersions(link.documentId, link.via, mapOf(sender to it)) }
+        intake.versionsOf(link.documentId, link.via, sender, versions)
         val sync = link.sync ?: return
         compact(link.documentId, sync)
     }
