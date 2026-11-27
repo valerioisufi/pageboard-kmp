@@ -257,9 +257,13 @@ private class IosLiteRtEngine(private val api: CApi) : LiteRtEngine {
         return if (free < size + CACHE_MARGIN) NO_CACHE else directory
     }
 
-    /** Loads on the GPU when asked and when it can be used, on the processor otherwise. */
+    /**
+     * Loads on the GPU when asked and when it can be used, on the processor otherwise. Never on the
+     * GPU of the simulator: LiteRT-LM on its Metal ends the process (a segmentation fault, found by
+     * the bench of `IosLiteRtRuntimeTest`), which no exception can catch.
+     */
     private fun <T> load(accelerator: Accelerator, open: (String) -> T): Pair<T, Accelerator> {
-        if (accelerator == Accelerator.GPU) {
+        if (accelerator == Accelerator.GPU && !isSimulator) {
             try {
                 return open(GPU) to Accelerator.GPU
             } catch (_: ModelException) {
@@ -272,6 +276,9 @@ private class IosLiteRtEngine(private val api: CApi) : LiteRtEngine {
     private companion object {
         const val GPU = "gpu"
         const val CPU = "cpu"
+
+        /** Whether this runs in the iOS simulator (which sets the name of its device in the environment). */
+        val isSimulator: Boolean = getenv("SIMULATOR_DEVICE_NAME") != null || getenv("SIMULATOR_UDID") != null
     }
 }
 

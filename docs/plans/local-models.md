@@ -459,7 +459,7 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 |---|---|---|
 | 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | done |
 | 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | proposed (needs the material) |
-| 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done (the bench of the Mac on 0.19.1 and EmbeddingGemma 2 in the simulator: with 6b) |
+| 7. iOS | LiteRT-LM 0.19.1 everywhere (see the results), `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | done |
 | 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
 | 9. Ollama and whisper.cpp removed | Only as the maintainer decides after 6b (see the decisions). The settings of version 3 and their migration (fixtures of version 1 and 2: the same tasks, the device engine, the Gemini models kept), `OllamaClient`, `OllamaBackend`, `LocalEngine`, `WhisperTranscriber`, `WhisperNative`, `EncoderArchive`, `native/whisper`, its CMake and its licenses removed; the settings dialog without them, with the files left in `whisper/` listed and deleted on request; a lecture of before (a fixture transcribed by whisper.cpp, its final review by Ollama) read the same; the strings of the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | proposed |
 
@@ -553,7 +553,13 @@ on every platform; the xcframework downloaded and checked at build time.
 * **Tests on the iOS simulator** (`IosLiteRtRuntimeTest`, the framework found by the rpath of the
   test binary): the framework opened and its version accepted, a file that is not a model a
   `ModelException` (generation and embeddings), the JSON of the messages and of the answers.
-* Not checked here: a Gemma model answering on an iPhone or an iPad (the device and its memory;
+* **The bench in the simulator** (`./gradlew :pageboard-ml-litert:iosSimulatorArm64Test
+  -Ppageboard.bench=<bench>`, the models of `<bench>/models`): EmbeddingGemma 2 gives the question
+  on the incremental ratio nearer to the sentence on the derivative than to a recipe (cosine 0.81
+  against 0.60), and Gemma 4 E2B answers a question in Italian in 7 s, both on the processor.
+  **On the GPU of the simulator LiteRT-LM ends the process** (a segmentation fault in the first
+  embedding), which no exception catches: the engine never uses the GPU in the simulator.
+* Not checked here: a Gemma model answering on an iPhone or an iPad, and the GPU of a device (the device and its memory;
   iOS may need the entitlement `com.apple.developer.kernel.increased-memory-limit` for E4B, which
   needs the Apple account of the maintainer).
 

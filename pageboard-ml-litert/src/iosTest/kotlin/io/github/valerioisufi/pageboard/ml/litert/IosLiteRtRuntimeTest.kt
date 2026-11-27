@@ -2,6 +2,7 @@
 
 package io.github.valerioisufi.pageboard.ml.litert
 
+import io.github.valerioisufi.pageboard.ml.Accelerator
 import io.github.valerioisufi.pageboard.ml.EmbedderOptions
 import io.github.valerioisufi.pageboard.ml.GenerationPart
 import io.github.valerioisufi.pageboard.ml.GenerationRequest
@@ -96,9 +97,24 @@ class IosLiteRtRuntimeTest {
             )
         )
         embedder.close()
+        // Never the GPU of the simulator, whose Metal ends the process
+        assertEquals(Accelerator.CPU, embedder.accelerator)
         assertEquals(model.spec.dimensions, question.size)
         assertTrue(cosine(question, answer) > cosine(question, recipe), "${cosine(question, answer)} against ${cosine(question, recipe)}")
         println("EmbeddingGemma 2 on the simulator (${embedder.accelerator}): ${cosine(question, answer)} against ${cosine(question, recipe)}")
+    }
+
+    /** Gemma 4 E2B of `<bench>/models` answering a short question in the simulator (on its processor). */
+    @Test
+    fun gemmaAnswersInTheSimulatorWithTheBench() = runTest(timeout = kotlin.time.Duration.parse("10m")) {
+        val bench = getenv("PAGEBOARD_BENCH")?.toKString() ?: return@runTest
+        val model = InstalledModels(ModelCatalog.Default, "$bench/models")[ModelCatalog.GEMMA_4_E2B] ?: return@runTest
+        val generator = runtime.generator(model, GeneratorOptions(maxTokens = 4096))
+        val answer = generator.generate(GenerationRequest("Answer in Italian, in one sentence.", listOf(GenerationPart.Text("Che cos'è la derivata di una funzione?")), maxOutputTokens = 128))
+        generator.close()
+        assertEquals(Accelerator.CPU, generator.accelerator)
+        assertTrue(answer.isNotBlank() && !answer.trimStart().startsWith("{"), answer)
+        println("Gemma 4 E2B on the simulator: $answer")
     }
 
     private fun cosine(a: FloatArray, b: FloatArray): Double {
