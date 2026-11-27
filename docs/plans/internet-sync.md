@@ -288,7 +288,7 @@ tools/relay             configuration of the relay, guide
 | 4. Controller | `IrohSync`: the endpoint and its life cycle, its address published, the members connected, the retries, the foreground, the changes of network; with `LanSync` at the same time. Tests: devices "on different networks", through the relay only, a connection lost and made again | done |
 | 5. Relay | `tools/relay/`: the configuration of `iroh-relay` (TLS, token, QUIC address discovery), the service unit, the guide for a cloud machine. The maintainer runs one | done (the machine: to do, by the maintainer) |
 | 6. Applications | PencilNotes on Android, iOS and the desktop: the relay in the settings (address, token), synchronization over the internet on or off, how each participant is connected in the sharing dialog; the sample; the strings in the 7 languages; the screenshots | done |
-| 7. Real networks | iPad or phone on mobile data and the Mac at home, the university Wi-Fi, two homes. Measures: the time to connect, how many connections go direct, the traffic through the relay, the battery | to do |
+| 7. Real networks | iPad or phone on mobile data and the Mac at home, the university Wi-Fi, two homes. Measures: the time to connect, how many connections go direct, the traffic through the relay, the battery | 7a, 7b proposed (see [Phase 7: the plan of the measures](#phase-7-the-plan-of-the-measures-2026-11-27)); the runs: the maintainer |
 | 8. Limits before authentication | `SyncChannel.receive(maxSize)` and the limits of each stage (see [Limits before authentication](#limits-before-authentication)); the frames read in parts by `TcpChannel` and the bridge; the bridge holding back a frame larger than allowed; the first frame within a time; 16 devices not known at once; 32 incoming iroh connections, 4 MiB in flight each. Tests: the limits of each stage, a frame too large failing the channel unread, the silent channels, the devices not known refused, the iroh connections closed | done |
 
 Every phase ends with the checks of `CLAUDE.md` (the JVM tests, the ABI, the Android, iOS and
@@ -571,6 +571,61 @@ ones of n0 (the nearest one, in Frankfurt).
     the 33rd closed, room again once one is closed.
 * No protocol change: what travels is the same, and no device sends larger frames before it is
   authorized.
+
+### Phase 7: the plan of the measures (2026-11-27)
+
+Written on `feat/real-networks`, from `feat/pre-release` (`39c538f7`, protocol 6). The relay of
+its own is built and checked (phase 5): what is left of it is the machine, which the maintainer
+runs (`tools/relay/README.md`). Phase 7 needs the devices of the maintainer on real networks: what
+can be built here is what makes their measures cheap and the same each time, and the list of what
+to run.
+
+**Starting point.**
+
+* The bridge tells the path a connection takes now and its round-trip time (`dv_iroh_path`), and
+  `IrohChannel.route` says `INTERNET_DIRECT` or `INTERNET_RELAYED`; the sharing dialog shows it.
+* Nothing says how long a connection took, when it went direct, or how many bytes went through the
+  relay: the measures of the table of phase 7 would be taken by hand, with a stopwatch, and the
+  traffic of the relay only from the metrics of the machine, for every device at once.
+* The check of the local network (`Collaboration.check`, [sync-diagnostics.md](sync-diagnostics.md))
+  writes a report the user can copy. It says nothing of the internet.
+
+**Requirements.**
+
+1. Each device keeps, for its last connections over the internet: when the connection was asked,
+   when the channel was open, when the other device was authorized, when the first direct path was
+   selected (if ever), the bytes sent and received through the relay and directly, the path and the
+   round-trip time now.
+2. The report of the check holds them, with the relay reached (its address, or none) and the
+   address this device publishes (its direct addresses: the kind, never in full, since the report
+   is shared), so the maintainer copies one text per device per test.
+3. Nothing of it travels, nothing is stored: in memory, bounded (the last 64 connections).
+4. No change of protocol.
+
+**Design.**
+
+| Responsibility | Class (module) | GRASP |
+|---|---|---|
+| The bytes of a connection through the relay and directly (the sum of the statistics of its paths, by kind) | `bridge::stats` and `dv_iroh_stats` (`native/iroh-bridge`), `IrohBridge.stats` | Information Expert, Indirection |
+| The times and the bytes of one connection | `ConnectionMeasure` (sync-iroh): device, document tag (shortened), times from the request, bytes, route, round trip | Information Expert |
+| Taking the measures as a connection goes: asked, open, authorized, direct, closed | `IrohSync` (it opens the connections) and `IrohTransport` (it accepts them), into `ConnectionMeasures` (the last 64) | Controller, Pure Fabrication |
+| The internet in the report of the check | `Collaboration.check` (sync-ui): a section "Internet" from `IrohSync.measures` and the address of the endpoint | Controller |
+
+**Phases.**
+
+| Phase | Content | Status |
+|---|---|---|
+| 7a. The measures | `dv_iroh_stats`, `IrohBridge.stats` (JNI and cinterop), `ConnectionMeasure`, `ConnectionMeasures`, `IrohSync.measures`, the section of the report; the strings in the 7 languages. Tests: Rust (the bytes of a relayed and of a direct connection between two endpoints with the dev relay), JVM and iOS simulator (three devices through the dev relay: the times in order, the bytes through the relay when the direct addresses are hidden, the 64 kept), the report (a fixture) | proposed |
+| 7b. What to run | [real-network-tests.md](real-network-tests.md): the builds to install, the scenarios, what to copy and where to write it, the table to fill | proposed |
+| 7c. The runs | The maintainer, with the devices (see 7b); the results here | to do (the maintainer) |
+
+**Decisions.**
+
+* For the maintainer: none beyond the approval of this plan.
+* Taken by me (revertible): the measures in memory only, the last 64; the document named in the
+  report by the first 8 characters of its tag, the direct addresses by their kind (IPv4, IPv6,
+  private or public), never in full; the battery read from the systems (Battery of iOS, the usage of
+  Android, Activity Monitor of macOS), not measured by the application.
 
 ## Decisions
 
