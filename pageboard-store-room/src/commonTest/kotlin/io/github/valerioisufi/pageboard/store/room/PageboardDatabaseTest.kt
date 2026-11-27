@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.store.room
 
+import io.github.valerioisufi.pageboard.store.testing.checkDocumentPreferencesForgotten
 import io.github.valerioisufi.pageboard.ink.InkStrokeEngine
 import io.github.valerioisufi.pageboard.ink.InkStrokeModeller
 import io.github.valerioisufi.pageboard.model.BrushConfig
@@ -404,6 +405,11 @@ class PageboardDatabaseTest {
     @Test
     fun theTrashIsKept() = runTest {
         checkTrash(RoomDocumentStore(database, InkStrokeModeller))
+    }
+
+    @Test
+    fun thePlaceOfADocumentGoesWithIt() = runTest {
+        checkDocumentPreferencesForgotten(RoomDocumentStore(database, InkStrokeModeller))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.store.room.repository
 
+import io.github.valerioisufi.pageboard.store.DocumentPreferences
 import io.github.valerioisufi.pageboard.model.DocumentResource
 import io.github.valerioisufi.pageboard.model.newElementId
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
@@ -27,6 +28,7 @@ internal class FileRepository(
     private val documentDao = database.documentDao()
     private val resourceDao = database.resourceDao()
     private val sharedDocumentDao = database.sharedDocumentDao()
+    private val preferencesDao = database.preferencesDao()
 
     /** What is in the trash and what is not, as stored now. */
     private suspend fun trash(): LibraryTrash =
@@ -120,6 +122,8 @@ internal class FileRepository(
             .filter { !it.type.equals(DocumentResource.ResourceType.COLOR.name, ignoreCase = true) && it.uri.isNotEmpty() }
             .map { it.uri }
         documentDao.deleteById(documentId)
+        // What was kept for the document only (its place)
+        for (key in DocumentPreferences.keysOf(documentId)) preferencesDao.delete(key)
         // Not the files kept for other documents too (the same content is kept once)
         for (uri in files.distinct().filter { resourceDao.countByUri(it) == 0 }) {
             try {

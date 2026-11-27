@@ -46,6 +46,14 @@ public final class io/github/valerioisufi/pageboard/store/DocumentOutline$Compan
 	public final fun of (Lio/github/valerioisufi/pageboard/model/Document;)Lio/github/valerioisufi/pageboard/store/DocumentOutline;
 }
 
+public final class io/github/valerioisufi/pageboard/store/DocumentPreferences {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/store/DocumentPreferences;
+	public static final field PLACE Ljava/lang/String;
+	public final fun getNames ()Ljava/util/List;
+	public final fun key (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun keysOf (Ljava/lang/String;)Ljava/util/List;
+}
+
 public abstract interface class io/github/valerioisufi/pageboard/store/DocumentStore : io/github/valerioisufi/pageboard/store/DocumentCatalog, io/github/valerioisufi/pageboard/store/OperationLog, io/github/valerioisufi/pageboard/store/SharingStore {
 	public fun closeDocument (Ljava/lang/String;)V
 	public fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

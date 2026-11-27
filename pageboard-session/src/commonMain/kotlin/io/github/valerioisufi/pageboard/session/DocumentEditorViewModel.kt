@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.session
 
+import io.github.valerioisufi.pageboard.store.DocumentPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -328,4 +329,4 @@ public class EditorSessions(
 private const val EDITOR_PREFERENCES = "pageboard.editor"
 
 /** The key of the place the document [documentId] is looked at, in a [PreferenceStore]. */
-internal fun placeKey(documentId: String): String = "pageboard.place.$documentId"
+internal fun placeKey(documentId: String): String = DocumentPreferences.key(DocumentPreferences.PLACE, documentId)

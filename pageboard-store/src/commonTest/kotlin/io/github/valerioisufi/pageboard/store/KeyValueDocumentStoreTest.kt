@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.store
 
+import io.github.valerioisufi.pageboard.store.testing.checkDocumentPreferencesForgotten
 import io.github.valerioisufi.pageboard.model.BrushConfig
 import io.github.valerioisufi.pageboard.model.Document
 import io.github.valerioisufi.pageboard.model.change.DocumentPersistence
@@ -275,6 +276,11 @@ class KeyValueDocumentStoreTest {
     @Test
     fun theTrashIsKept() = runTest {
         checkTrash(KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope))
+    }
+
+    @Test
+    fun thePlaceOfADocumentGoesWithIt() = runTest {
+        checkDocumentPreferencesForgotten(KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope))
     }
 
     @Test

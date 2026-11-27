@@ -1153,3 +1153,14 @@ final class io.github.valerioisufi.pageboard.store/TrashedItem { // io.github.va
         final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.store/TrashedItem.Kind> // io.github.valerioisufi.pageboard.store/TrashedItem.Kind.values|values#static(){}[0]
     }
 }
+
+final object io.github.valerioisufi.pageboard.store/DocumentPreferences { // io.github.valerioisufi.pageboard.store/DocumentPreferences|null[0]
+    final const val PLACE // io.github.valerioisufi.pageboard.store/DocumentPreferences.PLACE|{}PLACE[0]
+        final fun <get-PLACE>(): kotlin/String // io.github.valerioisufi.pageboard.store/DocumentPreferences.PLACE.<get-PLACE>|<get-PLACE>(){}[0]
+
+    final val names // io.github.valerioisufi.pageboard.store/DocumentPreferences.names|{}names[0]
+        final fun <get-names>(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.store/DocumentPreferences.names.<get-names>|<get-names>(){}[0]
+
+    final fun key(kotlin/String, kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.store/DocumentPreferences.key|key(kotlin.String;kotlin.String){}[0]
+    final fun keysOf(kotlin/String): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.store/DocumentPreferences.keysOf|keysOf(kotlin.String){}[0]
+}

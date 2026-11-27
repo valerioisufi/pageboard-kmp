@@ -1,3 +1,7 @@
+public final class io/github/valerioisufi/pageboard/store/testing/DocumentPreferencesContractKt {
+	public static final fun checkDocumentPreferencesForgotten (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/store/testing/FolderOperationsContractKt {
 	public static final fun checkFolderOperations (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

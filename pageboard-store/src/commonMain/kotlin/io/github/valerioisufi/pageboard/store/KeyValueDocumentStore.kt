@@ -788,6 +788,7 @@ public class KeyValueDocumentStore(
                 }
             }
         storage.remove(documentKey(documentId))
+        for (key in DocumentPreferences.keysOf(documentId)) storage.remove(PREFERENCE_PREFIX + key)
         log.forget(documentId)
         openDocuments.remove(documentId)
         dirtyDocuments.remove(documentId)
