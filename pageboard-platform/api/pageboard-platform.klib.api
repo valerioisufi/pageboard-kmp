@@ -36,6 +36,13 @@ final object io.github.valerioisufi.pageboard.platform/DeviceProfile { // io.git
     final fun rename(kotlin/String?) // io.github.valerioisufi.pageboard.platform/DeviceProfile.rename|rename(kotlin.String?){}[0]
 }
 
+final object io.github.valerioisufi.pageboard.platform/FileNames { // io.github.valerioisufi.pageboard.platform/FileNames|null[0]
+    final const val MAX_LENGTH // io.github.valerioisufi.pageboard.platform/FileNames.MAX_LENGTH|{}MAX_LENGTH[0]
+        final fun <get-MAX_LENGTH>(): kotlin/Int // io.github.valerioisufi.pageboard.platform/FileNames.MAX_LENGTH.<get-MAX_LENGTH>|<get-MAX_LENGTH>(){}[0]
+
+    final fun sanitize(kotlin/String, kotlin/String = ...): kotlin/String // io.github.valerioisufi.pageboard.platform/FileNames.sanitize|sanitize(kotlin.String;kotlin.String){}[0]
+}
+
 final object io.github.valerioisufi.pageboard.platform/PlatformFiles { // io.github.valerioisufi.pageboard.platform/PlatformFiles|null[0]
     final fun delete(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/PlatformFiles.delete|delete(kotlin.String){}[0]
     final fun exists(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/PlatformFiles.exists|exists(kotlin.String){}[0]

@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.lecture.ui
 
+import io.github.valerioisufi.pageboard.platform.FileNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +131,8 @@ internal fun LectureHeader(assistant: LectureAssistant, documentId: String, lect
             val canExportTranscript = shown != null && !isActive && assistant.canImportAndExport && finished && lecture.transcript.isNotEmpty()
             if (canExportAudio || canExportTranscript) {
                 MenuDivider()
-                val exportName = { "${lecture.documentTitle.ifBlank { "lecture" }} ${formatLectureDate(lecture.startedAt).replace('/', '-').replace(':', '.')}" }
+                // A name every system takes: the title as written, the date with its slashes and colons
+                val exportName = { FileNames.sanitize("${lecture.documentTitle.ifBlank { "lecture" }} ${formatLectureDate(lecture.startedAt).replace('/', '-').replace(':', '.')}", fallback = "lecture") }
                 if (canExportAudio) {
                     MenuItem(
                         text = stringResource(Res.string.lecture_export_audio),

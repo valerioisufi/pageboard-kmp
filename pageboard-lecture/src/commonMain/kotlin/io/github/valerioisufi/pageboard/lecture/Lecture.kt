@@ -20,8 +20,10 @@ import io.github.valerioisufi.pageboard.lecture.model.ModelPrompt
 import io.github.valerioisufi.pageboard.lecture.model.ModelUse
 import io.github.valerioisufi.pageboard.lecture.model.OllamaBackend
 import io.github.valerioisufi.pageboard.lecture.model.TaskBackend
+import io.github.valerioisufi.pageboard.lecture.platform.pauseThread
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
 import io.github.valerioisufi.pageboard.platform.currentTimeMillis
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
@@ -91,6 +93,8 @@ public sealed interface LectureProblem {
  * @param recordsLock held while `lecture.json` is written ([LectureLibrary.records]).
  * @param onChanged called when something changed here: `lecture.json` written (with its id), or
  *   what the lectures of the notebook share (`null`, e.g. the handwriting read).
+ * @param writeRecord writes `lecture.json` of a directory, `false` when it could not (see
+ *   [writeLectureRecord]).
  */
 public class Lecture internal constructor(
     public val documentId: String,
@@ -106,7 +110,8 @@ public class Lecture internal constructor(
     internal val device: String = "",
     private val deviceName: String = "",
     private val recordsLock: Mutex = Mutex(),
-    internal val onChanged: (lectureId: String?) -> Unit = {}
+    internal val onChanged: (lectureId: String?) -> Unit = {},
+    private val writeRecord: (directory: String, record: LectureRecord) -> Boolean = ::writeLectureRecord
 ) {
     /** The name of its folder. */
     public val id: String = Path(directory).name
@@ -586,22 +591,67 @@ public class Lecture internal constructor(
         stamps = saved?.stamps.orEmpty()
     )
 
+    /**
+     * Whether [saved] is not in `lecture.json` yet: its write failed (e.g. the file held by another
+     * process on Windows), and is tried again ([retryWrite]).
+     */
+    @Volatile private var unwritten = false
+    private var retry: Job? = null
+
     /** Writes `lecture.json` (atomically), what changed since it was last written stamped as changed here. */
     internal suspend fun persist() {
-        recordsLock.withLock {
+        val written = recordsLock.withLock {
             val record = withContext(stateContext) { LectureRecords.stamped(toRecord(), saved, device, currentTimeMillis()) }
-            withContext(Dispatchers.Default) { writeLectureRecord(directory, record) }
+            val written = withContext(Dispatchers.Default) { writeRecord(directory, record) }
             saved = record
+            noteWritten(written)
+            written
         }
-        onChanged(id)
+        if (written) onChanged(id)
     }
 
-    /** Writes `lecture.json` from the calling thread (e.g. while the application exits). */
+    /**
+     * Writes `lecture.json` from the calling thread (e.g. while the application exits), tried again
+     * for up to [EXIT_WRITE_ATTEMPTS] times [EXIT_WRITE_PAUSE_MS] apart when it fails.
+     */
     internal fun persistNow() {
         val record = LectureRecords.stamped(toRecord(), saved, device, currentTimeMillis())
-        writeLectureRecord(directory, record)
         saved = record
-        onChanged(id)
+        var written = writeRecord(directory, record)
+        var attempt = 1
+        while (!written && attempt < EXIT_WRITE_ATTEMPTS) {
+            pauseThread(EXIT_WRITE_PAUSE_MS)
+            written = writeRecord(directory, record)
+            attempt++
+        }
+        noteWritten(written)
+        if (written) onChanged(id)
+    }
+
+    /** Keeps whether the last write of [saved] [written]: one that failed is tried again later. */
+    private fun noteWritten(written: Boolean) {
+        unwritten = !written
+        if (!written && retry?.isActive != true) retry = scope.launch { retryWrite() }
+    }
+
+    /**
+     * Writes [saved] again after each of [RECORD_RETRY_PAUSES_MS] while it is not written (a later
+     * change writes it too): the last change of a lecture is not left in memory only.
+     */
+    private suspend fun retryWrite() {
+        for (pause in RECORD_RETRY_PAUSES_MS) {
+            delay(pause)
+            val written = recordsLock.withLock {
+                if (!unwritten) return
+                val record = saved ?: return
+                withContext(Dispatchers.Default) { writeRecord(directory, record) }.also { if (it) unwritten = false }
+            }
+            if (written) {
+                onChanged(id)
+                return
+            }
+        }
+        println("Pageboard: cannot write the record of the lecture $id, written again at its next change")
     }
 
     /**
@@ -614,8 +664,9 @@ public class Lecture internal constructor(
             val mine = LectureRecords.stamped(toRecord(), saved, device, now)
             LectureRecords.merge(mine, theirs).also { showMerged(it, mine) }
         }
-        withContext(Dispatchers.Default) { writeLectureRecord(directory, merged) }
+        val written = withContext(Dispatchers.Default) { writeRecord(directory, merged) }
         saved = merged
+        noteWritten(written)
         return merged
     }
 
@@ -693,6 +744,13 @@ public class Lecture internal constructor(
         const val MIN_WORDS_TO_COMPARE = 6
         const val REPEATED_WORDS = 0.8
         const val PLAYBACK_LEAD_MS = 3_000L
+
+        /** The pauses before a write of `lecture.json` that failed is tried again (then at the next change). */
+        val RECORD_RETRY_PAUSES_MS = longArrayOf(1_000, 5_000, 30_000)
+
+        /** How many times `lecture.json` is written while the application exits, [EXIT_WRITE_PAUSE_MS] apart. */
+        const val EXIT_WRITE_ATTEMPTS = 4
+        const val EXIT_WRITE_PAUSE_MS = 500L
 
         val recordJson = Json {
             prettyPrint = true

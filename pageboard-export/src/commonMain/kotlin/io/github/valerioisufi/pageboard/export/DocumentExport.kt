@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.export
 
+import io.github.valerioisufi.pageboard.platform.FileNames
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
 import io.github.valerioisufi.pageboard.platform.newResourcePath
 import io.github.valerioisufi.pageboard.store.DocumentSummary
@@ -529,11 +530,8 @@ public class DocumentExport(private val documents: OpenDocuments) {
         public fun fileName(title: String, exporter: DocumentExporter): String =
             "${sanitizeFileName(title)}.${exporter.extension}"
 
-        /** Replaces characters not allowed in file names. */
-        public fun sanitizeFileName(name: String): String {
-            val clean = name.map { if (it in FORBIDDEN_IN_NAMES || it.code < 0x20) '_' else it }.joinToString("").trim().trimEnd('.')
-            return clean.ifEmpty { "Document" }
-        }
+        /** [name] as a file name valid on every system (see [FileNames.sanitize]), "Document" when nothing is left. */
+        public fun sanitizeFileName(name: String): String = FileNames.sanitize(name, fallback = "Document")
 
         /** The directories of the file at [path] in an archive, from the top. */
         private fun directorySegments(path: String): List<String> =
@@ -550,8 +548,5 @@ public class DocumentExport(private val documents: OpenDocuments) {
 
         /** The part of the progress of a combined PDF spent reading the notes. */
         private const val READING = 0.1f
-
-        /** Characters not allowed in the names of the files of one of the systems. */
-        private const val FORBIDDEN_IN_NAMES = "/\\:*?\"<>|"
     }
 }

@@ -10,6 +10,13 @@ public final class io/github/valerioisufi/pageboard/platform/DeviceProfileKt {
 	public static final fun dataDirectory ()Ljava/lang/String;
 }
 
+public final class io/github/valerioisufi/pageboard/platform/FileNames {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/platform/FileNames;
+	public static final field MAX_LENGTH I
+	public final fun sanitize (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun sanitize$default (Lio/github/valerioisufi/pageboard/platform/FileNames;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
 public final class io/github/valerioisufi/pageboard/platform/PageboardAndroid {
 	public static final field INSTANCE Lio/github/valerioisufi/pageboard/platform/PageboardAndroid;
 	public final fun getContext ()Landroid/content/Context;
