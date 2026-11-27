@@ -1,5 +1,9 @@
 package io.github.valerioisufi.pageboard.explorer.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -361,7 +365,7 @@ private fun SearchMatchesList(
                     )
                 }
                 Text(
-                    text = match.snippet,
+                    text = highlighted(match.snippet, match.highlights, colors.primary),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -451,5 +455,15 @@ internal fun DragLabel(text: String) {
         shadowElevation = 6.dp
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    }
+}
+
+/** [snippet] with the ranges [highlights] in bold, in [color] (the words searched). */
+internal fun highlighted(snippet: String, highlights: List<IntRange>, color: Color): AnnotatedString = buildAnnotatedString {
+    append(snippet)
+    for (range in highlights) {
+        val start = range.first.coerceIn(0, snippet.length)
+        val end = (range.last + 1).coerceIn(start, snippet.length)
+        if (start < end) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = color), start, end)
     }
 }

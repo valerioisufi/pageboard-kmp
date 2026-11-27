@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.search.ui
 
+import io.github.valerioisufi.pageboard.search.highlightsOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -355,7 +356,8 @@ public class ContentSearch(
         snippet = hit.snippet,
         location = formatLocation(hit.anchor),
         icon = iconForKind(hit.kind),
-        onOpen = { openDocument -> openAnchor(hit.anchor, openDocument) }
+        onOpen = { openDocument -> openAnchor(hit.anchor, openDocument) },
+        highlights = highlightsOf(hit.snippet, queryFlow.value)
     )
 
     public companion object {

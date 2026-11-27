@@ -21,17 +21,31 @@ public fun interface DocumentOpener {
 /**
  * A matching passage of a document shown under its title when searching the library.
  *
+ * A regular class, not a data class, so that a value added later keeps the binaries built on it
+ * (a new constructor beside this one, `docs/plans/api-before-release.md`).
+ *
  * @param snippet short excerpt of the matching content.
  * @param location where in the document the match lives (e.g. `"p. 3"` or `"12:40"`).
  * @param icon optional icon indicating the kind of content (text, PDF, handwriting, lecture).
  * @param onOpen opens the match at its exact place when clicked; when `null`, opens the document.
+ * @param highlights the ranges of [snippet] (by character) holding the words searched, shown
+ *   highlighted.
  */
-public data class LibrarySearchMatch(
+public class LibrarySearchMatch(
     public val snippet: String,
     public val location: String = "",
     public val icon: ImageVector? = null,
-    public val onOpen: ((openDocument: DocumentOpener) -> Unit)? = null
-)
+    public val onOpen: ((openDocument: DocumentOpener) -> Unit)? = null,
+    public val highlights: List<IntRange> = emptyList()
+) {
+    override fun equals(other: Any?): Boolean =
+        other is LibrarySearchMatch && snippet == other.snippet && location == other.location && icon == other.icon &&
+            onOpen == other.onOpen && highlights == other.highlights
+
+    override fun hashCode(): Int = listOf(snippet, location, icon, onOpen, highlights).hashCode()
+
+    override fun toString(): String = "LibrarySearchMatch(snippet=$snippet, location=$location, highlights=$highlights)"
+}
 
 /**
  * Port of the document library for searching the contents of the notes (`pageboard-search-ui`

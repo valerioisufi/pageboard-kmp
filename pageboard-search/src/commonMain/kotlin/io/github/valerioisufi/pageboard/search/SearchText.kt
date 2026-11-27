@@ -142,6 +142,35 @@ public fun snippetOf(text: String, query: String, maxChars: Int = DEFAULT_SNIPPE
 }
 
 /**
+ * The ranges of [snippet] holding the words of [query] (as the search finds them: ignoring case and
+ * the Latin diacritics, at the start of a word), to show them highlighted; in their order, without
+ * overlaps.
+ */
+public fun highlightsOf(snippet: String, query: String): List<IntRange> {
+    val words = searchWordsOf(query).filter { it.isNotEmpty() }.distinct()
+    if (words.isEmpty()) return emptyList()
+    // Folded one character for one character: the indexes are those of the snippet
+    val folded = foldDiacritics(snippet)
+    val ranges = mutableListOf<IntRange>()
+    for (word in words) {
+        var from = 0
+        while (true) {
+            val at = folded.indexOf(word, from)
+            if (at < 0) break
+            if (at == 0 || !folded[at - 1].isLetterOrDigit()) ranges.add(at until at + word.length)
+            from = at + 1
+        }
+    }
+    val merged = mutableListOf<IntRange>()
+    for (range in ranges.sortedBy { it.first }) {
+        val last = merged.lastOrNull()
+        if (last != null && range.first <= last.last + 1) merged[merged.size - 1] = last.first..maxOf(last.last, range.last)
+        else merged.add(range)
+    }
+    return merged
+}
+
+/**
  * The words of [text], lower-case and without Latin diacritics, in their order.
  */
 public fun searchWordsOf(text: String): List<String> {

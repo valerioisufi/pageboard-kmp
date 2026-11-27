@@ -571,6 +571,7 @@ final object io.github.valerioisufi.pageboard.search/WritingWords { // io.github
 }
 
 final fun io.github.valerioisufi.pageboard.search/cleanMarkdownForSearch(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.search/cleanMarkdownForSearch|cleanMarkdownForSearch(kotlin.String){}[0]
+final fun io.github.valerioisufi.pageboard.search/highlightsOf(kotlin/String, kotlin/String): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.valerioisufi.pageboard.search/highlightsOf|highlightsOf(kotlin.String;kotlin.String){}[0]
 final fun io.github.valerioisufi.pageboard.search/searchWordsOf(kotlin/String): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.search/searchWordsOf|searchWordsOf(kotlin.String){}[0]
 final fun io.github.valerioisufi.pageboard.search/snippetOf(kotlin/String, kotlin/String, kotlin/Int = ...): kotlin/String // io.github.valerioisufi.pageboard.search/snippetOf|snippetOf(kotlin.String;kotlin.String;kotlin.Int){}[0]
 final fun io.github.valerioisufi.pageboard.search/splitTextChunks(kotlin/String, kotlin/Int = ...): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.search/splitTextChunks|splitTextChunks(kotlin.String;kotlin.Int){}[0]

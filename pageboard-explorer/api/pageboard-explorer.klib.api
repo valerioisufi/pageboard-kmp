@@ -37,8 +37,10 @@ final class io.github.valerioisufi.pageboard.explorer/DocumentThumbnails { // io
 }
 
 final class io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch { // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch|null[0]
-    constructor <init>(kotlin/String, kotlin/String = ..., androidx.compose.ui.graphics.vector/ImageVector? = ..., kotlin/Function1<io.github.valerioisufi.pageboard.explorer/DocumentOpener, kotlin/Unit>? = ...) // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.<init>|<init>(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.Function1<io.github.valerioisufi.pageboard.explorer.DocumentOpener,kotlin.Unit>?){}[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., androidx.compose.ui.graphics.vector/ImageVector? = ..., kotlin/Function1<io.github.valerioisufi.pageboard.explorer/DocumentOpener, kotlin/Unit>? = ..., kotlin.collections/List<kotlin.ranges/IntRange> = ...) // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.<init>|<init>(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.Function1<io.github.valerioisufi.pageboard.explorer.DocumentOpener,kotlin.Unit>?;kotlin.collections.List<kotlin.ranges.IntRange>){}[0]
 
+    final val highlights // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.highlights|{}highlights[0]
+        final fun <get-highlights>(): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.highlights.<get-highlights>|<get-highlights>(){}[0]
     final val icon // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.icon|{}icon[0]
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector? // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.icon.<get-icon>|<get-icon>(){}[0]
     final val location // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.location|{}location[0]
@@ -48,11 +50,6 @@ final class io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch { // io
     final val snippet // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.snippet|{}snippet[0]
         final fun <get-snippet>(): kotlin/String // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.snippet.<get-snippet>|<get-snippet>(){}[0]
 
-    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.component1|component1(){}[0]
-    final fun component2(): kotlin/String // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.component2|component2(){}[0]
-    final fun component3(): androidx.compose.ui.graphics.vector/ImageVector? // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.component3|component3(){}[0]
-    final fun component4(): kotlin/Function1<io.github.valerioisufi.pageboard.explorer/DocumentOpener, kotlin/Unit>? // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.component4|component4(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., androidx.compose.ui.graphics.vector/ImageVector? = ..., kotlin/Function1<io.github.valerioisufi.pageboard.explorer/DocumentOpener, kotlin/Unit>? = ...): io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.copy|copy(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector?;kotlin.Function1<io.github.valerioisufi.pageboard.explorer.DocumentOpener,kotlin.Unit>?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.explorer/LibrarySearchMatch.toString|toString(){}[0]
