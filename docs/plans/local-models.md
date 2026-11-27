@@ -243,9 +243,10 @@ the student reached from a tablet on the local network. It is no longer the defa
 | 3. Android | done in code (the bench on the tablet left to run) |
 | 4. The assistant on the device | done in [docs/plans/lecture-backends.md](./lecture-backends.md): `DeviceBackend`, the settings version 2 and their migration; the live notes stay on Gemini by default ([docs/plans/local-notes.md](./local-notes.md)) |
 | 5. The settings | the engine and the models of the catalog with their size, memory and download, in [docs/plans/lecture-backends.md](./lecture-backends.md) |
-| 6. The speech on the device | not started |
-| 7. iOS | not started |
-| 8. Documentation | not started |
+| 6. The speech on the device | planned below ([Phases 6 to 9](#phases-6-to-9-2026-11-27)), proposed |
+| 7. iOS | planned below, proposed |
+| 8. Documentation | planned below, proposed |
+| 9. Ollama and whisper.cpp removed | planned below, proposed |
 
 ### Phase 1 results
 
@@ -361,6 +362,149 @@ The bench of the assistant (`AssistantBench`, a JVM test of `drawview-lecture` r
   mathematics, by many writers): E4B reads a formula exactly one time in six, and about seven
   characters in ten right.
 
+## Phases 6 to 9 (2026-11-27)
+
+Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: protocol 6, Room 29).
+
+### Starting point
+
+* **The speech** is whisper.cpp only (`Transcribers`, `WhisperTranscriber`), on the desktop only:
+  `whisperEngine()` is `null` on Android and iOS, so a tablet or a phone records and never
+  transcribes (`AssistantSettings.consistent(canTranscribe = false)`), and writes no notes from the
+  speech either ([local-notes.md](local-notes.md)). The audio never goes to Google
+  (`LectureTask.TRANSCRIPTION` is `LOCAL` always); that stays.
+* **`SpeechBench`** measures whisper.cpp against the transcript Gemini wrote when the lecture was
+  recorded (the words wrong, the time) on ten minutes of a lecture of the bench material. It has no
+  row for Gemma 4, and phase 2 never ran it: Gemma 4 and whisper.cpp were not compared.
+* **Since the plan**, whisper.cpp gained a queue of transcriptions and the Core ML encoder on macOS
+  ([transcription-queue.md](transcription-queue.md), 2026-11-13): it is the best-tuned part of the
+  assistant on the Mac.
+* **LiteRT-LM** is 0.18.0 on Android and the JVM. Since then: 0.19.0 (2 November) made the C API
+  1.0.0, breaking; 0.20.0 (23 November) is the latest, C API 1.1.0. Each release publishes
+  `CLiteRTLM.xcframework.zip` (the C API for iOS; 90.2 MB in 0.20.0, its SHA-256 in the release and
+  in `Package.swift`) and `CLiteRTLM_mac.xcframework.zip`; no other iOS file. The slices inside the
+  xcframework (device, simulator) and whether it runs Gemma 4 on Metal on iOS are not checked yet.
+  `LiteRtEngine.ios.kt` returns `null`, so on iOS the local requests go to Ollama.
+* **Ollama** answers the local requests of the settings of version 1 (`localEngine = OLLAMA`), of
+  any device where the runtime is missing (the sample, iOS), and it is the only way to the large
+  models (Gemma 4 26B, 31B) and to the computer of the student from a tablet. `OllamaClient`,
+  `OllamaBackend`, `LocalModels` (pull, list, `findOnNetwork`), the settings dialog, 22 files.
+* **The whisper models** are downloaded by `LocalModels` into `whisper/` of the data directory: a
+  `.part` renamed when complete, no resume, no checksum. The Core ML encoders have a SHA-256
+  (`EncoderArchive`).
+* **Stored formats that the change meets**:
+  * `assistant-settings.json` version 2: `whisperModel`, `localEngine`, `TaskModel.local` (Ollama)
+    and `TaskModel.device` for every task, `localUrl`;
+  * the lecture records (`lecture.json`) name no engine of the speech: a transcript is a list of
+    `TranscriptSegment` whoever wrote it. `finalReviewBy` is a string (the model), and
+    `finalReviewProvider` stays `LOCAL` for a review on the device or on Ollama;
+  * the whisper models and the encoders on the disk: files the student downloaded, not notes.
+
+### Requirements
+
+1. A tablet and a phone transcribe a lecture on the device (Gemma 4 on LiteRT-LM), during the
+   recording and afterwards, and the audio still never leaves the device.
+2. The course vocabulary helps the speech, as the prompt of whisper does (`SpeechHints`).
+3. iOS runs the models of the catalog on LiteRT-LM: the handwriting, the requests of the assistant,
+   the speech, the embeddings of the search.
+4. Whisper.cpp and Ollama are removed only once the device does what they did, measured, and the
+   maintainer decided it; until then their downloads are resumed and checked like the others.
+5. Nothing of the student is lost: the lectures recorded read as before (a fixture of a lecture
+   transcribed by whisper.cpp, read after the change), the settings of version 1 and 2 read with a
+   tested migration, and the model files on the disk are deleted only when the student asks.
+6. What travels does not change: `PROTOCOL_VERSION` stays 6, `ProtocolFormatTest` untouched.
+7. The rules of the libraries: headless `pageboard-ml*`, the iOS library given by the application
+   (rule 1: without it, `isAvailable` is false and the build works), ABI recorded, `Module.md`.
+
+### Design
+
+| Responsibility | Class (module) | GRASP |
+|---|---|---|
+| The speech of a piece of audio by Gemma 4: a clip of 30 seconds at most, cut at a pause, with the course vocabulary in its prompt; one segment per clip, timed by the clip | `GemmaTranscriber : Transcriber` (lecture), on `LoadedModels` of `DeviceModels` | Polymorphism, Information Expert |
+| Which engine transcribes: whisper.cpp where it runs and its model is there, else Gemma 4 where the device runs it and its model is installed, else none | `Transcribers` (lecture), from `AssistantSettings` and `DeviceModels` | Pure Fabrication, Protected Variations |
+| The model of the speech on the device | `TaskModel.device` of `LectureTask.TRANSCRIPTION` (exists: no new field); default E2B on a tablet or a phone, E4B on a computer | Information Expert |
+| Whether the device can transcribe | `AssistantSettingsStore(canTranscribe)` given by the application from `Transcribers.canTranscribe` (whisper or the device) | Information Expert |
+| Gemma 4 measured against whisper.cpp | `SpeechBench`: a row for each model of the device, clips of 30 s | Pure Fabrication |
+| LiteRT-LM on iOS: the C API 1.x bound by cinterop, the engine, the conversation, the embedding engine | `IosLiteRtEngine` (`LiteRtEngine.ios.kt`), the cinterop definition `litertlm.def` (ml-litert) | Polymorphism, Indirection |
+| The xcframework of the release, downloaded and verified once, its slices given to cinterop and to the applications | `native/litertlm/litertlm.properties` (version, URL, SHA-256), a task of the build like `native/pdfium` | Pure Fabrication |
+| The whisper models downloaded resumed and verified | `LocalModels` through `ModelDownloads` (pageboard-ml), `WhisperModel.sha256` | Information Expert, Low Coupling |
+| The settings of version 3 (phase 9): no Ollama, no whisper | `AssistantSettingsStore.read`: `localEngine` dropped (every local request on the device), `whisperModel` and `TaskModel.local` dropped, `localUrl` dropped; version 1 and 2 read and migrated | Protected Variations |
+| The model files that stay on the disk after phase 9 | the settings list `whisper/` with its size and a button to delete it; never deleted alone | Controller |
+
+* **The speech of Gemma 4.** `GenerationRequest` with the WAV of the clip and a short instruction:
+  "Transcribe this audio verbatim in <language>", the vocabulary of `SpeechHints` after it. The
+  answer is plain text, no schema (the constrained decoding spoils E2B, phase 2). The clip is cut by
+  `SpeechChunker` at 25 s aiming, 30 s at most, so no clip is cut by the model. `parallelism` 1,
+  `usesLeadingContext` false (as the models without times).
+* **Memory.** The model of the speech is a generator of `LoadedModels`: on a tablet or a phone, one
+  large model at a time, so a live note on the device waits for the speech of its minute (the live
+  notes are on Gemini by default anyway). The speech is kept loaded during the recording, freed at
+  its end.
+* **iOS.**
+  * LiteRT-LM is bumped to **0.20.0 on every platform** (Android, JVM, iOS), so the three run the
+    same engine: the Kotlin API of `litertlm-android`/`-jvm` is checked for changes, and the bench
+    on the Mac is run again (E2B, E4B, EmbeddingGemma 2) before phase 7 is committed.
+  * The C API is static or dynamic as the xcframework says. A dynamic framework is embedded and
+    signed by the iOS applications, as `PDFium.framework`; a static one is linked into the Kotlin
+    framework of the application. The library of `pageboard-ml-litert` does not ship it: the klib
+    holds the cinterop bindings, and an application without the framework gets `isAvailable` false
+    (a weak lookup of `litert_lm_get_api_version`), never a link error.
+  * GPU (Metal) first, the processor after, as on the other platforms; the backend chosen is said.
+* **What does not change.** `ModelProvider`, the lecture records and what travels. The audio still
+  never goes to Google.
+
+### Phases
+
+| Phase | Content | Status |
+|---|---|---|
+| 6a. The speech on the device | `GemmaTranscriber`, `Transcribers` choosing, `canTranscribe` from whisper or the device, the default model of `TRANSCRIPTION` by profile, `SpeechBench` with a row per model; the whisper models downloaded by `ModelDownloads` (a SHA-256 for each model of the list). Tests: a runtime of the tests answering the clips (the clips of 30 s at most, cut at a pause, the hints in the prompt, one segment each with its times, an empty answer, a failing model is a `TranscriptionException`), the choice of the engine (whisper, the device, none), a tablet transcribing (`consistent`), a whisper download resumed and one not matching deleted | proposed |
+| 6b. The measure | `SpeechBench` on the Mac on ten minutes of a lecture copied (read only) into a scratch directory, with the consent of the student: whisper.cpp large-v3-turbo, Gemma 4 E2B, E4B; the words wrong and the time against the audio, here | proposed (needs the material) |
+| 7. iOS | LiteRT-LM 0.20.0 everywhere, `native/litertlm`, cinterop, `IosLiteRtEngine` (generation with text, image, audio; embeddings; GPU then processor; the cache directory), the framework in PencilNotes iOS and the sample iOS. Tests on the iOS simulator: the version of the C API, a file that is not a model is a `ModelException`, an application without the framework says `isAvailable` false; with `-Ppageboard.bench`, EmbeddingGemma 2 (165 MB) loaded and three embeddings in the simulator. The bench of the Mac again on 0.20.0 | proposed |
+| 8. Documentation | README, `docs/reference.md`, `docs/plans/modularization.md`, CLAUDE.md (the planned work), the `Module.md` of `pageboard-ml` and `pageboard-ml-litert`, `THIRD_PARTY_LICENSES.md` (the C API of LiteRT-LM in the iOS applications), About (Gemma 4 and EmbeddingGemma 2, downloaded and not shipped) | proposed |
+| 9. Ollama and whisper.cpp removed | Only as the maintainer decides after 6b (see the decisions). The settings of version 3 and their migration (fixtures of version 1 and 2: the same tasks, the device engine, the Gemini models kept), `OllamaClient`, `OllamaBackend`, `LocalEngine`, `WhisperTranscriber`, `WhisperNative`, `EncoderArchive`, `native/whisper`, its CMake and its licenses removed; the settings dialog without them, with the files left in `whisper/` listed and deleted on request; a lecture of before (a fixture transcribed by whisper.cpp, its final review by Ollama) read the same; the strings of the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | proposed |
+
+Each phase ends with the checks of CLAUDE.md, `updateKotlinAbi` said in the commit where the ABI of
+`pageboard-lecture` or `pageboard-ml-litert` changes, the consumer checks (6a, 7, 9: published APIs
+and dependencies), `verifyRoborazziJvm` where the settings dialog changes (9). The iOS simulator
+gets no microphone permission without asking the student.
+
+### Decisions
+
+#### For the maintainer
+
+1. **The material of the measure (6b).** `SpeechBench` needs ten minutes of a real lecture with its
+   transcript. Proposed: the student names a lecture, and it is copied read-only from the data
+   directory of PencilNotes into a scratch directory (as for phase 2); nothing is written there.
+2. **When whisper.cpp goes.** Proposed: removed (phase 9) only if Gemma 4 E4B on the Mac has at most
+   3 points more of words wrong than whisper.cpp and transcribes faster than the audio (time / audio
+   below 0.5); else whisper.cpp stays on the desktop and the device transcribes on tablets and
+   phones only (phase 9 removes Ollama alone). The alternative: remove it whatever the measure.
+3. **When Ollama goes.** Proposed: in phase 9 whatever the measure, since every request of Ollama
+   is answered by the device on Android, the desktop and (after phase 7) iOS. What is lost: Gemma 4
+   26B and 31B, and a tablet using the computer of the student. The settings on Ollama move to the
+   device with the default models of the profile.
+4. **LiteRT-LM 0.20.0 on every platform** (proposed) rather than 0.18.0 on Android and the JVM and
+   0.20.0 on iOS.
+5. **The xcframework downloaded at build time** from the release of Google, checked by SHA-256
+   (proposed, as PDFium), rather than kept in the repository (90 MB).
+
+#### Taken by me (revertible)
+
+* No new field for the speech engine: `TaskModel.device` of `TRANSCRIPTION` names the model, and
+  whisper.cpp is preferred where it runs and its model is set, until phase 9 decides.
+* Clips of 30 s for Gemma 4, cut at a pause from 25 s; plain text, no schema; one segment a clip.
+* The files of whisper left on the disk after phase 9 are listed and deleted only on request.
+* The settings version 3 drops the keys of Ollama and whisper rather than keeping them unused: a
+  previous version reading a file of version 3 takes its defaults for them (it ignores nothing it
+  needs: checked by reading the file of version 3 with the decoder of version 2 in a test).
+
+### Left for later
+
+* Times inside a clip (Gemma 4 gives none): a clip is one segment.
+* The NPU of Android, the Apple Foundation adapter of LiteRT-LM.
+* Ollama for the large models, if the student misses them: an engine of its own behind
+  `ModelBackend`, as before, in a plan of its own.
+
 ## Checks
 
 * `./gradlew jvmTest checkKotlinAbi` and the builds of CLAUDE.md at every phase;
@@ -399,7 +543,7 @@ The bench of the assistant (`AssistantBench`, a JVM test of `drawview-lecture` r
 
 ## Left for later
 
-* Removing whisper.cpp (and its native build) and Ollama.
+* Removing whisper.cpp (and its native build) and Ollama: planned in phase 9.
 * The NPU of Android (vendor libraries, a larger application) and the adapter of LiteRT-LM for the
   Apple Foundation framework.
 * The writing suggestions on the same runtime (a hook of `EditorExtension` in `TextBoxEditor`, see
