@@ -1,5 +1,6 @@
 package io.github.valerioisufi.pageboard.sync
 
+import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import kotlinx.coroutines.CoroutineScope
 
@@ -22,6 +23,10 @@ public interface SyncNetwork {
     public suspend fun refresh(networkChanged: Boolean = false)
 
     public suspend fun stop()
+
+    /** What this network can say of itself for the report of a check; `null` (the default): nothing. */
+    @ExperimentalSyncApi
+    public suspend fun report(): NetworkReport? = null
 }
 
 /**
@@ -39,3 +44,54 @@ public interface InternetSync {
      */
     public fun network(engine: SyncEngine, scope: CoroutineScope, relay: String, token: String): SyncNetwork
 }
+
+/**
+ * What a network can say of itself for the report of a check, for whoever helps (see
+ * `docs/plans/internet-sync.md`, phase 7): nothing of it travels or is stored.
+ *
+ * @param relays the relays this device reached (their addresses), empty for none.
+ * @param addressKinds the kinds of the direct addresses this device publishes ("IPv4 private",
+ *   "IPv6 public"...), never the addresses themselves: the report is shared.
+ * @param connections what the last connections this device opened took, the oldest first.
+ */
+@ExperimentalSyncApi
+public class NetworkReport(
+    public val relays: List<String>,
+    public val addressKinds: List<String>,
+    public val connections: List<ConnectionMeasure>
+)
+
+/**
+ * What one connection this device opened took: its times from when it was asked, and the bytes
+ * it carried through the relays and directly.
+ *
+ * The times are in milliseconds after [askedAt], `null` while the step has not come (or never
+ * will: a connection that failed has an [error]).
+ */
+@ExperimentalSyncApi
+public class ConnectionMeasure(
+    /** The device connected to (its identity), or the owner of an invitation by its address. */
+    public val device: String,
+    /** The document (or shared folder) the connection is about. */
+    public val documentId: String,
+    /** When the connection was asked, in milliseconds since the epoch. */
+    public val askedAt: Long,
+    /** When the channel was open. */
+    public val openMs: Long? = null,
+    /** When the other device was authorized on it (its identity proven, the membership checked). */
+    public val authorizedMs: Long? = null,
+    /** When a direct path was first taken, `null` while it goes through a relay only. */
+    public val directMs: Long? = null,
+    /** When it ended. */
+    public val closedMs: Long? = null,
+    /** Why it could not be made. */
+    public val error: String? = null,
+    public val relaySent: Long = 0,
+    public val relayReceived: Long = 0,
+    public val directSent: Long = 0,
+    public val directReceived: Long = 0,
+    /** The round-trip time of the path it takes now (or took last), in milliseconds. */
+    public val rttMs: Long = 0,
+    /** Whether it goes directly now (or went last), rather than through a relay. */
+    public val isDirect: Boolean = false
+)

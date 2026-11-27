@@ -261,7 +261,7 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
     val otherVersion by collaboration.otherVersionMet.collectAsState()
     val problems by collaboration.problems.collectAsState(emptyList())
     // The check of the connection: running (no report yet) or done, and whether the network could be used
-    var check by remember { mutableStateOf<Pair<LanCheck?, Boolean>?>(null) }
+    var check by remember { mutableStateOf<CheckResult?>(null) }
     val requests by collaboration.joinRequests.collectAsState()
     val deviceName by DeviceProfile.name.collectAsState()
     var name by remember { mutableStateOf(DeviceProfile.chosenName.value.orEmpty()) }
@@ -424,7 +424,7 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
             }
 
             override fun check() {
-                check = null to true
+                check = CheckResult(null, started = true)
                 scope.launch { check = collaboration.check() }
             }
 
@@ -447,7 +447,7 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
         )
     }
 
-    check?.let { (report, started) -> CheckDialog(report, started, onDismiss = { check = null }) }
+    check?.let { CheckDialog(it.lan, it.started, it.internet, onDismiss = { check = null }) }
 
     confirmRemove?.let { (person, through) ->
         AdaptiveDialog(

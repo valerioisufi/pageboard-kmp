@@ -52,6 +52,13 @@ internal interface IrohBridge {
     /** What [connection] goes through now: [PATH_NONE], [PATH_DIRECT] or [PATH_RELAY]. */
     fun pathKind(connection: Long): Int
 
+    /**
+     * The bytes of [connection] since it was made: through the relays (sent, received), directly
+     * (sent, received), then the round-trip time of the path it takes now in milliseconds (0
+     * without one); `null` once it is closed.
+     */
+    fun stats(connection: Long): LongArray?
+
     /** Closes [connection] and its streams. */
     fun closeConnection(connection: Long)
 

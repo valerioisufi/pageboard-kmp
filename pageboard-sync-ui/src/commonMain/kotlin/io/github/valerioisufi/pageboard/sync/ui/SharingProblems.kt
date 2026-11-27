@@ -150,11 +150,12 @@ private fun deviceName(device: LanDevice): String = device.name.ifBlank { string
 
 /**
  * The result of the check of the connection ([report], `null` while it runs; [started] false:
- * the local network could not be used), each line copyable as text for whoever helps.
+ * the local network could not be used; [internet] when it is on), each line copyable as text for
+ * whoever helps.
  */
 @Composable
-internal fun CheckDialog(report: LanCheck?, started: Boolean, onDismiss: () -> Unit) {
-    val lines = if (report == null) emptyList() else checkLines(report, started)
+internal fun CheckDialog(report: LanCheck?, started: Boolean, internet: InternetCheck? = null, onDismiss: () -> Unit) {
+    val lines = if (report == null) emptyList() else checkLines(report, started) + internet?.let { internetLines(it) }.orEmpty()
     AdaptiveDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.sync_check_title)) },

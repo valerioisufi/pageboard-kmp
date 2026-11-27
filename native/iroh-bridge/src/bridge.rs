@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
-use iroh::endpoint::{Connection, QuicTransportConfig, RecvStream, SendStream, VarInt, presets};
+use iroh::endpoint::{Connection, PathId, QuicTransportConfig, RecvStream, SendStream, VarInt, presets};
 use iroh::{Endpoint, RelayMap, RelayMode, RelayUrl, SecretKey};
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, watch};
@@ -105,6 +105,9 @@ struct ConnectionEntry {
     streams: tokio::sync::Mutex<mpsc::Receiver<(SendStream, RecvStream)>>,
     /// Of a connection another endpoint opened.
     _slot: Option<IncomingSlot>,
+    /// The bytes of every path seen so far, by its identifier: whether it goes through a relay,
+    /// sent, received. A path closed between two [stats] keeps the bytes last seen.
+    paths: Mutex<HashMap<PathId, (bool, u64, u64)>>,
 }
 
 struct StreamEntry {
@@ -299,6 +302,7 @@ fn register_connection(owner: Arc<EndpointEntry>, connection: Connection, slot: 
         connection,
         streams: tokio::sync::Mutex::new(receiver),
         _slot: slot,
+        paths: Mutex::new(HashMap::new()),
     })))
 }
 
@@ -335,6 +339,43 @@ pub fn path(connection_id: u64) -> Result<(i32, i64)> {
         }
     }
     Ok((0, 0))
+}
+
+/// The bytes of a connection, through the relays and directly, since it was made.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Stats {
+    pub relay_sent: u64,
+    pub relay_received: u64,
+    pub direct_sent: u64,
+    pub direct_received: u64,
+    /// The round-trip time of the path selected now, in milliseconds (0 without one).
+    pub rtt_ms: i64,
+}
+
+/// The bytes the connection sent and received through each kind of path: the paths open now and
+/// the ones seen before (by an earlier call) that closed since.
+pub fn stats(connection_id: u64) -> Result<Stats> {
+    let entry = connection(connection_id)?;
+    let mut seen = entry.paths.lock().unwrap();
+    let mut rtt_ms = 0;
+    for path in entry.connection.paths().iter() {
+        let path_stats = path.stats();
+        seen.insert(path.id(), (path.is_relay(), path_stats.udp_tx.bytes, path_stats.udp_rx.bytes));
+        if path.is_selected() {
+            rtt_ms = path_stats.rtt.as_millis() as i64;
+        }
+    }
+    let mut stats = Stats { rtt_ms, ..Stats::default() };
+    for (relay, sent, received) in seen.values() {
+        if *relay {
+            stats.relay_sent += sent;
+            stats.relay_received += received;
+        } else {
+            stats.direct_sent += sent;
+            stats.direct_received += received;
+        }
+    }
+    Ok(stats)
 }
 
 /// Closes the connection and its streams.

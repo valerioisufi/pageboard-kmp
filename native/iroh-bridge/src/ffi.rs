@@ -124,6 +124,31 @@ pub unsafe extern "C" fn dv_iroh_path(connection: u64, kind: *mut i32, rtt_ms: *
     })
 }
 
+/// The bytes of a connection through the relays and directly, and its round-trip time now.
+#[repr(C)]
+pub struct DvIrohStats {
+    pub relay_sent: u64,
+    pub relay_received: u64,
+    pub direct_sent: u64,
+    pub direct_received: u64,
+    pub rtt_ms: i64,
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn dv_iroh_stats(connection: u64, stats: *mut DvIrohStats) -> i32 {
+    caught(|| {
+        code(bridge::stats(connection), |value| unsafe {
+            *stats = DvIrohStats {
+                relay_sent: value.relay_sent,
+                relay_received: value.relay_received,
+                direct_sent: value.direct_sent,
+                direct_received: value.direct_received,
+                rtt_ms: value.rtt_ms,
+            };
+        })
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dv_iroh_close_connection(connection: u64) {
     caught(|| {

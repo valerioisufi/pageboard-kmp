@@ -70,6 +70,9 @@ internal class IrohChannel(
             else -> Route.UNKNOWN
         }
 
+    /** The bytes of the connection of this channel and its path now, `null` once it is closed. */
+    fun stats(): LinkStats? = LinkStats.of(bridge, connection)
+
     override fun close() {
         val first = synchronized(lock) { !closed.also { closed = true } }
         if (!first) return

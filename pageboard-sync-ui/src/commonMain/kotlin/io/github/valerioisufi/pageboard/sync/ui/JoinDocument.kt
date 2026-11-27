@@ -118,7 +118,7 @@ private fun JoinDialog(collaboration: Collaboration, link: String, onDismiss: ()
     val online by collaboration.isOnline.collectAsState()
     val joining by collaboration.joining.collectAsState()
     val problems by collaboration.problems.collectAsState(emptyList())
-    var check by remember { mutableStateOf<Pair<LanCheck?, Boolean>?>(null) }
+    var check by remember { mutableStateOf<CheckResult?>(null) }
     val parsed = remember(text) { Invitation.parse(text) }
     // A folder already in the library, inside another shared folder: it stays where it is
     var inPlace by remember { mutableStateOf<String?>(null) }
@@ -155,7 +155,7 @@ private fun JoinDialog(collaboration: Collaboration, link: String, onDismiss: ()
             val done = joined
             if (done != null) {
                 JoinProgress(status, done.title, online, done.kind, problems, onCheck = {
-                    check = null to true
+                    check = CheckResult(null, started = true)
                     scope.launch { check = collaboration.check() }
                 })
             } else {
@@ -189,7 +189,7 @@ private fun JoinDialog(collaboration: Collaboration, link: String, onDismiss: ()
             if (joined == null) TextButton(onClick = onDismiss) { Text(stringResource(Res.string.sync_cancel)) }
         }
     )
-    check?.let { (report, started) -> CheckDialog(report, started, onDismiss = { check = null }) }
+    check?.let { CheckDialog(it.lan, it.started, it.internet, onDismiss = { check = null }) }
 }
 
 /** Where a shared library joined goes: a new folder named [title], or this library ([intoLibrary]: both become one). */

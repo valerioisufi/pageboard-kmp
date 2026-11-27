@@ -1,5 +1,7 @@
 package io.github.valerioisufi.pageboard.sync.iroh
 
+import io.github.valerioisufi.pageboard.sync.ConnectionMeasure
+import io.github.valerioisufi.pageboard.sync.NetworkReport
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
@@ -9,7 +11,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import io.github.valerioisufi.pageboard.platform.currentTimeMillis
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -31,6 +38,8 @@ import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
  * [retryMs] it makes again the connections lost; [refresh] does it at once (after the background,
  * a change of network). A member connected through another transport (the local network) is not
  * connected to again: the first round waits [firstDelayMs], so that the local network goes first.
+ *
+ * It measures the connections it opens ([measures]): for the tests on real networks.
  */
 @ExperimentalSyncApi
 public class IrohSync(
@@ -49,6 +58,13 @@ public class IrohSync(
     /** The address of the owner of each invitation joined, by document. */
     private val owners = mutableMapOf<String, String>()
     private var job: Job? = null
+    private val measured = ConnectionMeasures()
+
+    /**
+     * What the last connections this device opened took (the last 64, the oldest first): the
+     * other devices measure the connections they open. In memory only.
+     */
+    public val measures: StateFlow<List<ConnectionMeasure>> get() = measured.all
 
     /** Starts the transport, says where this device is, serves the others and connects to them. */
     override suspend fun start() {
@@ -110,6 +126,15 @@ public class IrohSync(
         transport.close()
     }
 
+    /** The relays reached, the kinds of the direct addresses, and the measures of the connections. */
+    override suspend fun report(): NetworkReport {
+        val parts = transport.currentAddress()?.split(' ')?.drop(1).orEmpty()
+        val relays = parts.filter { "://" in it }
+        val kinds = parts.filter { "://" !in it }.map(::addressKind)
+            .groupingBy { it }.eachCount().map { (kind, count) -> if (count > 1) "$kind ×$count" else kind }
+        return NetworkReport(relays, kinds, measured.all.value)
+    }
+
     /**
      * Says where this device is: its identifier and its relays, which do not change with the
      * network (the direct addresses are found through the relays); everything without relays.
@@ -143,7 +168,7 @@ public class IrohSync(
             if (membership == null) {
                 // Joining: through the owner only
                 val owner = owners[documentId] ?: continue
-                if (documentId !in connectedDocuments) open(owner.substringBefore(' '), owner, documentId, key)
+                if (documentId !in connectedDocuments) open(owner.substringBefore(' '), owner, documentId, key, member = false)
                 continue
             }
             if (membership.ended) continue
@@ -157,24 +182,91 @@ public class IrohSync(
         }
     }
 
-    /** Connects to [peer] at [address] about [documentId], unless connecting to it already. */
-    private suspend fun open(peer: String, address: String, documentId: String, key: DocumentKey) = mutex.withLock {
+    /**
+     * Connects to [peer] at [address] about [documentId], unless connecting to it already: a
+     * [member] by its identity, else the owner of an invitation by its iroh identifier.
+     */
+    private suspend fun open(peer: String, address: String, documentId: String, key: DocumentKey, member: Boolean = true) = mutex.withLock {
         val id = peer to documentId
         if (connections[id]?.isActive == true) return@withLock
         connections[id] = scope.launch {
+            val start = TimeSource.Monotonic.markNow()
+            val measure = measured.start(ConnectionMeasure(peer, documentId, askedAt = currentTimeMillis()))
+            fun elapsed() = start.elapsedNow().inWholeMilliseconds
+            var error: String? = null
             val channel = withTimeoutOrNull(connectTimeoutMs) {
                 try {
                     transport.connect(address)
-                } catch (_: SyncException) {
+                } catch (e: SyncException) {
+                    error = e.message ?: "failed"
                     null
                 }
-            } ?: return@launch
+            }
+            if (channel == null) {
+                val reason = error ?: "no answer within $connectTimeoutMs ms"
+                measured.update(measure) { it.with(closedMs = elapsed(), error = reason) }
+                return@launch
+            }
+            measured.update(measure) { it.with(openMs = elapsed()) }
+            val iroh = channel as? IrohChannel
             // As long as the connection lasts
-            engine.connect(channel, documentId, key).join()
+            val link = engine.connect(channel, documentId, key)
+            val authorization = launch {
+                // The owner of an invitation is known by its identity once authorized
+                val authorized = engine.peers.first { peers ->
+                    peers.any { it.documentId == documentId && (it.device == peer || !member) }
+                }.first { it.documentId == documentId && (it.device == peer || !member) }
+                measured.update(measure) { it.with(device = authorized.device, authorizedMs = elapsed()) }
+            }
+            val sampler = launch(IrohDispatcher) {
+                while (isActive) {
+                    val stats = iroh?.stats()
+                    measured.update(measure) {
+                        it.with(directMs = it.directMs ?: elapsed().takeIf { stats?.isDirect == true }, stats = stats)
+                    }
+                    // Often while a direct path may be found, seldom after
+                    delay(if (elapsed() < FAST_SAMPLING_MS) FAST_SAMPLE_MS else SLOW_SAMPLE_MS)
+                }
+            }
+            try {
+                link.join()
+            } finally {
+                authorization.cancel()
+                sampler.cancel()
+                // The connection may be closed with its last channel: the bytes last read stay
+                val stats = iroh?.stats()
+                measured.update(measure) { it.with(closedMs = elapsed(), stats = stats) }
+            }
         }
     }
 
-    private companion object {
+    internal companion object {
         const val DEBOUNCE_MS = 200L
+
+        /**
+         * The kind of a direct address (`ip:port`, `[ipv6]:port`): IPv4 or IPv6, private (a local
+         * network, the shared addresses of a carrier, link-local) or public. Never the address.
+         */
+        fun addressKind(address: String): String {
+            val host = if (address.startsWith('[')) address.substringAfter('[').substringBefore(']') else address.substringBeforeLast(':')
+            if (':' in host) {
+                // The loopback and the unspecified address begin with "::"
+                if (host.startsWith("::")) return "IPv6 private"
+                val first = host.substringBefore(':').toIntOrNull(16) ?: return "IPv6"
+                val private = first and 0xffc0 == 0xfe80 || first and 0xfe00 == 0xfc00
+                return if (private) "IPv6 private" else "IPv6 public"
+            }
+            val bytes = host.split('.').mapNotNull { it.toIntOrNull() }
+            if (bytes.size != 4) return "other"
+            val (a, b) = bytes
+            val private = a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+                (a == 100 && b in 64..127) || (a == 169 && b == 254)
+            return if (private) "IPv4 private" else "IPv4 public"
+        }
+
+        /** The statistics of a connection read every [FAST_SAMPLE_MS] for its first [FAST_SAMPLING_MS], then every [SLOW_SAMPLE_MS]. */
+        const val FAST_SAMPLE_MS = 250L
+        const val FAST_SAMPLING_MS = 30_000L
+        const val SLOW_SAMPLE_MS = 5_000L
     }
 }

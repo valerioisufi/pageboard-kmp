@@ -48,6 +48,12 @@ fn frames_travel_both_ways_whole() {
     bridge::send(out, big.clone(), 5_000).unwrap();
     assert_eq!(receive(back, 10_000).unwrap(), big);
     assert_eq!(bridge::path(connections[0]).unwrap().0, 1, "direct");
+    // Without a relay, every byte went directly, the frame of 1.5 MB among them
+    let sent = bridge::stats(connections[0]).unwrap();
+    assert_eq!((sent.relay_sent, sent.relay_received), (0, 0));
+    assert!(sent.direct_sent > 1_500_000, "{sent:?}");
+    let received = bridge::stats(connections[1]).unwrap();
+    assert!(received.direct_received > 1_500_000, "{received:?}");
     assert_eq!(bridge::remote_id(connections[1]).unwrap(), bridge::id(endpoints[0]).unwrap());
     endpoints.iter().for_each(|&e| bridge::close_endpoint(e));
 }
@@ -117,6 +123,14 @@ fn two_endpoints_meet_through_their_relay_by_identifier_only() {
     bridge::send(out, vec![7; 300_000], 5_000).unwrap();
     assert_eq!(receive(back, 10_000).unwrap(), vec![7; 300_000]);
     assert_ne!(bridge::path(connections[0]).unwrap().0, 0);
+    // The connection began through the relay (no direct address was given): its first bytes
+    // went there, whether or not a direct path was found after
+    let stats = bridge::stats(connections[0]).unwrap();
+    assert!(stats.relay_sent > 0 && stats.relay_received > 0, "{stats:?}");
+    assert!(stats.relay_sent + stats.direct_sent > 300_000, "{stats:?}");
+    // A connection closed is refused
+    bridge::close_connection(connections[0]);
+    assert!(bridge::stats(connections[0]).is_err());
     endpoints.iter().for_each(|&e| bridge::close_endpoint(e));
     runtime.block_on(server.shutdown()).unwrap();
 }

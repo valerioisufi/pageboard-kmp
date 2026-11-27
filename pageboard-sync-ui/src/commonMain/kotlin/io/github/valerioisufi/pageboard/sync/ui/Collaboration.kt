@@ -307,10 +307,21 @@ public class Collaboration(
      * Checks the local network now (see [LanSync.check]), starting it if needed: the report, and
      * whether the local network could be used (the permission of Android 17 refused: not).
      */
-    internal suspend fun check(): Pair<LanCheck, Boolean> {
+    internal suspend fun check(): CheckResult {
         val lan = if (start()) mutex.withLock { lan } else null
-        lan ?: return LanCheck(false, null, null, null, emptyList(), discovery.problems.value) to false
-        return lan.check() to true
+        val internet = internetCheck()
+        lan ?: return CheckResult(LanCheck(false, null, null, null, emptyList(), discovery.problems.value), started = false, internet = internet)
+        return CheckResult(lan.check(), started = true, internet = internet)
+    }
+
+    /** What the network of the internet says of itself, the devices named as the memberships name them; `null` while it is off. */
+    @OptIn(ExperimentalSyncApi::class)
+    private suspend fun internetCheck(): InternetCheck? {
+        val network = mutex.withLock { internetNetwork } ?: return null
+        val check = network.report() ?: return null
+        val names = (engine.memberships.value.values + engine.spaceMemberships.value.values)
+            .flatMap { it.members }.associate { it.device to it.name }
+        return InternetCheck(check, names)
     }
 
     init {

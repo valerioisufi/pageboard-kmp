@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char};
 use std::ptr::null_mut;
 
-use jni_sys::{JNIEnv, jboolean, jbyteArray, jint, jlong, jobject, jstring};
+use jni_sys::{JNIEnv, jboolean, jbyteArray, jint, jlong, jlongArray, jobject, jstring};
 
 use crate::bridge::{self, Failure};
 
@@ -212,6 +212,35 @@ pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_Ir
     connection: jlong,
 ) -> jint {
     bridge::path(connection as u64).map(|(kind, _)| kind).unwrap_or(0)
+}
+
+/// The bytes through the relays (sent, received), directly (sent, received) and the round-trip
+/// time in milliseconds; `null` when the connection is closed.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_IrohJni_stats(
+    env: *mut JNIEnv,
+    _this: jobject,
+    connection: jlong,
+) -> jlongArray {
+    caught(null_mut(), || match bridge::stats(connection as u64) {
+        Ok(stats) => {
+            let values = [
+                stats.relay_sent as jlong,
+                stats.relay_received as jlong,
+                stats.direct_sent as jlong,
+                stats.direct_received as jlong,
+                stats.rtt_ms as jlong,
+            ];
+            unsafe {
+                let array = ((**env).v1_1.NewLongArray)(env, values.len() as i32);
+                if !array.is_null() {
+                    ((**env).v1_1.SetLongArrayRegion)(env, array, 0, values.len() as i32, values.as_ptr());
+                }
+                array
+            }
+        }
+        Err(_) => null_mut(),
+    })
 }
 
 #[unsafe(no_mangle)]

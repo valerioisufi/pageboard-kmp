@@ -608,24 +608,34 @@ to run.
 |---|---|---|
 | The bytes of a connection through the relay and directly (the sum of the statistics of its paths, by kind) | `bridge::stats` and `dv_iroh_stats` (`native/iroh-bridge`), `IrohBridge.stats` | Information Expert, Indirection |
 | The times and the bytes of one connection | `ConnectionMeasure` (sync-iroh): device, document tag (shortened), times from the request, bytes, route, round trip | Information Expert |
-| Taking the measures as a connection goes: asked, open, authorized, direct, closed | `IrohSync` (it opens the connections) and `IrohTransport` (it accepts them), into `ConnectionMeasures` (the last 64) | Controller, Pure Fabrication |
-| The internet in the report of the check | `Collaboration.check` (sync-ui): a section "Internet" from `IrohSync.measures` and the address of the endpoint | Controller |
+| Taking the measures as a connection goes: asked, open, authorized, direct, closed | `IrohSync` (it opens the connections), into `ConnectionMeasures` (the last 64) | Controller, Pure Fabrication |
+| What a network says of itself for a report, whatever its engine | `SyncNetwork.report(): NetworkReport?` (sync; `null` by default), `NetworkReport`, `ConnectionMeasure` | Protected Variations |
+| The internet in the report of the check | `Collaboration.check` (sync-ui): the lines of the internet (`internetLines`) from the `NetworkReport` of the network of the internet, the devices named by the memberships | Controller |
 
 **Phases.**
 
 | Phase | Content | Status |
 |---|---|---|
-| 7a. The measures | `dv_iroh_stats`, `IrohBridge.stats` (JNI and cinterop), `ConnectionMeasure`, `ConnectionMeasures`, `IrohSync.measures`, the section of the report; the strings in the 7 languages. Tests: Rust (the bytes of a relayed and of a direct connection between two endpoints with the dev relay), JVM and iOS simulator (three devices through the dev relay: the times in order, the bytes through the relay when the direct addresses are hidden, the 64 kept), the report (a fixture) | proposed |
+| 7a. The measures | `dv_iroh_stats`, `IrohBridge.stats` (JNI and cinterop), `ConnectionMeasure` and `NetworkReport` (sync), `SyncNetwork.report()`, `ConnectionMeasures`, `IrohSync.measures`, the section of the report; the strings in the 7 languages. Tests: Rust (the bytes of a relayed and of a direct connection between two endpoints with the dev relay), JVM and iOS simulator (a device joining: the times in order, the owner named once authorized, the bytes, through the dev relay on the JVM; the 64 kept; the kinds of the addresses), the report (its lines from a fixture) | done |
 | 7b. What to run | [real-network-tests.md](real-network-tests.md): the builds to install, the scenarios, what to copy and where to write it, the table to fill | proposed |
 | 7c. The runs | The maintainer, with the devices (see 7b); the results here | to do (the maintainer) |
 
 **Decisions.**
 
-* For the maintainer: none beyond the approval of this plan.
-* Taken by me (revertible): the measures in memory only, the last 64; the document named in the
-  report by the first 8 characters of its tag, the direct addresses by their kind (IPv4, IPv6,
-  private or public), never in full; the battery read from the systems (Battery of iOS, the usage of
-  Android, Activity Monitor of macOS), not measured by the application.
+* The maintainer approved the plan (2026-11-27).
+* Taken by me (revertible):
+  * the measures in memory only, the last 64;
+  * only the connections a device opens are measured: between two members, the one with the
+    smaller identity opens it, so each connection is measured once, on one side (the report of the
+    other device has the ones it opened);
+  * the document named in the report by the first 8 characters of its identifier (the tag
+    changes with each epoch); the direct addresses by their kind (IPv4, IPv6, private or public),
+    never in full; the relay by its address (the relay of the user);
+  * the times of the report in UTC, so that the reports of two devices compare;
+  * the bytes of a path closed between two readings kept as last read (the statistics of iroh
+    cover the paths open now): read every 250 ms the first 30 s, every 5 s after;
+  * the battery read from the systems (Battery of iOS, the usage of Android, Activity Monitor of
+    macOS), not measured by the application.
 
 ## Decisions
 

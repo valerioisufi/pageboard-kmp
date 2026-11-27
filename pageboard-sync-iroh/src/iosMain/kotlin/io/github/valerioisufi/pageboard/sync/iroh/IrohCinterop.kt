@@ -20,6 +20,8 @@ import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_last_error
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_network_change
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_open_stream
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_path
+import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_stats
+import io.github.valerioisufi.pageboard.sync.iroh.cinterop.DvIrohStats
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_receive
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_remote_id
 import io.github.valerioisufi.pageboard.sync.iroh.cinterop.dv_iroh_send
@@ -84,6 +86,18 @@ internal object IrohCinterop : IrohBridge {
         val kind = alloc<IntVar>()
         val rtt = alloc<LongVar>()
         if (dv_iroh_path(connection.toULong(), kind.ptr, rtt.ptr) == DV_IROH_OK) kind.value else IrohBridge.PATH_NONE
+    }
+
+    override fun stats(connection: Long): LongArray? = memScoped {
+        val stats = alloc<DvIrohStats>()
+        if (dv_iroh_stats(connection.toULong(), stats.ptr) != DV_IROH_OK) return null
+        longArrayOf(
+            stats.relay_sent.toLong(),
+            stats.relay_received.toLong(),
+            stats.direct_sent.toLong(),
+            stats.direct_received.toLong(),
+            stats.rtt_ms
+        )
     }
 
     override fun closeConnection(connection: Long): Unit = dv_iroh_close_connection(connection.toULong())

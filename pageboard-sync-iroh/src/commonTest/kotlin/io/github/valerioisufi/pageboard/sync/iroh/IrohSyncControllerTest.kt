@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -98,7 +99,70 @@ internal suspend fun membersReachEachOtherWithoutTheOwner(scope: CoroutineScope,
     listOf(bob, cy).forEach { it.goOffline() }
 }
 
+/**
+ * Bob joins a document of Ada with her invitation: his connection to her is measured, its steps in
+ * order, Ada named by her identity once authorized, its bytes counted; [throughRelay]: some of
+ * them through the relay. Ada measures nothing: she opened no connection.
+ */
+@OptIn(io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi::class)
+internal suspend fun connectionsAreMeasured(scope: CoroutineScope, relays: RelayConfig, throughRelay: Boolean) {
+    val (ada, bob) = listOf("ada", "bob").map { RoamingDevice(it, scope, relays) }
+    listOf(ada, bob).forEach { it.goOnline() }
+    val document = ada.store.createDocument("Lab")
+    assertNotNull(bob.sync).join(assertNotNull(ada.engine.invite(document.id, "Lab")))
+    ada.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(1))) }
+    bob.awaitSame(document.id, ada)
+    val sync = assertNotNull(bob.sync)
+    // The bytes are read every 250 ms
+    while (sync.measures.value.none { it.authorizedMs != null && it.relaySent + it.directSent > 0 }) delay(50)
+    val measure = sync.measures.value.first { it.authorizedMs != null }
+    assertEquals(document.id, measure.documentId)
+    assertEquals(ada.engine.device, measure.device)
+    assertNull(measure.error)
+    val open = assertNotNull(measure.openMs)
+    assertTrue(open <= assertNotNull(measure.authorizedMs), "open before authorized")
+    assertTrue(measure.relayReceived + measure.directReceived > 0)
+    if (throughRelay) assertTrue(measure.relaySent > 0 && measure.relayReceived > 0, "through the relay")
+    else assertEquals(0, measure.relaySent + measure.relayReceived)
+    assertTrue(assertNotNull(ada.sync).measures.value.isEmpty())
+    val report = sync.report()
+    assertEquals(throughRelay, report.relays.isNotEmpty())
+    assertTrue(report.addressKinds.isNotEmpty(), "the loopback at least")
+    listOf(ada, bob).forEach { it.goOffline() }
+}
+
 class IrohSyncControllerTest {
+    @Test
+    fun theConnectionsOpenedAreMeasured() = irohSyncTest { scope ->
+        connectionsAreMeasured(scope, RelayConfig.NONE, throughRelay = false)
+    }
+
+    @Test
+    fun theKindOfAnAddressIsToldNeverTheAddress() {
+        assertEquals("IPv4 private", IrohSync.addressKind("192.168.0.76:28461"))
+        assertEquals("IPv4 private", IrohSync.addressKind("10.1.2.3:1"))
+        assertEquals("IPv4 private", IrohSync.addressKind("100.72.0.1:1"))
+        assertEquals("IPv4 private", IrohSync.addressKind("127.0.0.1:1"))
+        assertEquals("IPv4 public", IrohSync.addressKind("93.184.216.34:443"))
+        assertEquals("IPv4 public", IrohSync.addressKind("172.32.0.1:1"))
+        assertEquals("IPv6 private", IrohSync.addressKind("[fe80::1]:5"))
+        assertEquals("IPv6 private", IrohSync.addressKind("[fd12:3456::1]:5"))
+        assertEquals("IPv6 private", IrohSync.addressKind("[::1]:5"))
+        assertEquals("IPv6 public", IrohSync.addressKind("[2001:db8::1]:5"))
+        assertEquals("other", IrohSync.addressKind("nonsense"))
+    }
+
+    @Test
+    @OptIn(io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi::class)
+    fun theLastMeasuresAreKept() {
+        val measures = ConnectionMeasures(capacity = 3)
+        val keys = (0 until 5).map { measures.start(io.github.valerioisufi.pageboard.sync.ConnectionMeasure("d$it", "doc", askedAt = it.toLong())) }
+        assertEquals(listOf("d2", "d3", "d4"), measures.all.value.map { it.device })
+        // A measure dropped is no longer changed; the others are
+        measures.update(keys[0]) { it.with(openMs = 1) }
+        measures.update(keys[4]) { it.with(openMs = 7) }
+        assertEquals(listOf(null, null, 7L), measures.all.value.map { it.openMs })
+    }
 
     @Test
     fun membersReachEachOtherWithoutTheOwner() = irohSyncTest { scope ->

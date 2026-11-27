@@ -175,6 +175,7 @@ public final class io/github/valerioisufi/pageboard/sync/lan/LanSync : io/github
 	public final fun getProblems ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun join (Lio/github/valerioisufi/pageboard/sync/protocol/Invitation;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun refresh (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun report (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

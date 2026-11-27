@@ -67,6 +67,11 @@ class IrohRelayTest {
     }
 
     @Test
+    fun theConnectionsThroughTheRelayAreMeasured() = withRelay { relay ->
+        irohSyncTest { scope -> connectionsAreMeasured(scope, RelayConfig(listOf(relay)), throughRelay = true) }
+    }
+
+    @Test
     fun membersReachEachOtherThroughTheRelayWithoutTheOwner() = withRelay { relay ->
         irohSyncTest { scope -> membersReachEachOtherWithoutTheOwner(scope, RelayConfig(listOf(relay))) }
     }

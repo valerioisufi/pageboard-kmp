@@ -41,6 +41,25 @@ public final class io/github/valerioisufi/pageboard/sync/ConnectionAccess {
 	public final fun getMembership ()Lio/github/valerioisufi/pageboard/sync/protocol/Membership;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/ConnectionMeasure {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;JJJJJZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLjava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;JJJJJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAskedAt ()J
+	public final fun getAuthorizedMs ()Ljava/lang/Long;
+	public final fun getClosedMs ()Ljava/lang/Long;
+	public final fun getDevice ()Ljava/lang/String;
+	public final fun getDirectMs ()Ljava/lang/Long;
+	public final fun getDirectReceived ()J
+	public final fun getDirectSent ()J
+	public final fun getDocumentId ()Ljava/lang/String;
+	public final fun getError ()Ljava/lang/String;
+	public final fun getOpenMs ()Ljava/lang/Long;
+	public final fun getRelayReceived ()J
+	public final fun getRelaySent ()J
+	public final fun getRttMs ()J
+	public final fun isDirect ()Z
+}
+
 public final class io/github/valerioisufi/pageboard/sync/EpochKey {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/EpochKey$Companion;
 	public fun <init> (ILjava/lang/String;)V
@@ -149,6 +168,13 @@ public final class io/github/valerioisufi/pageboard/sync/JoinStatus : java/lang/
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/JoinStatus;
 	public static fun values ()[Lio/github/valerioisufi/pageboard/sync/JoinStatus;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/NetworkReport {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun getAddressKinds ()Ljava/util/List;
+	public final fun getConnections ()Ljava/util/List;
+	public final fun getRelays ()Ljava/util/List;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/Peer {
@@ -444,12 +470,14 @@ public abstract interface class io/github/valerioisufi/pageboard/sync/SyncNetwor
 	public abstract fun join (Lio/github/valerioisufi/pageboard/sync/protocol/Invitation;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refresh (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun refresh$default (Lio/github/valerioisufi/pageboard/sync/SyncNetwork;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun report (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/SyncNetwork$DefaultImpls {
 	public static synthetic fun refresh$default (Lio/github/valerioisufi/pageboard/sync/SyncNetwork;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun report (Lio/github/valerioisufi/pageboard/sync/SyncNetwork;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/WaitingChanges {

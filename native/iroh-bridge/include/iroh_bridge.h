@@ -47,6 +47,16 @@ int32_t dv_iroh_accept(uint64_t endpoint, int64_t timeout_ms, uint64_t *connecti
 int32_t dv_iroh_remote_id(uint64_t connection, char **id);
 /* What the connection goes through: kind 0 nothing yet, 1 direct, 2 relay; its round-trip time. */
 int32_t dv_iroh_path(uint64_t connection, int32_t *kind, int64_t *rtt_ms);
+/* The bytes of a connection through the relays and directly since it was made, and the
+ * round-trip time of the path selected now (0 without one). */
+typedef struct {
+    uint64_t relay_sent;
+    uint64_t relay_received;
+    uint64_t direct_sent;
+    uint64_t direct_received;
+    int64_t rtt_ms;
+} DvIrohStats;
+int32_t dv_iroh_stats(uint64_t connection, DvIrohStats *stats);
 void dv_iroh_close_connection(uint64_t connection);
 
 int32_t dv_iroh_open_stream(uint64_t connection, uint64_t *stream);

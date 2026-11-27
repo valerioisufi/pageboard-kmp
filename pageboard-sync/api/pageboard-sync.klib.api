@@ -56,6 +56,7 @@ abstract interface io.github.valerioisufi.pageboard.sync/SyncNetwork { // io.git
     abstract suspend fun refresh(kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.sync/SyncNetwork.refresh|refresh(kotlin.Boolean){}[0]
     abstract suspend fun start() // io.github.valerioisufi.pageboard.sync/SyncNetwork.start|start(){}[0]
     abstract suspend fun stop() // io.github.valerioisufi.pageboard.sync/SyncNetwork.stop|stop(){}[0]
+    open suspend fun report(): io.github.valerioisufi.pageboard.sync/NetworkReport? // io.github.valerioisufi.pageboard.sync/SyncNetwork.report|report(){}[0]
 }
 
 sealed interface io.github.valerioisufi.pageboard.sync/AccessSource { // io.github.valerioisufi.pageboard.sync/AccessSource|null[0]
@@ -132,6 +133,39 @@ final class io.github.valerioisufi.pageboard.sync/ConnectionAccess { // io.githu
         final fun <get-keys>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync.protocol/DocumentKey> // io.github.valerioisufi.pageboard.sync/ConnectionAccess.keys.<get-keys>|<get-keys>(){}[0]
     final val membership // io.github.valerioisufi.pageboard.sync/ConnectionAccess.membership|{}membership[0]
         final fun <get-membership>(): io.github.valerioisufi.pageboard.sync.protocol/Membership? // io.github.valerioisufi.pageboard.sync/ConnectionAccess.membership.<get-membership>|<get-membership>(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/ConnectionMeasure { // io.github.valerioisufi.pageboard.sync/ConnectionMeasure|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Long, kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.<init>|<init>(kotlin.String;kotlin.String;kotlin.Long;kotlin.Long?;kotlin.Long?;kotlin.Long?;kotlin.Long?;kotlin.String?;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Boolean){}[0]
+
+    final val askedAt // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.askedAt|{}askedAt[0]
+        final fun <get-askedAt>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.askedAt.<get-askedAt>|<get-askedAt>(){}[0]
+    final val authorizedMs // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.authorizedMs|{}authorizedMs[0]
+        final fun <get-authorizedMs>(): kotlin/Long? // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.authorizedMs.<get-authorizedMs>|<get-authorizedMs>(){}[0]
+    final val closedMs // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.closedMs|{}closedMs[0]
+        final fun <get-closedMs>(): kotlin/Long? // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.closedMs.<get-closedMs>|<get-closedMs>(){}[0]
+    final val device // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.device|{}device[0]
+        final fun <get-device>(): kotlin/String // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.device.<get-device>|<get-device>(){}[0]
+    final val directMs // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directMs|{}directMs[0]
+        final fun <get-directMs>(): kotlin/Long? // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directMs.<get-directMs>|<get-directMs>(){}[0]
+    final val directReceived // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directReceived|{}directReceived[0]
+        final fun <get-directReceived>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directReceived.<get-directReceived>|<get-directReceived>(){}[0]
+    final val directSent // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directSent|{}directSent[0]
+        final fun <get-directSent>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.directSent.<get-directSent>|<get-directSent>(){}[0]
+    final val documentId // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.documentId|{}documentId[0]
+        final fun <get-documentId>(): kotlin/String // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.documentId.<get-documentId>|<get-documentId>(){}[0]
+    final val error // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.error|{}error[0]
+        final fun <get-error>(): kotlin/String? // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.error.<get-error>|<get-error>(){}[0]
+    final val isDirect // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.isDirect|{}isDirect[0]
+        final fun <get-isDirect>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.isDirect.<get-isDirect>|<get-isDirect>(){}[0]
+    final val openMs // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.openMs|{}openMs[0]
+        final fun <get-openMs>(): kotlin/Long? // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.openMs.<get-openMs>|<get-openMs>(){}[0]
+    final val relayReceived // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.relayReceived|{}relayReceived[0]
+        final fun <get-relayReceived>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.relayReceived.<get-relayReceived>|<get-relayReceived>(){}[0]
+    final val relaySent // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.relaySent|{}relaySent[0]
+        final fun <get-relaySent>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.relaySent.<get-relaySent>|<get-relaySent>(){}[0]
+    final val rttMs // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.rttMs|{}rttMs[0]
+        final fun <get-rttMs>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ConnectionMeasure.rttMs.<get-rttMs>|<get-rttMs>(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.sync/EpochKey { // io.github.valerioisufi.pageboard.sync/EpochKey|null[0]
@@ -245,6 +279,17 @@ final class io.github.valerioisufi.pageboard.sync/JoinRequest { // io.github.val
         final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.sync/JoinRequest.name.<get-name>|<get-name>(){}[0]
     final val role // io.github.valerioisufi.pageboard.sync/JoinRequest.role|{}role[0]
         final fun <get-role>(): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync/JoinRequest.role.<get-role>|<get-role>(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/NetworkReport { // io.github.valerioisufi.pageboard.sync/NetworkReport|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/List<io.github.valerioisufi.pageboard.sync/ConnectionMeasure>) // io.github.valerioisufi.pageboard.sync/NetworkReport.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.ConnectionMeasure>){}[0]
+
+    final val addressKinds // io.github.valerioisufi.pageboard.sync/NetworkReport.addressKinds|{}addressKinds[0]
+        final fun <get-addressKinds>(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync/NetworkReport.addressKinds.<get-addressKinds>|<get-addressKinds>(){}[0]
+    final val connections // io.github.valerioisufi.pageboard.sync/NetworkReport.connections|{}connections[0]
+        final fun <get-connections>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/ConnectionMeasure> // io.github.valerioisufi.pageboard.sync/NetworkReport.connections.<get-connections>|<get-connections>(){}[0]
+    final val relays // io.github.valerioisufi.pageboard.sync/NetworkReport.relays|{}relays[0]
+        final fun <get-relays>(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync/NetworkReport.relays.<get-relays>|<get-relays>(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.sync/Peer { // io.github.valerioisufi.pageboard.sync/Peer|null[0]
