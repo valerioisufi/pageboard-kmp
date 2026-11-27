@@ -39,6 +39,7 @@ import io.github.valerioisufi.pageboard.export.PdfExporter
 import io.github.valerioisufi.pageboard.ui.theme.NotesFontFiles
 import io.github.valerioisufi.pageboard.ui.theme.rememberNotesFonts
 import io.github.valerioisufi.pageboard.explorer.DocumentLibrary
+import io.github.valerioisufi.pageboard.explorer.ui.SaveFailureDialog
 import io.github.valerioisufi.pageboard.explorer.DocumentThumbnails
 import io.github.valerioisufi.pageboard.explorer.rememberDocumentThumbnails
 import io.github.valerioisufi.pageboard.explorer.ui.aboutLibraryAction
@@ -133,6 +134,8 @@ fun PencilNotesApp(
                 },
                 onOpenDocumentInNewWindow = onOpenDocumentInNewWindow,
                 clipboard = editorClipboard,
+                // Told by the window showing the dialogs of the application
+                showsSaveFailures = false,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -167,6 +170,7 @@ private fun PencilNotesWindow(
         AdaptiveRoot(modifier = Modifier.fillMaxSize()) {
             CommandRoot(host = commandHost) {
                 if (showsApplicationDialogs) {
+                    SaveFailureDialog(PencilNotesData.documents)
                     CollaborationDialogs(services.collaboration)
                     LectureDialogs(services.lectureAssistant)
                 }

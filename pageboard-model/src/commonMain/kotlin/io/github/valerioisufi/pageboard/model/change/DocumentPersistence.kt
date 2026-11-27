@@ -79,11 +79,13 @@ public object NoOpDocumentPersistence : DocumentPersistence
  *
  * An operation that fails (a database busy, a file held by another process) is tried again after
  * a pause, before the ones after it: the writes of the stores replace what they write, so a write
- * done twice is done once. Only after the last try is its change left out of the store.
+ * done twice is done once. Only after the last try is its change left out of the store, and
+ * [onFailure] is given why (e.g. to tell the user that a change of a note is not kept).
  */
 public class PersistenceQueue(
     scope: CoroutineScope,
-    private val persistence: DocumentPersistence
+    private val persistence: DocumentPersistence,
+    private val onFailure: (Throwable) -> Unit = {}
 ) {
     private val channel = Channel<suspend DocumentPersistence.() -> Unit>(Channel.UNLIMITED)
 
@@ -105,6 +107,7 @@ public class PersistenceQueue(
             } catch (e: Throwable) {
                 val last = attempt == RETRY_PAUSES_MS.size
                 println("Pageboard: persistence operation failed${if (last) ", its change is not stored" else ", tried again"}: ${e.message}")
+                if (last) onFailure(e)
             }
         }
     }

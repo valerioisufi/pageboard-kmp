@@ -141,4 +141,12 @@
         <item quantity="one">Supprimer %1$d élément définitivement ?</item>
         <item quantity="other">Supprimer %1$d éléments définitivement ?</item>
     </plurals>
+    <string name="explorer_save_failed_one">Impossible d\'enregistrer « %1$s »</string>
+    <plurals name="explorer_save_failed_many">
+        <item quantity="one">Impossible d\'enregistrer %1$d note</item>
+        <item quantity="other">Impossible d\'enregistrer %1$d notes</item>
+    </plurals>
+    <string name="explorer_save_failed_advice">Les dernières modifications sont à l\'écran mais pourraient être perdues à la fermeture de l\'app. Gardez-la ouverte, libérez de l\'espace si l\'appareil est plein et exportez la note pour en garder une copie.</string>
+    <string name="explorer_save_failed_reason">Raison : %1$s</string>
+    <string name="explorer_save_failed_ok">OK</string>
 </resources>

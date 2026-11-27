@@ -103,6 +103,11 @@ public class EditorSession internal constructor(
         }
     }
 
+    /** Tells the user, through [documents], that the changes of the session could not be written. */
+    internal fun reportSaveFailure(cause: Throwable) {
+        documents.reportSaveFailure(documentId, document?.document?.title.orEmpty(), cause)
+    }
+
     /** Writes every pending change of the session. */
     public suspend fun flush() {
         controller?.flushPersistence()
@@ -281,6 +286,7 @@ public class EditorSessions(
                 throw e
             } catch (e: Throwable) {
                 println("Pageboard: cannot save the document ${session.documentId}: ${e.message}")
+                session.reportSaveFailure(e)
             } finally {
                 session.persistenceScope.cancel()
             }
@@ -311,6 +317,7 @@ public class EditorSessions(
                 throw e
             } catch (e: Throwable) {
                 println("Pageboard: cannot save the document ${session.documentId}: ${e.message}")
+                session.reportSaveFailure(e)
             }
         }
         jobs.forEach { it.join() }

@@ -141,4 +141,12 @@
         <item quantity="one">Delete %1$d item for good?</item>
         <item quantity="other">Delete %1$d items for good?</item>
     </plurals>
+    <string name="explorer_save_failed_one">“%1$s” could not be saved</string>
+    <plurals name="explorer_save_failed_many">
+        <item quantity="one">%1$d note could not be saved</item>
+        <item quantity="other">%1$d notes could not be saved</item>
+    </plurals>
+    <string name="explorer_save_failed_advice">The latest changes are on screen but may not be kept when the app is closed. Keep it open, free some space if the device is full, and export the note to keep a copy.</string>
+    <string name="explorer_save_failed_reason">Reason: %1$s</string>
+    <string name="explorer_save_failed_ok">OK</string>
 </resources>

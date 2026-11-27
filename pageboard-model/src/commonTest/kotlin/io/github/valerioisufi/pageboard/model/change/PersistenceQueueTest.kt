@@ -39,4 +39,19 @@ class PersistenceQueueTest {
         assertEquals(4, tries)
         assertEquals(listOf("text"), done)
     }
+
+    @Test
+    fun anOperationThatNeverSucceedsIsToldOnce() = runTest {
+        val failures = mutableListOf<String?>()
+        val queue = PersistenceQueue(backgroundScope, NoOpDocumentPersistence) { failures += it.message }
+        var tries = 0
+        queue.enqueue {
+            tries++
+            if (tries < 2) error("busy")
+        }
+        queue.enqueue { error("disk full") }
+        queue.flush()
+        // The first one succeeded on its second try: only the second one is told
+        assertEquals(listOf<String?>("disk full"), failures)
+    }
 }

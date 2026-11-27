@@ -141,4 +141,12 @@
         <item quantity="one">%1$d Objekt endgültig löschen?</item>
         <item quantity="other">%1$d Objekte endgültig löschen?</item>
     </plurals>
+    <string name="explorer_save_failed_one">„%1$s“ konnte nicht gespeichert werden</string>
+    <plurals name="explorer_save_failed_many">
+        <item quantity="one">%1$d Notiz konnte nicht gespeichert werden</item>
+        <item quantity="other">%1$d Notizen konnten nicht gespeichert werden</item>
+    </plurals>
+    <string name="explorer_save_failed_advice">Die letzten Änderungen sind auf dem Bildschirm, gehen beim Schließen der App aber möglicherweise verloren. Lass sie geöffnet, schaffe Platz, falls das Gerät voll ist, und exportiere die Notiz, um eine Kopie zu behalten.</string>
+    <string name="explorer_save_failed_reason">Grund: %1$s</string>
+    <string name="explorer_save_failed_ok">OK</string>
 </resources>

@@ -16,7 +16,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -40,6 +44,28 @@ public class OpenDocuments(
 ) {
     private val mutex = Mutex()
     private val open = mutableMapOf<String, OpenDocument>()
+    private val failures = MutableStateFlow<List<SaveFailure>>(emptyList())
+
+    /**
+     * The documents whose changes could not be written, even after the writes were tried again,
+     * one entry each, until the user is told ([dismissSaveFailures]): see
+     * `docs/plans/reliability-fixes.md`.
+     */
+    public val saveFailures: StateFlow<List<SaveFailure>> = failures.asStateFlow()
+
+    /**
+     * Keeps that a change of the document [documentId] (titled [title]) could not be written, for
+     * [cause]: replaces what was kept of that document.
+     */
+    public fun reportSaveFailure(documentId: String, title: String, cause: Throwable) {
+        val failure = SaveFailure(documentId, title, cause.message)
+        failures.update { kept -> kept.filter { it.documentId != documentId } + failure }
+    }
+
+    /** The user was told of the [saveFailures]: forgotten. */
+    public fun dismissSaveFailures() {
+        failures.value = emptyList()
+    }
 
     /** Models the strokes of the documents received as data (the one of the store). */
     public val strokeModeller: StrokeModeller get() = store.strokeModeller
@@ -53,7 +79,8 @@ public class OpenDocuments(
         val document = store.loadDocument(documentId) ?: return null
         val session = DocumentSession(document, store.replicaId(), store.versionVector(documentId))
         session.isReadOnly = store.isReadOnly(documentId)
-        OpenDocument(session, dispatcher, PersistenceQueue(scope, store.persistence), store, clock).also { open[documentId] = it }
+        val queue = PersistenceQueue(scope, store.persistence) { cause -> reportSaveFailure(documentId, session.document.title, cause) }
+        OpenDocument(session, dispatcher, queue, store, clock).also { open[documentId] = it }
     }
 
     /**
@@ -105,6 +132,16 @@ public class OpenDocuments(
         open.remove(document.document.id)
     }
 }
+
+/**
+ * A change of the document [documentId], titled [title] when it failed, that could not be written
+ * (see [OpenDocuments.saveFailures]); [message] says why, when the store said it.
+ */
+public class SaveFailure(
+    public val documentId: String,
+    public val title: String,
+    public val message: String?
+)
 
 /**
  * A document of [OpenDocuments]: its [session] is used on [dispatcher] (see [edit]).

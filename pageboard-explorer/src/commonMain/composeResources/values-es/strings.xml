@@ -141,4 +141,12 @@
         <item quantity="one">¿Eliminar %1$d elemento definitivamente?</item>
         <item quantity="other">¿Eliminar %1$d elementos definitivamente?</item>
     </plurals>
+    <string name="explorer_save_failed_one">No se pudo guardar «%1$s»</string>
+    <plurals name="explorer_save_failed_many">
+        <item quantity="one">No se pudo guardar %1$d nota</item>
+        <item quantity="other">No se pudieron guardar %1$d notas</item>
+    </plurals>
+    <string name="explorer_save_failed_advice">Los últimos cambios están en pantalla, pero pueden perderse al cerrar la app. Mantenla abierta, libera espacio si el dispositivo está lleno y exporta la nota para conservar una copia.</string>
+    <string name="explorer_save_failed_reason">Motivo: %1$s</string>
+    <string name="explorer_save_failed_ok">Aceptar</string>
 </resources>

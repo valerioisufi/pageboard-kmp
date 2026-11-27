@@ -1058,11 +1058,15 @@ final class io.github.valerioisufi.pageboard.store/OpenDocuments { // io.github.
 
     final val dispatcher // io.github.valerioisufi.pageboard.store/OpenDocuments.dispatcher|{}dispatcher[0]
         final fun <get-dispatcher>(): kotlinx.coroutines/CoroutineDispatcher // io.github.valerioisufi.pageboard.store/OpenDocuments.dispatcher.<get-dispatcher>|<get-dispatcher>(){}[0]
+    final val saveFailures // io.github.valerioisufi.pageboard.store/OpenDocuments.saveFailures|{}saveFailures[0]
+        final fun <get-saveFailures>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.store/SaveFailure>> // io.github.valerioisufi.pageboard.store/OpenDocuments.saveFailures.<get-saveFailures>|<get-saveFailures>(){}[0]
     final val store // io.github.valerioisufi.pageboard.store/OpenDocuments.store|{}store[0]
         final fun <get-store>(): io.github.valerioisufi.pageboard.store/DocumentStore // io.github.valerioisufi.pageboard.store/OpenDocuments.store.<get-store>|<get-store>(){}[0]
     final val strokeModeller // io.github.valerioisufi.pageboard.store/OpenDocuments.strokeModeller|{}strokeModeller[0]
         final fun <get-strokeModeller>(): io.github.valerioisufi.pageboard.model/StrokeModeller // io.github.valerioisufi.pageboard.store/OpenDocuments.strokeModeller.<get-strokeModeller>|<get-strokeModeller>(){}[0]
 
+    final fun dismissSaveFailures() // io.github.valerioisufi.pageboard.store/OpenDocuments.dismissSaveFailures|dismissSaveFailures(){}[0]
+    final fun reportSaveFailure(kotlin/String, kotlin/String, kotlin/Throwable) // io.github.valerioisufi.pageboard.store/OpenDocuments.reportSaveFailure|reportSaveFailure(kotlin.String;kotlin.String;kotlin.Throwable){}[0]
     final suspend fun close(io.github.valerioisufi.pageboard.store/OpenDocument) // io.github.valerioisufi.pageboard.store/OpenDocuments.close|close(io.github.valerioisufi.pageboard.store.OpenDocument){}[0]
     final suspend fun fileWithContent(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.store/OpenDocuments.fileWithContent|fileWithContent(kotlin.String){}[0]
     final suspend fun insert(io.github.valerioisufi.pageboard.model/Document, kotlin/String?, kotlin.collections/Map<kotlin/String, kotlin/Long> = ...): io.github.valerioisufi.pageboard.store/OpenDocument // io.github.valerioisufi.pageboard.store/OpenDocuments.insert|insert(io.github.valerioisufi.pageboard.model.Document;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
@@ -1092,6 +1096,17 @@ final class io.github.valerioisufi.pageboard.store/PageOutline { // io.github.va
         final fun <get-pdfs>(): kotlin.collections/List<io.github.valerioisufi.pageboard.model/PdfElement> // io.github.valerioisufi.pageboard.store/PageOutline.pdfs.<get-pdfs>|<get-pdfs>(){}[0]
     final val texts // io.github.valerioisufi.pageboard.store/PageOutline.texts|{}texts[0]
         final fun <get-texts>(): kotlin.collections/List<io.github.valerioisufi.pageboard.model/TextElement> // io.github.valerioisufi.pageboard.store/PageOutline.texts.<get-texts>|<get-texts>(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.store/SaveFailure { // io.github.valerioisufi.pageboard.store/SaveFailure|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?) // io.github.valerioisufi.pageboard.store/SaveFailure.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
+
+    final val documentId // io.github.valerioisufi.pageboard.store/SaveFailure.documentId|{}documentId[0]
+        final fun <get-documentId>(): kotlin/String // io.github.valerioisufi.pageboard.store/SaveFailure.documentId.<get-documentId>|<get-documentId>(){}[0]
+    final val message // io.github.valerioisufi.pageboard.store/SaveFailure.message|{}message[0]
+        final fun <get-message>(): kotlin/String? // io.github.valerioisufi.pageboard.store/SaveFailure.message.<get-message>|<get-message>(){}[0]
+    final val title // io.github.valerioisufi.pageboard.store/SaveFailure.title|{}title[0]
+        final fun <get-title>(): kotlin/String // io.github.valerioisufi.pageboard.store/SaveFailure.title.<get-title>|<get-title>(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.store/TrashedItem { // io.github.valerioisufi.pageboard.store/TrashedItem|null[0]

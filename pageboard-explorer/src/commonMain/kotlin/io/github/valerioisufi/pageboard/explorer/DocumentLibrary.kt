@@ -24,6 +24,7 @@ import io.github.valerioisufi.pageboard.explorer.ui.aboutLibraryAction
 import io.github.valerioisufi.pageboard.explorer.ui.rememberLibraryGridState
 import io.github.valerioisufi.pageboard.session.DocumentEditorViewModel
 import io.github.valerioisufi.pageboard.session.EditorSessionScreen
+import io.github.valerioisufi.pageboard.explorer.ui.SaveFailureDialog
 import io.github.valerioisufi.pageboard.session.EditorSessions
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.ui.adaptive.AdaptiveRoot
@@ -72,6 +73,8 @@ import kotlinx.coroutines.withContext
  * @param clipboard what is copied and pasted in the editor: the one of the application, shared
  *   with its other windows, so that what is copied in a document is pasted in another one (by
  *   default, the editor of this library only).
+ * @param showsSaveFailures whether the library tells the changes that could not be written
+ *   ([SaveFailureDialog]): an application with several windows shows them in one only.
  */
 @Composable
 public fun DocumentLibrary(
@@ -89,7 +92,8 @@ public fun DocumentLibrary(
     thumbnails: DocumentThumbnails = rememberDocumentThumbnails(documents, engines = engines),
     search: LibrarySearch? = null,
     onOpenDocumentInNewWindow: ((String) -> Unit)? = null,
-    clipboard: EditorClipboard = remember { EditorClipboard() }
+    clipboard: EditorClipboard = remember { EditorClipboard() },
+    showsSaveFailures: Boolean = true
 ) {
     val fileExplorerViewModel = viewModel { FileExplorerViewModel(documents) }
     // What has been in the trash too long is deleted for good
@@ -115,6 +119,7 @@ public fun DocumentLibrary(
     CompositionLocalProvider(LocalPageboardEngines provides engines) {
         AdaptiveRoot(modifier = modifier) {
             CommandRoot {
+                if (showsSaveFailures) SaveFailureDialog(documents)
                 if (session == null) {
                     // A PDF or an image dropped from the system or picked: a note of it, in the folder shown
                     val importFiles: (List<PickedFile>) -> Boolean = { files ->

@@ -1,6 +1,9 @@
 package io.github.valerioisufi.pageboard.store
 
 import io.github.valerioisufi.pageboard.model.BrushConfig
+import io.github.valerioisufi.pageboard.model.Document
+import io.github.valerioisufi.pageboard.model.change.DocumentPersistence
+import io.github.valerioisufi.pageboard.model.change.Operation
 import io.github.valerioisufi.pageboard.model.Page
 import io.github.valerioisufi.pageboard.model.StrokeElement
 import io.github.valerioisufi.pageboard.model.TextElement
@@ -211,6 +214,35 @@ class KeyValueDocumentStoreTest {
         assertEquals("Physics", editor.document.title)
         assertEquals(listOf("Physics"), store.documents.first().map { it.name })
         documents.close(editor)
+    }
+
+    @Test
+    fun aChangeThatCannotBeWrittenIsKeptToBeTold() = runTest {
+        val inner = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope)
+        val a = inner.createDocument("Physics")
+        inner.closeDocument(a.id)
+        // A disk full: every write of the changes fails
+        val failing = object : DocumentPersistence by inner {
+            override suspend fun <T> transaction(block: suspend DocumentPersistence.() -> T): T = error("disk full")
+            override suspend fun appendOperation(document: Document, operation: Operation) = error("disk full")
+            override suspend fun updateDocumentTitle(document: Document) = error("disk full")
+        }
+        val store = object : DocumentStore by inner {
+            override val persistence: DocumentPersistence get() = failing
+        }
+        val documents = OpenDocuments(store, StandardTestDispatcher(testScheduler), backgroundScope)
+        assertTrue(documents.saveFailures.value.isEmpty())
+
+        assertTrue(documents.rename(a.id, "Chemistry"))
+        val failure = documents.saveFailures.value.single()
+        assertEquals(a.id, failure.documentId)
+        assertEquals("disk full", failure.message)
+        // Another failure of the same document replaces it
+        assertTrue(documents.rename(a.id, "Biology"))
+        assertEquals(1, documents.saveFailures.value.size)
+
+        documents.dismissSaveFailures()
+        assertTrue(documents.saveFailures.value.isEmpty())
     }
 
     @Test

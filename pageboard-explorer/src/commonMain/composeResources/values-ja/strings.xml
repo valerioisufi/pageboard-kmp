@@ -133,4 +133,12 @@
     <plurals name="explorer_trash_delete_forever_many">
         <item quantity="other">%1$d 項目を完全に削除しますか?</item>
     </plurals>
+    <string name="explorer_save_failed_one">「%1$s」を保存できませんでした</string>
+    <plurals name="explorer_save_failed_many">
+        <item quantity="one">%1$d 件のノートを保存できませんでした</item>
+        <item quantity="other">%1$d 件のノートを保存できませんでした</item>
+    </plurals>
+    <string name="explorer_save_failed_advice">最新の変更は画面に表示されていますが、アプリを閉じると失われる可能性があります。アプリを開いたままにし、デバイスがいっぱいなら空き容量を増やし、ノートを書き出してコピーを残してください。</string>
+    <string name="explorer_save_failed_reason">理由: %1$s</string>
+    <string name="explorer_save_failed_ok">OK</string>
 </resources>

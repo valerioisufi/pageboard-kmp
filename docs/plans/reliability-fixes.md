@@ -140,7 +140,7 @@ in the trash is kept.
 | # | Phase | Status |
 |---|---|---|
 | 0 | This plan | Done |
-| 1 | Save failures told: `PersistenceQueue.onFailure`, `OpenDocuments.saveFailures`, `EditorSessions`, the dialog of `DocumentLibrary`, the strings in every language; tests (`PersistenceQueueTest`, `OpenDocumentsTest`) and a screenshot of the dialog | Planned |
+| 1 | Save failures told: `PersistenceQueue.onFailure`, `OpenDocuments.saveFailures`, `EditorSessions`, the dialog of `DocumentLibrary`, the strings in every language; tests (`PersistenceQueueTest`, `KeyValueDocumentStoreTest`) and a screenshot of the dialog (`SaveFailureScreenshotTest`) | Done: `PersistenceQueue(…, onFailure)`, `OpenDocuments.saveFailures` with `SaveFailure`, `EditorSessions` reporting a last flush that failed, `SaveFailureDialog` (`pageboard-explorer`) shown by `DocumentLibrary` (`showsSaveFailures`) and, in PencilNotes, by the window showing the dialogs of the application; ABI of model, store and explorer recorded again (additions, the constructor of `PersistenceQueue` and `DocumentLibrary` with one more parameter) |
 | 2 | Clocks off told: `isAhead`, `Reason.CLOCK_AHEAD`, the notice of the share dialog and the banner of the editor; tests in `pageboard-sync` (a forged operation two hours ahead: refused, told, forgotten once one of that device is taken) and screenshots | Planned |
 | 3 | Windows: `FileNames.sanitize`, the lecture export names, `lecture.json` tried again; tests (`FileNamesTest`, the retry of a lecture record that fails to write) | Planned |
 | 4 | `.part` files swept; test in `PartFileDownloadTest` | Planned |

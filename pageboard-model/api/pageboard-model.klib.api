@@ -1362,7 +1362,7 @@ final class io.github.valerioisufi.pageboard.model.change/PdfData : io.github.va
 }
 
 final class io.github.valerioisufi.pageboard.model.change/PersistenceQueue { // io.github.valerioisufi.pageboard.model.change/PersistenceQueue|null[0]
-    constructor <init>(kotlinx.coroutines/CoroutineScope, io.github.valerioisufi.pageboard.model.change/DocumentPersistence) // io.github.valerioisufi.pageboard.model.change/PersistenceQueue.<init>|<init>(kotlinx.coroutines.CoroutineScope;io.github.valerioisufi.pageboard.model.change.DocumentPersistence){}[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, io.github.valerioisufi.pageboard.model.change/DocumentPersistence, kotlin/Function1<kotlin/Throwable, kotlin/Unit> = ...) // io.github.valerioisufi.pageboard.model.change/PersistenceQueue.<init>|<init>(kotlinx.coroutines.CoroutineScope;io.github.valerioisufi.pageboard.model.change.DocumentPersistence;kotlin.Function1<kotlin.Throwable,kotlin.Unit>){}[0]
 
     final fun enqueue(kotlin.coroutines/SuspendFunction1<io.github.valerioisufi.pageboard.model.change/DocumentPersistence, kotlin/Unit>) // io.github.valerioisufi.pageboard.model.change/PersistenceQueue.enqueue|enqueue(kotlin.coroutines.SuspendFunction1<io.github.valerioisufi.pageboard.model.change.DocumentPersistence,kotlin.Unit>){}[0]
     final suspend fun flush() // io.github.valerioisufi.pageboard.model.change/PersistenceQueue.flush|flush(){}[0]
