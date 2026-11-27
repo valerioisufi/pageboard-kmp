@@ -14,6 +14,7 @@ import io.github.valerioisufi.pageboard.model.change.ChangeObserver
 import io.github.valerioisufi.pageboard.model.change.ChangeOrigin
 import io.github.valerioisufi.pageboard.model.change.CommittedChange
 import io.github.valerioisufi.pageboard.model.change.DocumentSession
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.Operation
 import io.github.valerioisufi.pageboard.model.change.PlaceElements
 import io.github.valerioisufi.pageboard.model.change.StrokeData
@@ -404,6 +405,8 @@ class ElementItemsTest {
                 }
             }
         )
+        // Written by the model, said by its operation
+        assertEquals(ChangeAuthor.Model("test"), operations.single().operation.author)
         // What travels: the operation as it is written
         val sent = Json.decodeFromString(Operation.serializer(), Json.encodeToString(Operation.serializer(), operations.single().operation))
         assertTrue(other.receive(sent))

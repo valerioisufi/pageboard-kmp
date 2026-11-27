@@ -32,6 +32,10 @@ import io.github.valerioisufi.pageboard.store.room.db.Migration24To25
 import io.github.valerioisufi.pageboard.store.room.db.Migration25To26
 import io.github.valerioisufi.pageboard.store.room.db.Migration26To27
 import io.github.valerioisufi.pageboard.store.room.db.Migration27To28
+import io.github.valerioisufi.pageboard.store.room.db.Migration28To29
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
+import io.github.valerioisufi.pageboard.model.change.Operation
+import io.github.valerioisufi.pageboard.model.change.RenameDocument
 import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
 import io.github.valerioisufi.pageboard.store.room.db.createPageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.repository.DocumentRepository
@@ -625,6 +629,38 @@ class PageboardDatabaseMigrationTest {
             assertEquals(externalPdf, document.findResource("r-ext")?.path)
             assertEquals("#FFFFFF", document.findResource("r-color")?.path)
             assertEquals("", document.findResource("r-empty")?.path)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun theOperationsOfVersion28HaveNoAuthorAndANewOneKeepsItsAuthor() = runTest {
+        helper.createDatabase(28).use { connection ->
+            connection.execSQL(
+                "INSERT INTO documents (id, name, folderId, createdAt, modifiedAt, lastOpenedAt, defaultBackground, " +
+                    "defaultWidth, defaultHeight, defaultsVersion, titleVersion, trashedAt) VALUES ('$DOCUMENT', 'Lectures', NULL, " +
+                    "1, 2, NULL, '{\"type\":\"Solid\"}', 210.0, 297.0, '$STAMP', '$STAMP', NULL)"
+            )
+            connection.execSQL(
+                "INSERT INTO operations (documentId, replica, sequence, stamp, change) VALUES ('$DOCUMENT', 'a10804a2', 1, " +
+                    "'$STAMP', '{\"type\":\"renameDocument\",\"title\":\"Lectures\"}')"
+            )
+        }
+
+        helper.runMigrationsAndValidate(29, listOf(Migration28To29)).close()
+
+        val database = createPageboardDatabase(Room.databaseBuilder<PageboardDatabase>(databaseFile.toString()))
+        try {
+            val store = RoomDocumentStore(database, InkStrokeModeller)
+            val before = store.operationsAfter(DOCUMENT, emptyMap()).single()
+            assertEquals(RenameDocument("Lectures"), before.change, "what version 28 kept stays")
+            assertNull(before.author)
+
+            val document = assertNotNull(store.loadDocument(DOCUMENT))
+            val written = Operation(OperationId("a10804a2", 2), stamp(2), RenameDocument("Notes"), ChangeAuthor.Model("Claude"))
+            DocumentRepository(database, InkStrokeModeller).appendOperation(document, written)
+            assertEquals(listOf(null, ChangeAuthor.Model("Claude")), store.operationsAfter(DOCUMENT, emptyMap()).sortedBy { it.id.sequence }.map { it.author })
         } finally {
             database.close()
         }

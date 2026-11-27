@@ -110,10 +110,12 @@ public class DocumentSession(
     /**
      * Applies [change], made on this device, and notifies the observers.
      *
+     * @param author who wrote it when it is not the user of this device (e.g. a model whose
+     *   proposal the user accepted), carried by its operation.
      * @return the change undoing it, or `null` when it changed nothing (it is not an operation
      *   then: nobody is notified).
      */
-    public fun submit(change: DocumentChange, origin: ChangeOrigin = ChangeOrigin.LOCAL): DocumentChange? {
+    public fun submit(change: DocumentChange, origin: ChangeOrigin = ChangeOrigin.LOCAL, author: ChangeAuthor? = null): DocumentChange? {
         require(origin != ChangeOrigin.REMOTE) { "The changes of another device are received" }
         if (isReadOnly) return null
         val stamp = clock.next()
@@ -121,7 +123,7 @@ public class DocumentSession(
         val inverse = change.applyTo(ChangeContext(document, effects, stamp)) ?: return null
         val sequence = (applied[replica] ?: 0L) + 1
         applied[replica] = sequence
-        notify(CommittedChange(document, Operation(OperationId(replica, sequence), stamp, change), inverse, origin, effects))
+        notify(CommittedChange(document, Operation(OperationId(replica, sequence), stamp, change, author), inverse, origin, effects))
         keepLostVersions(effects)
         return inverse
     }
@@ -133,14 +135,15 @@ public class DocumentSession(
      * orders well formed and none after its stamp ([DocumentChange.orders]). The operation of a
      * member stamping its changes as it likes would win over the changes made after it, or make
      * the changes of another device count as included already; its orders would put an element
-     * above every element put on top after it.
+     * above every element put on top after it. Its author, when it has one, is well formed.
      */
     public fun admits(operation: Operation): Boolean {
         val stamp = operation.stamp
         return stamp.replica == operation.id.replica && clock.admits(stamp) &&
             operation.change.stamps().all { clock.admits(it) && it <= stamp } &&
             operation.change.orders().all { it.isWellFormed && it.isNotAfter(stamp) } &&
-            operation.change.isValid()
+            operation.change.isValid() &&
+            operation.author?.isValid() != false
     }
 
     /**

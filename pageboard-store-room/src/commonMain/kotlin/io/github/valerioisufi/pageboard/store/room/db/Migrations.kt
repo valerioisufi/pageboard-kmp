@@ -38,7 +38,7 @@ import kotlinx.serialization.json.putJsonObject
 
 /** The migrations from version 16 to [PageboardDatabase]'s version. */
 internal val PAGEBOARD_DATABASE_MIGRATIONS: Array<Migration> =
-    arrayOf(Migration16To17, Migration17To18, Migration18To19, Migration19To20, Migration20To21, Migration21To22, Migration22To23, Migration23To24, Migration24To25, Migration25To26, Migration26To27, Migration27To28)
+    arrayOf(Migration16To17, Migration17To18, Migration18To19, Migration19To20, Migration20To21, Migration21To22, Migration22To23, Migration23To24, Migration24To25, Migration25To26, Migration26To27, Migration27To28, Migration28To29)
 
 /** 17: the elements of the types added by the applications. */
 internal object Migration16To17 : Migration(16, 17) {
@@ -431,5 +431,15 @@ internal object Migration27To28 : Migration(27, 28) {
         val tail = slash.substring(index + marker.length).trimStart('/')
         if (tail.isEmpty() || tail.split('/').any { it == ".." }) return uri
         return tail
+    }
+}
+
+/**
+ * 29: who wrote an operation when it is not the user of its device (`Operation.author`, e.g. a model,
+ * `docs/plans/protocol-6.md`); the operations of before have none, `NULL`.
+ */
+internal object Migration28To29 : Migration(28, 29) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `operations` ADD COLUMN `author` TEXT")
     }
 }

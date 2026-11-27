@@ -22,6 +22,7 @@ import io.github.valerioisufi.pageboard.model.StrokeModeller
 import io.github.valerioisufi.pageboard.model.StrokeTool
 import io.github.valerioisufi.pageboard.model.TextAlignment
 import io.github.valerioisufi.pageboard.model.TextMarkupKind
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.DocumentChange
 import io.github.valerioisufi.pageboard.model.change.DocumentPersistence
 import io.github.valerioisufi.pageboard.model.change.Operation
@@ -584,7 +585,7 @@ internal class DocumentRepository(
             .filter { it.sequence > (known[it.replica] ?: 0L) }
             .flatMap { operationDao.getAfter(documentId, it.replica, known[it.replica] ?: 0L) }
             .sortedBy { it.stamp }
-            .map { Operation(OperationId(it.replica, it.sequence), it.stamp, json.decodeFromString(DocumentChange.serializer(), it.change)) }
+            .map { Operation(OperationId(it.replica, it.sequence), it.stamp, json.decodeFromString(DocumentChange.serializer(), it.change), it.author?.let(::decodeAuthor)) }
     }
 
     // ==========================================================
@@ -827,9 +828,17 @@ internal class DocumentRepository(
                 replica = operation.id.replica,
                 sequence = operation.id.sequence,
                 stamp = operation.stamp,
-                change = json.encodeToString(DocumentChange.serializer(), operation.change)
+                change = json.encodeToString(DocumentChange.serializer(), operation.change),
+                author = operation.author?.let { json.encodeToString(ChangeAuthor.serializer(), it) }
             )
         )
+    }
+
+    /** The author kept with an operation; `null` for one this version does not know (kept as it is in the row). */
+    private fun decodeAuthor(stored: String): ChangeAuthor? = try {
+        json.decodeFromString(ChangeAuthor.serializer(), stored)
+    } catch (_: Exception) {
+        null
     }
 }
 

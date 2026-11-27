@@ -1,5 +1,11 @@
 package io.github.valerioisufi.pageboard.store
 
+import io.github.valerioisufi.pageboard.model.change.RenameDocument
+
+import io.github.valerioisufi.pageboard.model.change.OperationId
+
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
+
 import io.github.valerioisufi.pageboard.store.testing.checkDocumentPreferencesForgotten
 import io.github.valerioisufi.pageboard.model.BrushConfig
 import io.github.valerioisufi.pageboard.model.Document
@@ -201,6 +207,31 @@ class KeyValueDocumentStoreTest {
         val page = assertNotNull(reloaded.loadDocument(document.id)).pages.single()
         assertEquals(listOf("image", "text", "stroke"), page.stack.map { it.id })
         for (element in page.elements()) assertEquals(element.placed, element.ordered, element.id)
+    }
+
+    @Test
+    fun theOperationsStoredBeforeTheirAuthorAreReadAndANewOneKeepsIt() = runTest {
+        val storage = InMemoryKeyValueStorage()
+        val store = KeyValueDocumentStore(storage, scope = backgroundScope)
+        val document = store.createDocument("Notes", 210f, 297f, PageBackground.Solid())
+        store.flush()
+        // An operation as the versions before protocol 6 wrote it: no author
+        val stamp = Stamp(100, 0, "ada")
+        storage.set(
+            "pageboard.operations.${document.id}",
+            """[{"id":{"replica":"ada","sequence":1},"stamp":"$stamp","change":{"type":"renameDocument","title":"Notes"}}]"""
+        )
+
+        val reloaded = KeyValueDocumentStore(storage, scope = backgroundScope)
+        val before = reloaded.operationsAfter(document.id, emptyMap()).single()
+        assertEquals(RenameDocument("Notes"), before.change)
+        assertNull(before.author)
+
+        val loaded = assertNotNull(reloaded.loadDocument(document.id))
+        reloaded.appendOperation(loaded, Operation(OperationId("ada", 2), Stamp(200, 0, "ada"), RenameDocument("Physics"), ChangeAuthor.Model("Claude")))
+        reloaded.flush()
+        val again = KeyValueDocumentStore(storage, scope = backgroundScope)
+        assertEquals(listOf(null, ChangeAuthor.Model("Claude")), again.operationsAfter(document.id, emptyMap()).map { it.author })
     }
 
     @Test

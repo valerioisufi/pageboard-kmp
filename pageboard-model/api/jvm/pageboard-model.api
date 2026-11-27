@@ -1336,6 +1336,45 @@ public final class io/github/valerioisufi/pageboard/model/change/BoxPlacement$Co
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public abstract interface class io/github/valerioisufi/pageboard/model/change/ChangeAuthor {
+	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Companion;
+	public static final field MAX_NAME_LENGTH I
+	public abstract fun isValid ()Z
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/ChangeAuthor$Companion {
+	public static final field MAX_NAME_LENGTH I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model : io/github/valerioisufi/pageboard/model/change/ChangeAuthor {
+	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model;Ljava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun isValid ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/ChangeAuthor$Model$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class io/github/valerioisufi/pageboard/model/change/ChangeContext {
 }
 
@@ -1574,8 +1613,8 @@ public final class io/github/valerioisufi/pageboard/model/change/DocumentSession
 	public final fun receive (Lio/github/valerioisufi/pageboard/model/change/Operation;)Z
 	public final fun removeObserver (Lio/github/valerioisufi/pageboard/model/change/ChangeObserver;)V
 	public final fun setReadOnly (Z)V
-	public final fun submit (Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeOrigin;)Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
-	public static synthetic fun submit$default (Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeOrigin;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
+	public final fun submit (Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeOrigin;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;)Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
+	public static synthetic fun submit$default (Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeOrigin;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
 }
 
 public final class io/github/valerioisufi/pageboard/model/change/DocumentSnapshot {
@@ -1919,13 +1958,16 @@ public final class io/github/valerioisufi/pageboard/model/change/NoOpDocumentPer
 
 public final class io/github/valerioisufi/pageboard/model/change/Operation {
 	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/Operation$Companion;
-	public fun <init> (Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;)V
+	public fun <init> (Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lio/github/valerioisufi/pageboard/model/change/OperationId;
 	public final fun component2 ()Lio/github/valerioisufi/pageboard/model/Stamp;
 	public final fun component3 ()Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
-	public final fun copy (Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;)Lio/github/valerioisufi/pageboard/model/change/Operation;
-	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/model/change/Operation;Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/Operation;
+	public final fun component4 ()Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;
+	public final fun copy (Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;)Lio/github/valerioisufi/pageboard/model/change/Operation;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/model/change/Operation;Lio/github/valerioisufi/pageboard/model/change/OperationId;Lio/github/valerioisufi/pageboard/model/Stamp;Lio/github/valerioisufi/pageboard/model/change/DocumentChange;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/Operation;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;
 	public final fun getChange ()Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
 	public final fun getId ()Lio/github/valerioisufi/pageboard/model/change/OperationId;
 	public final fun getStamp ()Lio/github/valerioisufi/pageboard/model/Stamp;

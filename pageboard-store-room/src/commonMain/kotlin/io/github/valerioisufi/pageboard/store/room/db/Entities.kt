@@ -456,7 +456,9 @@ internal data class OperationBaseEntity(
 )
 
 /**
- * The log of the operations of a document (see `Operation`): the change, as JSON.
+ * The log of the operations of a document (see `Operation`): the change, as JSON, and who wrote it
+ * when it is not the user of its device ([author], a `ChangeAuthor` as JSON; `NULL` for the
+ * operations of before version 29).
  */
 @Entity(
     tableName = "operations",
@@ -476,7 +478,8 @@ internal data class OperationEntity(
     val replica: String,
     val sequence: Long,
     val stamp: Stamp,
-    val change: String
+    val change: String,
+    val author: String? = null
 )
 
 /**

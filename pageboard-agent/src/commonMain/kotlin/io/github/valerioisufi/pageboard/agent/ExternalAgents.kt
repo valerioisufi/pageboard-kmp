@@ -1,6 +1,7 @@
 package io.github.valerioisufi.pageboard.agent
 
 import io.github.valerioisufi.pageboard.model.Stamp
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.ChangeObserver
 import io.github.valerioisufi.pageboard.model.change.ChangeOrigin
 import io.github.valerioisufi.pageboard.store.DocumentCatalog
@@ -109,7 +110,7 @@ public class ExternalAgents(
                         val observer = ChangeObserver { committed -> if (committed.origin == ChangeOrigin.LOCAL) stamp = committed.operation.stamp }
                         session.addObserver(observer)
                         try {
-                            applier.apply(session, items, places, copies) to stamp
+                            applier.apply(session, items, places, copies, modelAuthor(proposal.client)) to stamp
                         } finally {
                             session.removeObserver(observer)
                         }
@@ -249,3 +250,7 @@ public class ExternalAgents(
         engines.editors?.openForReview(proposal.documentId)
     }
 }
+
+/** The author of the changes a model named [client] proposed: its name within bounds, else "model". */
+internal fun modelAuthor(client: String): ChangeAuthor =
+    ChangeAuthor.Model(client.trim().take(ChangeAuthor.MAX_NAME_LENGTH).trim().ifEmpty { "model" })

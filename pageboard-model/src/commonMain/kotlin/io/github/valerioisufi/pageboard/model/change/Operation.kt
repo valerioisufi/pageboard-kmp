@@ -2,6 +2,7 @@ package io.github.valerioisufi.pageboard.model.change
 
 import io.github.valerioisufi.pageboard.model.Stamp
 import io.github.valerioisufi.pageboard.platform.currentTimeMillis
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -54,7 +55,32 @@ public class HybridClock(public val replica: String, private val wallClock: () -
 public data class OperationId(val replica: String, val sequence: Long)
 
 /**
- * A change of a document as it is logged and exchanged: who made it, when, and the change.
+ * Who wrote a change when it is not the user of the device that made it (see [Operation.author]).
+ * Sealed and exchanged between the devices: a new kind is a change of the protocol of the
+ * synchronization (`docs/plans/protocol-6.md`).
  */
 @Serializable
-public data class Operation(val id: OperationId, val stamp: Stamp, val change: DocumentChange)
+public sealed interface ChangeAuthor {
+    /** Whether it is well formed (what another device sends is checked). */
+    public fun isValid(): Boolean
+
+    /** A model outside of the application (e.g. an assistant), named [name] as it gave its name; accepted by the user. */
+    @Serializable
+    @SerialName("model")
+    public data class Model(val name: String) : ChangeAuthor {
+        override fun isValid(): Boolean = name.isNotBlank() && name.length <= MAX_NAME_LENGTH
+    }
+
+    public companion object {
+        /** The longest name of an author. */
+        public const val MAX_NAME_LENGTH: Int = 64
+    }
+}
+
+/**
+ * A change of a document as it is logged and exchanged: who made it ([id], the device of its
+ * replica), when, the change, and who wrote it when it is not the user of that device ([author]:
+ * signed with the operation, so that a member cannot mark the change of another).
+ */
+@Serializable
+public data class Operation(val id: OperationId, val stamp: Stamp, val change: DocumentChange, val author: ChangeAuthor? = null)

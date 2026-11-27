@@ -112,8 +112,8 @@ Variations).
   sealed interface of `pageboard-model` (`@Serializable`), with one kind today:
   `ChangeAuthor.Model(name)`, the name bounded (64 characters). Sealed and polymorphic, so a new
   kind later (e.g. a plug-in) is a change of the protocol, said so in its KDoc.
-* **Controller.** `DocumentSession.submit` takes an optional author; `AgentSession` submits the
-  proposals accepted with `ChangeAuthor.Model(proposal.model)`. Undo of such a change has no
+* **Controller.** `DocumentSession.submit` takes an optional author; `ExternalAgents` submits the
+  proposals accepted with `ChangeAuthor.Model(proposal.client)`. Undo of such a change has no
   author (the user undid it).
 * The author is in the content of the sealed operation, so signed by the device: a member cannot
   mark the change of another as written by a model.
@@ -185,7 +185,7 @@ modules included.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `PROTOCOL_VERSION` 6; `RestyleStrokes` (model, both stores, convergence and undo tests); `restyle_stroke` of the models keeping the id; `CLAUDE.md` (version 6) | Done: `RestyleStrokes`/`StrokeStyle`, `StrokeElement.restyle` (its inputs modeled again); the random convergence test found that an `AddElements` of a stroke already there took the stamp of its style without its style: `writeContent` now writes the style of a stroke too; `checkRestyledStrokes` run by both stores; decision 7 of `agent-full-access.md` reverted. ABI of model and store-testing recorded on purpose |
-| 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | To do |
+| 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | Done: `ChangeAuthor.Model(name)` (64 characters at most, checked by `DocumentSession.admits`); the proposals accepted through `ExternalAgents` carry the name of their client (`ProposalApplier.apply(…, author)`), the library items (`propose_library`) none; Room 29 (`Migration28To29`, tested from a database of version 28); the key-value store reads the operations written before (test). ABI of model and agent recorded on purpose |
 | 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | To do |
 | 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | To do |
 | 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | To do |

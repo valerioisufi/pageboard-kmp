@@ -991,8 +991,8 @@ public final class io/github/valerioisufi/pageboard/agent/ProposalApplier {
 	public fun <init> ()V
 	public fun <init> (Lio/github/valerioisufi/pageboard/agent/AgentEngines;)V
 	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/agent/AgentEngines;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun apply (Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;)Lio/github/valerioisufi/pageboard/agent/AppliedProposal;
-	public static synthetic fun apply$default (Lio/github/valerioisufi/pageboard/agent/ProposalApplier;Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/agent/AppliedProposal;
+	public final fun apply (Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;)Lio/github/valerioisufi/pageboard/agent/AppliedProposal;
+	public static synthetic fun apply$default (Lio/github/valerioisufi/pageboard/agent/ProposalApplier;Lio/github/valerioisufi/pageboard/model/change/DocumentSession;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Lio/github/valerioisufi/pageboard/model/change/ChangeAuthor;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/agent/AppliedProposal;
 	public final fun staleItems (Lio/github/valerioisufi/pageboard/model/Document;Ljava/util/List;)Ljava/util/Set;
 }
 

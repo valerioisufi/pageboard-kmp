@@ -1,6 +1,7 @@
 package io.github.valerioisufi.pageboard.model
 
 import io.github.valerioisufi.pageboard.model.PageBackground
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.DocumentChange
 import io.github.valerioisufi.pageboard.model.change.ElementData
 import io.github.valerioisufi.pageboard.model.change.Placement
@@ -28,6 +29,11 @@ class SerialNamesTest {
             ),
             subclassNames(serializer<PageBackground>()),
         )
+    }
+
+    @Test
+    fun changeAuthor() {
+        assertEquals(setOf("model"), subclassNames(serializer<ChangeAuthor>()))
     }
 
     @Test

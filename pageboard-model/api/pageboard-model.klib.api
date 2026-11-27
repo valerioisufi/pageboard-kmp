@@ -340,6 +340,45 @@ abstract interface io.github.valerioisufi.pageboard.model/StrokeEngineDelegate {
     open fun currentOutline(): io.github.valerioisufi.pageboard.model/StrokeOutline? // io.github.valerioisufi.pageboard.model/StrokeEngineDelegate.currentOutline|currentOutline(){}[0]
 }
 
+sealed interface io.github.valerioisufi.pageboard.model.change/ChangeAuthor { // io.github.valerioisufi.pageboard.model.change/ChangeAuthor|null[0]
+    abstract fun isValid(): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.isValid|isValid(){}[0]
+
+    final class Model : io.github.valerioisufi.pageboard.model.change/ChangeAuthor { // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model|null[0]
+        constructor <init>(kotlin/String) // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.<init>|<init>(kotlin.String){}[0]
+
+        final val name // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.name|{}name[0]
+            final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.hashCode|hashCode(){}[0]
+        final fun isValid(): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.isValid|isValid(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model> { // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer|null[0]
+            final val descriptor // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model) // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.model.change.ChangeAuthor.Model){}[0]
+        }
+
+        final object Companion { // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model> // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Model.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Companion|null[0]
+        final const val MAX_NAME_LENGTH // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Companion.MAX_NAME_LENGTH|{}MAX_NAME_LENGTH[0]
+            final fun <get-MAX_NAME_LENGTH>(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Companion.MAX_NAME_LENGTH.<get-MAX_NAME_LENGTH>|<get-MAX_NAME_LENGTH>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.model.change/ChangeAuthor> // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.github.valerioisufi.pageboard.model.change/ChangeAuthor.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
 sealed interface io.github.valerioisufi.pageboard.model.change/DocumentChange { // io.github.valerioisufi.pageboard.model.change/DocumentChange|null[0]
     open val changesNothing // io.github.valerioisufi.pageboard.model.change/DocumentChange.changesNothing|{}changesNothing[0]
         open fun <get-changesNothing>(): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/DocumentChange.changesNothing.<get-changesNothing>|<get-changesNothing>(){}[0]
@@ -795,7 +834,7 @@ final class io.github.valerioisufi.pageboard.model.change/DocumentSession { // i
     final fun lastApplied(kotlin/String): kotlin/Long // io.github.valerioisufi.pageboard.model.change/DocumentSession.lastApplied|lastApplied(kotlin.String){}[0]
     final fun receive(io.github.valerioisufi.pageboard.model.change/Operation): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/DocumentSession.receive|receive(io.github.valerioisufi.pageboard.model.change.Operation){}[0]
     final fun removeObserver(io.github.valerioisufi.pageboard.model.change/ChangeObserver) // io.github.valerioisufi.pageboard.model.change/DocumentSession.removeObserver|removeObserver(io.github.valerioisufi.pageboard.model.change.ChangeObserver){}[0]
-    final fun submit(io.github.valerioisufi.pageboard.model.change/DocumentChange, io.github.valerioisufi.pageboard.model.change/ChangeOrigin = ...): io.github.valerioisufi.pageboard.model.change/DocumentChange? // io.github.valerioisufi.pageboard.model.change/DocumentSession.submit|submit(io.github.valerioisufi.pageboard.model.change.DocumentChange;io.github.valerioisufi.pageboard.model.change.ChangeOrigin){}[0]
+    final fun submit(io.github.valerioisufi.pageboard.model.change/DocumentChange, io.github.valerioisufi.pageboard.model.change/ChangeOrigin = ..., io.github.valerioisufi.pageboard.model.change/ChangeAuthor? = ...): io.github.valerioisufi.pageboard.model.change/DocumentChange? // io.github.valerioisufi.pageboard.model.change/DocumentSession.submit|submit(io.github.valerioisufi.pageboard.model.change.DocumentChange;io.github.valerioisufi.pageboard.model.change.ChangeOrigin;io.github.valerioisufi.pageboard.model.change.ChangeAuthor?){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.model.change/DocumentSnapshot { // io.github.valerioisufi.pageboard.model.change/DocumentSnapshot|null[0]
@@ -1099,8 +1138,10 @@ final class io.github.valerioisufi.pageboard.model.change/MovePages : io.github.
 }
 
 final class io.github.valerioisufi.pageboard.model.change/Operation { // io.github.valerioisufi.pageboard.model.change/Operation|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.model.change/OperationId, io.github.valerioisufi.pageboard.model/Stamp, io.github.valerioisufi.pageboard.model.change/DocumentChange) // io.github.valerioisufi.pageboard.model.change/Operation.<init>|<init>(io.github.valerioisufi.pageboard.model.change.OperationId;io.github.valerioisufi.pageboard.model.Stamp;io.github.valerioisufi.pageboard.model.change.DocumentChange){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.model.change/OperationId, io.github.valerioisufi.pageboard.model/Stamp, io.github.valerioisufi.pageboard.model.change/DocumentChange, io.github.valerioisufi.pageboard.model.change/ChangeAuthor? = ...) // io.github.valerioisufi.pageboard.model.change/Operation.<init>|<init>(io.github.valerioisufi.pageboard.model.change.OperationId;io.github.valerioisufi.pageboard.model.Stamp;io.github.valerioisufi.pageboard.model.change.DocumentChange;io.github.valerioisufi.pageboard.model.change.ChangeAuthor?){}[0]
 
+    final val author // io.github.valerioisufi.pageboard.model.change/Operation.author|{}author[0]
+        final fun <get-author>(): io.github.valerioisufi.pageboard.model.change/ChangeAuthor? // io.github.valerioisufi.pageboard.model.change/Operation.author.<get-author>|<get-author>(){}[0]
     final val change // io.github.valerioisufi.pageboard.model.change/Operation.change|{}change[0]
         final fun <get-change>(): io.github.valerioisufi.pageboard.model.change/DocumentChange // io.github.valerioisufi.pageboard.model.change/Operation.change.<get-change>|<get-change>(){}[0]
     final val id // io.github.valerioisufi.pageboard.model.change/Operation.id|{}id[0]
@@ -1111,7 +1152,8 @@ final class io.github.valerioisufi.pageboard.model.change/Operation { // io.gith
     final fun component1(): io.github.valerioisufi.pageboard.model.change/OperationId // io.github.valerioisufi.pageboard.model.change/Operation.component1|component1(){}[0]
     final fun component2(): io.github.valerioisufi.pageboard.model/Stamp // io.github.valerioisufi.pageboard.model.change/Operation.component2|component2(){}[0]
     final fun component3(): io.github.valerioisufi.pageboard.model.change/DocumentChange // io.github.valerioisufi.pageboard.model.change/Operation.component3|component3(){}[0]
-    final fun copy(io.github.valerioisufi.pageboard.model.change/OperationId = ..., io.github.valerioisufi.pageboard.model/Stamp = ..., io.github.valerioisufi.pageboard.model.change/DocumentChange = ...): io.github.valerioisufi.pageboard.model.change/Operation // io.github.valerioisufi.pageboard.model.change/Operation.copy|copy(io.github.valerioisufi.pageboard.model.change.OperationId;io.github.valerioisufi.pageboard.model.Stamp;io.github.valerioisufi.pageboard.model.change.DocumentChange){}[0]
+    final fun component4(): io.github.valerioisufi.pageboard.model.change/ChangeAuthor? // io.github.valerioisufi.pageboard.model.change/Operation.component4|component4(){}[0]
+    final fun copy(io.github.valerioisufi.pageboard.model.change/OperationId = ..., io.github.valerioisufi.pageboard.model/Stamp = ..., io.github.valerioisufi.pageboard.model.change/DocumentChange = ..., io.github.valerioisufi.pageboard.model.change/ChangeAuthor? = ...): io.github.valerioisufi.pageboard.model.change/Operation // io.github.valerioisufi.pageboard.model.change/Operation.copy|copy(io.github.valerioisufi.pageboard.model.change.OperationId;io.github.valerioisufi.pageboard.model.Stamp;io.github.valerioisufi.pageboard.model.change.DocumentChange;io.github.valerioisufi.pageboard.model.change.ChangeAuthor?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/Operation.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/Operation.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.model.change/Operation.toString|toString(){}[0]

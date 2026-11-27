@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.agent
 import io.github.valerioisufi.pageboard.model.Document
 import io.github.valerioisufi.pageboard.model.TextAlignment
 import io.github.valerioisufi.pageboard.model.change.AddElements
+import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.CompositeChange
 import io.github.valerioisufi.pageboard.model.change.CopiedContent
 import io.github.valerioisufi.pageboard.model.change.DocumentChange
@@ -56,12 +57,14 @@ public class ProposalApplier(private val engines: AgentEngines = AgentEngines())
      * @param chosen the places chosen by the user, by index in [items] and in the order of the pieces.
      * @param copies what the items copying from a document copy, taken from it as it is now, by index in
      *   [items]: an item copying with none is stale.
+     * @param author who wrote the items (the model of the proposal), carried by the operation.
      */
     public fun apply(
         session: DocumentSession,
         items: List<ProposalItem>,
         chosen: Map<Int, List<ChosenPlace>> = emptyMap(),
-        copies: Map<Int, CopiedContent> = emptyMap()
+        copies: Map<Int, CopiedContent> = emptyMap(),
+        author: ChangeAuthor? = null
     ): AppliedProposal {
         val document = session.document
         if (session.isReadOnly) return AppliedProposal(items.map { ItemOutcome.STALE }, null)
@@ -127,7 +130,7 @@ public class ProposalApplier(private val engines: AgentEngines = AgentEngines())
             ItemOutcome.ACCEPTED
         }
         if (changes.isEmpty()) return AppliedProposal(outcomes, null, plan)
-        val inverse = session.submit(CompositeChange(changes))
+        val inverse = session.submit(CompositeChange(changes), author = author)
         val shown = document.pages.flatMap { page -> page.elements().filter { it.removed == null } }.associateBy { it.id }
         val changed = touched.map { ids -> ids.mapNotNull { id -> shown[id]?.let { ElementRef(id, it.elementBase()) } } }
         return AppliedProposal(outcomes, inverse, plan, changed)
