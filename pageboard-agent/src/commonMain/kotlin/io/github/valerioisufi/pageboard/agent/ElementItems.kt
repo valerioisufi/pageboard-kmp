@@ -29,6 +29,8 @@ import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.model.newElementId
 import io.github.valerioisufi.pageboard.model.change.PlaceElements as PlaceChange
 import io.github.valerioisufi.pageboard.model.change.RemoveElements as RemoveChange
+import io.github.valerioisufi.pageboard.model.change.RestyleStrokes
+import io.github.valerioisufi.pageboard.model.change.StrokeStyle
 import io.github.valerioisufi.pageboard.model.change.ReorderElements as ReorderChange
 
 /**
@@ -169,15 +171,15 @@ internal object ElementItems {
         }
         is ProposalItem.RestyleStroke -> {
             val (page, stroke) = findStroke(document, item.stroke)!!
-            val data = stroke.toData()
+            val brush = stroke.baseBrush
             // The width asked is the one drawn: the stroke may be scaled by its placement
             val scale = stroke.transform.toMatrix().scaleFactor.takeIf { it > 0f } ?: 1f
-            val copy = data.copy(
-                id = newElementId(),
-                color = item.color?.let { parseColor(it) } ?: data.color,
-                size = item.width?.let { it / scale } ?: data.size
+            val style = StrokeStyle(
+                id = stroke.id,
+                color = item.color?.let { parseColor(it) } ?: brush.color,
+                size = item.width?.let { it / scale } ?: brush.size
             )
-            listOf(RemoveChange(page.id, listOf(stroke.id)), AddElements(page.id, listOf(copy)))
+            listOf(RestyleStrokes(page.id, listOf(style)))
         }
         is ProposalItem.AddImage -> {
             // Its box was found when it was proposed (see DocumentTools)

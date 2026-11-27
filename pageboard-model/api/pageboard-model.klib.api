@@ -1631,6 +1631,44 @@ final class io.github.valerioisufi.pageboard.model.change/RestyleMarkups : io.gi
     }
 }
 
+final class io.github.valerioisufi.pageboard.model.change/RestyleStrokes : io.github.valerioisufi.pageboard.model.change/DocumentChange { // io.github.valerioisufi.pageboard.model.change/RestyleStrokes|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<io.github.valerioisufi.pageboard.model.change/StrokeStyle>) // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.<init>|<init>(kotlin.String;kotlin.collections.List<io.github.valerioisufi.pageboard.model.change.StrokeStyle>){}[0]
+
+    final val pageId // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.pageId|{}pageId[0]
+        final fun <get-pageId>(): kotlin/String // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.pageId.<get-pageId>|<get-pageId>(){}[0]
+    final val styles // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.styles|{}styles[0]
+        final fun <get-styles>(): kotlin.collections/List<io.github.valerioisufi.pageboard.model.change/StrokeStyle> // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.styles.<get-styles>|<get-styles>(){}[0]
+
+    final fun applyTo(io.github.valerioisufi.pageboard.model.change/ChangeContext): io.github.valerioisufi.pageboard.model.change/DocumentChange? // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.applyTo|applyTo(io.github.valerioisufi.pageboard.model.change.ChangeContext){}[0]
+    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<io.github.valerioisufi.pageboard.model.change/StrokeStyle> // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.model.change/StrokeStyle> = ...): io.github.valerioisufi.pageboard.model.change/RestyleStrokes // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.copy|copy(kotlin.String;kotlin.collections.List<io.github.valerioisufi.pageboard.model.change.StrokeStyle>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.hashCode|hashCode(){}[0]
+    final fun isValid(): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.isValid|isValid(){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.model.change/RestyleStrokes> { // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.model.change/RestyleStrokes // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.model.change/RestyleStrokes) // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.model.change.RestyleStrokes){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion|null[0]
+        final const val MAX_SIZE // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.MAX_SIZE|{}MAX_SIZE[0]
+            final fun <get-MAX_SIZE>(): kotlin/Float // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.MAX_SIZE.<get-MAX_SIZE>|<get-MAX_SIZE>(){}[0]
+        final const val MAX_STYLES // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.MAX_STYLES|{}MAX_STYLES[0]
+            final fun <get-MAX_STYLES>(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.MAX_STYLES.<get-MAX_STYLES>|<get-MAX_STYLES>(){}[0]
+
+        final val $childSerializers // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.model.change/RestyleStrokes> // io.github.valerioisufi.pageboard.model.change/RestyleStrokes.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.model.change/SetDocumentDefaults : io.github.valerioisufi.pageboard.model.change/DocumentChange { // io.github.valerioisufi.pageboard.model.change/SetDocumentDefaults|null[0]
     constructor <init>(kotlin/Float, kotlin/Float, io.github.valerioisufi.pageboard.model/PageBackground) // io.github.valerioisufi.pageboard.model.change/SetDocumentDefaults.<init>|<init>(kotlin.Float;kotlin.Float;io.github.valerioisufi.pageboard.model.PageBackground){}[0]
 
@@ -1790,6 +1828,38 @@ final class io.github.valerioisufi.pageboard.model.change/StrokePlacement : io.g
 
     final object Companion { // io.github.valerioisufi.pageboard.model.change/StrokePlacement.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.model.change/StrokePlacement> // io.github.valerioisufi.pageboard.model.change/StrokePlacement.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.model.change/StrokeStyle { // io.github.valerioisufi.pageboard.model.change/StrokeStyle|null[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin/Float) // io.github.valerioisufi.pageboard.model.change/StrokeStyle.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Float){}[0]
+
+    final val color // io.github.valerioisufi.pageboard.model.change/StrokeStyle.color|{}color[0]
+        final fun <get-color>(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/StrokeStyle.color.<get-color>|<get-color>(){}[0]
+    final val id // io.github.valerioisufi.pageboard.model.change/StrokeStyle.id|{}id[0]
+        final fun <get-id>(): kotlin/String // io.github.valerioisufi.pageboard.model.change/StrokeStyle.id.<get-id>|<get-id>(){}[0]
+    final val size // io.github.valerioisufi.pageboard.model.change/StrokeStyle.size|{}size[0]
+        final fun <get-size>(): kotlin/Float // io.github.valerioisufi.pageboard.model.change/StrokeStyle.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.model.change/StrokeStyle.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/StrokeStyle.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // io.github.valerioisufi.pageboard.model.change/StrokeStyle.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlin/Float = ...): io.github.valerioisufi.pageboard.model.change/StrokeStyle // io.github.valerioisufi.pageboard.model.change/StrokeStyle.copy|copy(kotlin.String;kotlin.Int;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.model.change/StrokeStyle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.model.change/StrokeStyle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.model.change/StrokeStyle.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.model.change/StrokeStyle> { // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.model.change/StrokeStyle // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.model.change/StrokeStyle) // io.github.valerioisufi.pageboard.model.change/StrokeStyle.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.model.change.StrokeStyle){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.model.change/StrokeStyle.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.model.change/StrokeStyle> // io.github.valerioisufi.pageboard.model.change/StrokeStyle.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -3867,16 +3937,16 @@ final class io.github.valerioisufi.pageboard.model/Stamp : kotlin/Comparable<io.
 final class io.github.valerioisufi.pageboard.model/StrokeElement : io.github.valerioisufi.pageboard.model/PageElement { // io.github.valerioisufi.pageboard.model/StrokeElement|null[0]
     constructor <init>(kotlin/String = ..., io.github.valerioisufi.pageboard.model/StrokeMesh, io.github.valerioisufi.pageboard.model/BrushConfig, io.github.valerioisufi.pageboard.model.geometry/AffineTransform = ...) // io.github.valerioisufi.pageboard.model/StrokeElement.<init>|<init>(kotlin.String;io.github.valerioisufi.pageboard.model.StrokeMesh;io.github.valerioisufi.pageboard.model.BrushConfig;io.github.valerioisufi.pageboard.model.geometry.AffineTransform){}[0]
 
-    final val baseBrush // io.github.valerioisufi.pageboard.model/StrokeElement.baseBrush|{}baseBrush[0]
-        final fun <get-baseBrush>(): io.github.valerioisufi.pageboard.model/BrushConfig // io.github.valerioisufi.pageboard.model/StrokeElement.baseBrush.<get-baseBrush>|<get-baseBrush>(){}[0]
-    final val baseMesh // io.github.valerioisufi.pageboard.model/StrokeElement.baseMesh|{}baseMesh[0]
-        final fun <get-baseMesh>(): io.github.valerioisufi.pageboard.model/StrokeMesh // io.github.valerioisufi.pageboard.model/StrokeElement.baseMesh.<get-baseMesh>|<get-baseMesh>(){}[0]
     final val id // io.github.valerioisufi.pageboard.model/StrokeElement.id|{}id[0]
         final fun <get-id>(): kotlin/String // io.github.valerioisufi.pageboard.model/StrokeElement.id.<get-id>|<get-id>(){}[0]
 
     final var added // io.github.valerioisufi.pageboard.model/StrokeElement.added|{}added[0]
         final fun <get-added>(): io.github.valerioisufi.pageboard.model/Stamp // io.github.valerioisufi.pageboard.model/StrokeElement.added.<get-added>|<get-added>(){}[0]
         final fun <set-added>(io.github.valerioisufi.pageboard.model/Stamp) // io.github.valerioisufi.pageboard.model/StrokeElement.added.<set-added>|<set-added>(io.github.valerioisufi.pageboard.model.Stamp){}[0]
+    final var baseBrush // io.github.valerioisufi.pageboard.model/StrokeElement.baseBrush|{}baseBrush[0]
+        final fun <get-baseBrush>(): io.github.valerioisufi.pageboard.model/BrushConfig // io.github.valerioisufi.pageboard.model/StrokeElement.baseBrush.<get-baseBrush>|<get-baseBrush>(){}[0]
+    final var baseMesh // io.github.valerioisufi.pageboard.model/StrokeElement.baseMesh|{}baseMesh[0]
+        final fun <get-baseMesh>(): io.github.valerioisufi.pageboard.model/StrokeMesh // io.github.valerioisufi.pageboard.model/StrokeElement.baseMesh.<get-baseMesh>|<get-baseMesh>(){}[0]
     final var bounds // io.github.valerioisufi.pageboard.model/StrokeElement.bounds|{}bounds[0]
         final fun <get-bounds>(): io.github.valerioisufi.pageboard.model.geometry/Rect // io.github.valerioisufi.pageboard.model/StrokeElement.bounds.<get-bounds>|<get-bounds>(){}[0]
     final var brushConfig // io.github.valerioisufi.pageboard.model/StrokeElement.brushConfig|{}brushConfig[0]

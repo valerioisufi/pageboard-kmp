@@ -96,11 +96,15 @@ public class StrokeElement(
     @Volatile override var layerId: String? = null
     override var layerVersion: Stamp = Stamp.ZERO
 
-    /** Geometry of the stroke as it was drawn. */
-    public val baseMesh: StrokeMesh = mesh
+    /** Geometry of the stroke as it was drawn (modeled again when it is restyled, see [restyle]). */
+    @Volatile
+    public var baseMesh: StrokeMesh = mesh
+        private set
 
-    /** Brush of the stroke as it was drawn. */
-    public val baseBrush: BrushConfig = brushConfig
+    /** Brush of the stroke as it was drawn, or as it was restyled since (see [restyle]). */
+    @Volatile
+    public var baseBrush: BrushConfig = brushConfig
+        private set
 
     /** Placement of [baseMesh] on the page. */
     @Volatile
@@ -132,6 +136,25 @@ public class StrokeElement(
         mesh = placed
         brushConfig = if (transform.isIdentity) baseBrush else baseBrush.copy(size = baseBrush.size * scale, epsilon = baseBrush.epsilon * scale)
         bounds = placed.computeBounds()
+    }
+
+    /**
+     * Gives the stroke the brush [brush] (its color and its width as drawn), its inputs kept and
+     * modeled again by [modeller] (the one of its document), placed where it is.
+     */
+    internal fun restyle(brush: BrushConfig, modeller: StrokeModeller) {
+        val points = baseMesh.points
+        baseMesh = modeller.buildMesh(points, brush, baseMesh.inputToolType)?.withPoints(points) ?: StrokeMesh(
+            positions = floatArrayOf(),
+            indices = shortArrayOf(),
+            color = brush.color,
+            tool = brush.tool,
+            size = brush.size,
+            points = points,
+            inputToolType = baseMesh.inputToolType
+        )
+        baseBrush = brush
+        place(transform)
     }
 }
 

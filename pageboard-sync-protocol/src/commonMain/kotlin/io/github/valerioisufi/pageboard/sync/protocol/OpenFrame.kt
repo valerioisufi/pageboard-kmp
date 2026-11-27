@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.Cbor
 
 /**
- * The version of the protocol of the synchronization. 5: custom font family (`fontFamily`),
+ * The version of the protocol of the synchronization. 6: what the first release carries
+ * (`docs/plans/protocol-6.md`): strokes restyled keeping their id (`restyleStrokes`). 5: custom font family (`fontFamily`),
  * cross-box list numbering continuation (`continueNumberingFrom`), and manual chain height
  * (`maxHeight`) on texts (`docs/plans/text-editor-enhancements.md`). 4: a document shared on its
  * own and through shared folders at once, the memberships of its other accesses given to check
@@ -17,7 +18,7 @@ import kotlinx.serialization.cbor.Cbor
  * the signed operations ([OperationProof]), its format recorded again while the applications were
  * on the devices of their author only.
  */
-public const val PROTOCOL_VERSION: Int = 5
+public const val PROTOCOL_VERSION: Int = 6
 
 /**
  * The first frame of a connection, in clear: the version of the protocol and the document the

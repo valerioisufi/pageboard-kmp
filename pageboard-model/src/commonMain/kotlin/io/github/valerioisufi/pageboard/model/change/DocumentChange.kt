@@ -16,6 +16,7 @@ import io.github.valerioisufi.pageboard.model.PageLayer
 import io.github.valerioisufi.pageboard.model.PageLayerData
 import io.github.valerioisufi.pageboard.model.Stamp
 import io.github.valerioisufi.pageboard.model.StrokeModeller
+import io.github.valerioisufi.pageboard.model.remodelingBrush
 import io.github.valerioisufi.pageboard.model.TextMarkupKind
 import io.github.valerioisufi.pageboard.model.Versions
 import io.github.valerioisufi.pageboard.model.geometry.AffineTransform
@@ -177,7 +178,7 @@ public data class AddElements(val pageId: String, val elements: List<ElementData
             val contentChanged = when {
                 element is TextElement && data is TextData -> context.writeText(holder, element, data)
                 element.updated < stamp -> {
-                    writeContent(element, data)
+                    writeContent(element, data, document.strokeModeller)
                     element.updated = stamp
                     true
                 }
@@ -646,6 +647,50 @@ public data class RestyleMarkups(val pageId: String, val styles: List<MarkupStyl
         val inverse = if (previous.isEmpty()) null else RestyleMarkups(pageId, previous)
         hint?.let { context.contentChanged(it, inverse) }
         return inverse
+    }
+}
+
+/** The color and the width (as drawn, before its placement scales it) of the stroke [id]. */
+@Serializable
+public data class StrokeStyle(val id: String, val color: Int, val size: Float)
+
+/**
+ * Changes the color and the width of strokes of the page [pageId] (or of the page another device
+ * moved them to), each one keeping its id: a stroke takes its style when its last one is older
+ * than this change, and is modeled again from its inputs.
+ */
+@Serializable
+@SerialName("restyleStrokes")
+public data class RestyleStrokes(val pageId: String, val styles: List<StrokeStyle>) : DocumentChange {
+    override fun isValid(): Boolean =
+        pageId.isNotBlank() && styles.size <= MAX_STYLES &&
+            styles.all { it.id.isNotBlank() && it.size.isFinite() && it.size > 0f && it.size <= MAX_SIZE }
+
+    override fun applyTo(context: ChangeContext): DocumentChange? {
+        val document = context.document
+        val hint = document.anyPage(pageId)
+        val previous = mutableListOf<StrokeStyle>()
+        for (style in styles) {
+            val (page, element) = document.findAnyElement(style.id, hint) ?: continue
+            val stroke = element as? StrokeElement ?: continue
+            if (stroke.updated >= context.stamp) continue
+            val brush = stroke.baseBrush
+            previous.add(StrokeStyle(stroke.id, brush.color, brush.size))
+            stroke.restyle(remodelingBrush(brush.tool, style.size, style.color), document.strokeModeller)
+            stroke.updated = context.stamp
+            context.effects.saved(page, stroke)
+        }
+        val inverse = if (previous.isEmpty()) null else RestyleStrokes(pageId, previous)
+        hint?.let { context.contentChanged(it, inverse) }
+        return inverse
+    }
+
+    public companion object {
+        /** The most strokes restyled by one change (what another device sends is bounded). */
+        public const val MAX_STYLES: Int = 10_000
+
+        /** The widest stroke, in millimeters: wider than any page. */
+        public const val MAX_SIZE: Float = 1_000f
     }
 }
 

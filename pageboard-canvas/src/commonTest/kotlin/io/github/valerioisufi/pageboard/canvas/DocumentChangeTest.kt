@@ -38,6 +38,8 @@ import io.github.valerioisufi.pageboard.model.change.PlaceElements
 import io.github.valerioisufi.pageboard.model.change.RemoveElements
 import io.github.valerioisufi.pageboard.model.change.RemovePage
 import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
+import io.github.valerioisufi.pageboard.model.change.RestyleStrokes
+import io.github.valerioisufi.pageboard.model.change.StrokeStyle
 import io.github.valerioisufi.pageboard.model.change.SetDocumentDefaults
 import io.github.valerioisufi.pageboard.model.change.SetPageFormat
 import io.github.valerioisufi.pageboard.model.change.StrokePlacement
@@ -202,6 +204,22 @@ class DocumentChangeTest {
         assertUndoable(document, RestyleMarkups(second.id, listOf(MarkupStyle(markup.id, TextMarkupKind.STRIKEOUT, 0xFF000000.toInt())))) {
             assertEquals(TextMarkupKind.STRIKEOUT, markup.kind)
         }
+    }
+
+    @Test
+    fun strokesAreRestyledKeepingTheirIds() {
+        val document = documentWithContent()
+        val page = document.pages[0]
+        val stroke = page.strokes.first()
+        assertUndoable(document, RestyleStrokes(page.id, listOf(StrokeStyle(stroke.id, 0xFFC0392B.toInt(), 3f)))) {
+            assertSame(stroke, page.strokes.first())
+            assertEquals(0xFFC0392B.toInt(), stroke.brushConfig.color)
+            assertEquals(3f, stroke.baseBrush.size)
+            assertEquals(stroke.baseMesh.points, stroke.toData().points)
+        }
+        // A width that no stroke has, from another device, is refused before it is applied
+        assertTrue(!RestyleStrokes(page.id, listOf(StrokeStyle(stroke.id, 0, Float.NaN))).isValid())
+        assertTrue(!RestyleStrokes(page.id, listOf(StrokeStyle(stroke.id, 0, RestyleStrokes.MAX_SIZE * 2))).isValid())
     }
 
     @Test

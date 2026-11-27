@@ -22,6 +22,7 @@ import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.store.testing.checkCatalogOfBefore
 import io.github.valerioisufi.pageboard.store.testing.checkFolderOperations
 import io.github.valerioisufi.pageboard.store.testing.checkInk
+import io.github.valerioisufi.pageboard.store.testing.checkRestyledStrokes
 import io.github.valerioisufi.pageboard.store.testing.checkOutline
 import io.github.valerioisufi.pageboard.store.testing.checkPageFingerprint
 import io.github.valerioisufi.pageboard.store.testing.checkTrash
@@ -291,6 +292,11 @@ class KeyValueDocumentStoreTest {
     @Test
     fun theInkIsReadWithoutModelingTheStrokes() = runTest {
         checkInk(KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope))
+    }
+
+    @Test
+    fun aStrokeRestyledIsKeptInPlace() = runTest {
+        checkRestyledStrokes(KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope))
     }
 
     @Test

@@ -17,6 +17,7 @@ import io.github.valerioisufi.pageboard.model.change.RemovePage
 import io.github.valerioisufi.pageboard.model.change.RenameDocument
 import io.github.valerioisufi.pageboard.model.change.ReorderElements
 import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
+import io.github.valerioisufi.pageboard.model.change.RestyleStrokes
 import io.github.valerioisufi.pageboard.model.change.SetDocumentDefaults
 import io.github.valerioisufi.pageboard.model.change.SetPageFormat
 import io.github.valerioisufi.pageboard.model.change.UpdateElementContent
@@ -161,6 +162,7 @@ internal fun unchangedSince(document: Document, change: DocumentChange, stamp: S
             elementsUnchanged(change.toPageId, change.placements.map { it.id })
         is ReorderElements -> elementsUnchanged(change.pageId, change.orders.map { it.id })
         is RestyleMarkups -> elementsUnchanged(change.pageId, change.styles.map { it.id })
+        is RestyleStrokes -> elementsUnchanged(change.pageId, change.styles.map { it.id })
         is UpdateElementContent -> elementsUnchanged(change.pageId, listOf(change.id))
         is AddPage -> pageUnchanged(change.page.id)
         is RemovePage -> pageUnchanged(change.pageId)

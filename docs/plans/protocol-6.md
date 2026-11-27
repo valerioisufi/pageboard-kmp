@@ -57,8 +57,8 @@ Variations).
    that device only. A page removed is hidden by `RemovePage` on every device. What stays local is
    the trash of a document shared alone, outside any shared folder: its sharing is the document, not
    where it is (`shared-folders.md` decision on documents shared apart).
-9. **A clock far ahead is told on one side only** (`reliability-fixes.md`, on `feat/reliability-fixes`,
-   not merged): the device that refuses the changes stamped more than an hour ahead shows
+9. **A clock far ahead is told on one side only** (`reliability-fixes.md`, in main since f7a78ea5):
+   the device that refuses the changes stamped more than an hour ahead shows
    `RefusedChanges.Reason.CLOCK_AHEAD`; the device whose clock is ahead sees the connection close
    and learns nothing.
 
@@ -133,7 +133,7 @@ Variations).
   of the device (`union.deviceOf(replica)`, as `WaitingChanges` does), the device a member of the
   document. A presence that does not check is dropped and counted; it does not fail the connection
   (the device relaying may be honest, the one that made it may not be connected).
-* Signing costs one Ed25519 signature per message (tens of microseconds), at most as often as the
+* Signing costs one ECDSA P-256 signature per message (`DeviceIdentity`, well under a millisecond), at most as often as the
   presence is sent today (its rate is bounded by `SyncEngine`).
 
 ### The items beside a document signed
@@ -184,11 +184,11 @@ modules included.
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | `PROTOCOL_VERSION` 6; `RestyleStrokes` (model, both stores, convergence and undo tests); `restyle_stroke` of the models keeping the id; `CLAUDE.md` (version 6) | To do |
+| 1 | `PROTOCOL_VERSION` 6; `RestyleStrokes` (model, both stores, convergence and undo tests); `restyle_stroke` of the models keeping the id; `CLAUDE.md` (version 6) | Done: `RestyleStrokes`/`StrokeStyle`, `StrokeElement.restyle` (its inputs modeled again); the random convergence test found that an `AddElements` of a stroke already there took the stamp of its style without its style: `writeContent` now writes the style of a stroke too; `checkRestyledStrokes` run by both stores; decision 7 of `agent-full-access.md` reverted. ABI of model and store-testing recorded on purpose |
 | 2 | `ChangeAuthor` on `Operation`; `DocumentSession.submit(…, author)`; `AgentSession` marking the proposals accepted; Room 29 with the `author` column, `MigrationTestHelper` test 28 → 29; `KeyValueDocumentStore` reading the operations of before (test) | To do |
 | 3 | The presence signed and checked; tests: a presence forged for another replica dropped, a relayed one checked, the connection kept | To do |
 | 4 | The items signed (`ItemVersion`), hashed, checked; `DocumentAttachments` told the device; `CombinedAttachments`; the lecture stamps bounded; tests: a wrong hash, a wrong signer, a relayed version, a stamp ahead | To do |
-| 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges` after the rebase on `feat/reliability-fixes`, see the decisions) | To do |
+| 5 | `Closing(reason)` with `CLOCK_AHEAD`; the device closed on told (its `RefusedChanges`) | To do |
 
 ## Decisions
 
@@ -203,9 +203,8 @@ modules included.
 5. **The readings of the handwriting: only the way for them** (`CombinedAttachments` and the signed
    items); what is shared, when, and the format of a reading come with the feature, without a change
    of the protocol.
-6. **The `Closing` of phase 5 is made on this branch**; the `RefusedChanges.Reason.CLOCK_AHEAD` it
-   reports to is on `feat/reliability-fixes`: phase 5 waits for the rebase on that branch, or adds
-   the reason itself if this branch goes first (revertible).
+6. **The `Closing` of phase 5 reports to `RefusedChanges.Reason.CLOCK_AHEAD`** of `reliability-fixes.md`
+   (this branch was rebased on main once it had it, 2026-11-27).
 
 ## Left for later
 

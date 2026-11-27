@@ -40,6 +40,8 @@ import io.github.valerioisufi.pageboard.model.change.RemovePage
 import io.github.valerioisufi.pageboard.model.change.RenameDocument
 import io.github.valerioisufi.pageboard.model.change.ReorderElements
 import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
+import io.github.valerioisufi.pageboard.model.change.RestyleStrokes
+import io.github.valerioisufi.pageboard.model.change.StrokeStyle
 import io.github.valerioisufi.pageboard.model.change.SetDocumentDefaults
 import io.github.valerioisufi.pageboard.model.change.SetPageFormat
 import io.github.valerioisufi.pageboard.model.change.StackMove
@@ -232,7 +234,7 @@ class ConvergenceTest {
         val page = document.pages[random.nextInt(document.pages.size)]
         val elements = page.elements()
         fun someElements(): List<PageElement> = elements.shuffled(random).take(random.nextInt(1, 4))
-        return when (random.nextInt(14)) {
+        return when (random.nextInt(15)) {
             0, 1 -> AddElements.of(page, List(random.nextInt(1, 3)) { stroke(random.nextFloat() * 100f, random.nextFloat() * 100f) } + text("t${random.nextInt(100)}"))
             2 -> if (elements.isEmpty()) null else RemoveElements.of(page, someElements())
             3 -> {
@@ -269,6 +271,9 @@ class ConvergenceTest {
                     val (below, above) = stack[at - 1].order to stack[at].order
                     if (below >= above) null else ReorderElements(page.id, listOf(ElementOrdering(stack.random(random).id, ElementOrder.between(below, above))))
                 }
+            }
+            13 -> page.strokes.toList().takeIf { it.isNotEmpty() }?.let { strokes ->
+                RestyleStrokes(page.id, strokes.shuffled(random).take(2).map { StrokeStyle(it.id, random.nextInt(10), 0.5f + random.nextInt(4)) })
             }
             else -> page.markups.firstOrNull()?.let {
                 RestyleMarkups(page.id, listOf(MarkupStyle(it.id, TextMarkupKind.entries.random(random), random.nextInt(10))))

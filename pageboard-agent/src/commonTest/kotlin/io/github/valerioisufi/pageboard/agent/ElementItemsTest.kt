@@ -25,11 +25,10 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -289,17 +288,17 @@ class ElementItemsTest {
     }
 
     @Test
-    fun aStrokeIsRestyledAsACopyInItsPlace() = runTest {
+    fun aStrokeIsRestyledInPlaceKeepingItsId() = runTest {
         val setup = setup(this, backgroundScope)
         val stroke = setup.addStroke()
         val box = stroke.bounds
         setup.propose(item("restyle_stroke") { put("stroke", stroke.id); put("base", setup.bases().getValue(stroke.id)); put("color", "#C0392B"); put("width", 2f) })
         val shown = setup.page.strokes.filter { it.removed == null }.single()
-        assertNotEquals(stroke.id, shown.id)
+        assertSame(stroke, shown)
         assertEquals(0xFFC0392B.toInt(), shown.brushConfig.color)
         assertEquals(2f, shown.brushConfig.size)
         assertEquals(box.left, shown.bounds.left, 1f)
-        assertTrue(stroke.removed != null)
+        assertEquals(1, setup.page.strokes.size)
     }
 
     @Test
@@ -410,7 +409,7 @@ class ElementItemsTest {
         assertTrue(other.receive(sent))
         fun shown(page: Page) = page.elements().filter { it.removed == null }.map { it.id to (page.boundsOf(it)?.left ?: 0f) }.sortedBy { it.first }
         assertEquals(shown(setup.page), shown(other.document.pages[0]))
-        assertFalse(other.document.pages[0].strokes.any { it.removed == null && it.id == stroke.id })
+        assertEquals(0xFFC0392B.toInt(), other.document.pages[0].strokes.single { it.id == stroke.id }.brushConfig.color)
     }
 
     @Test

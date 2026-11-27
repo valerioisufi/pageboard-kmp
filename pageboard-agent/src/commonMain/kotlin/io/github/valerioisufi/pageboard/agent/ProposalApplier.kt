@@ -12,6 +12,7 @@ import io.github.valerioisufi.pageboard.model.change.RemoveElements
 import io.github.valerioisufi.pageboard.model.change.ReorderElements
 import io.github.valerioisufi.pageboard.model.change.TextData
 import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
+import io.github.valerioisufi.pageboard.model.change.RestyleStrokes
 import io.github.valerioisufi.pageboard.model.change.UpdateElementContent
 import io.github.valerioisufi.pageboard.model.change.UpdateTexts
 import io.github.valerioisufi.pageboard.model.change.toData
@@ -140,6 +141,7 @@ public class ProposalApplier(private val engines: AgentEngines = AgentEngines())
         is ReorderElements -> orders.map { it.id }
         is UpdateElementContent -> listOf(id)
         is RestyleMarkups -> styles.map { it.id }
+        is RestyleStrokes -> styles.map { it.id }
         is CompositeChange -> this.changes.flatMap { it.elementsLeft() }
         else -> emptyList()
     }

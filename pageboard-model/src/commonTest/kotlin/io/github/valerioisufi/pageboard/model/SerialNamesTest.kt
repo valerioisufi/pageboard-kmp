@@ -49,6 +49,7 @@ class SerialNamesTest {
                 "renameDocument",
                 "reorderElements",
                 "restyleMarkups",
+                "restyleStrokes",
                 "setDocumentDefaults",
                 "setPageFormat",
                 "updateContent",

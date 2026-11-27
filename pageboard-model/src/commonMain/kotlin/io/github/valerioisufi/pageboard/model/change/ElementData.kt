@@ -437,10 +437,18 @@ public fun ElementData.placement(): Placement? = when (this) {
 
 /**
  * Writes the content of [data] (the same element) into [element]: the text and its format, the
- * style of a mark (what never changes, e.g. the inputs of a stroke, is not written).
+ * style of a mark, the style of a stroke, modeled again by [modeller] (what never changes, the
+ * inputs of a stroke, is not written).
  */
-internal fun writeContent(element: PageElement, data: ElementData) {
+internal fun writeContent(element: PageElement, data: ElementData, modeller: StrokeModeller = KotlinStrokeModeller) {
     when {
+        element is StrokeElement && data is StrokeData -> {
+            // Its style (see RestyleStrokes): its inputs never change
+            val brush = element.baseBrush
+            if (brush.tool != data.tool || brush.size != data.size || brush.color != data.color) {
+                element.restyle(remodelingBrush(data.tool, data.size, data.color), modeller)
+            }
+        }
         element is TextElement && data is TextData -> {
             element.text = data.text
             element.alignment = data.alignment

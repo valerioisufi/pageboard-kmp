@@ -2451,6 +2451,43 @@ public final class io/github/valerioisufi/pageboard/model/change/RestyleMarkups$
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class io/github/valerioisufi/pageboard/model/change/RestyleStrokes : io/github/valerioisufi/pageboard/model/change/DocumentChange {
+	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes$Companion;
+	public static final field MAX_SIZE F
+	public static final field MAX_STYLES I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public fun applyTo (Lio/github/valerioisufi/pageboard/model/change/ChangeContext;)Lio/github/valerioisufi/pageboard/model/change/DocumentChange;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChangesNothing ()Z
+	public final fun getPageId ()Ljava/lang/String;
+	public final fun getStyles ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun isValid ()Z
+	public fun orders ()Lkotlin/sequences/Sequence;
+	public fun prepare (Lio/github/valerioisufi/pageboard/model/StrokeModeller;)V
+	public fun stamps ()Lkotlin/sequences/Sequence;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/model/change/RestyleStrokes$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/model/change/RestyleStrokes;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/RestyleStrokes$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class io/github/valerioisufi/pageboard/model/change/SetDocumentDefaults : io/github/valerioisufi/pageboard/model/change/DocumentChange {
 	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/SetDocumentDefaults$Companion;
 	public fun <init> (FFLio/github/valerioisufi/pageboard/model/PageBackground;)V
@@ -2615,6 +2652,37 @@ public final synthetic class io/github/valerioisufi/pageboard/model/change/Strok
 }
 
 public final class io/github/valerioisufi/pageboard/model/change/StrokePlacement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/StrokeStyle {
+	public static final field Companion Lio/github/valerioisufi/pageboard/model/change/StrokeStyle$Companion;
+	public fun <init> (Ljava/lang/String;IF)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()F
+	public final fun copy (Ljava/lang/String;IF)Lio/github/valerioisufi/pageboard/model/change/StrokeStyle;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/model/change/StrokeStyle;Ljava/lang/String;IFILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/change/StrokeStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()I
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSize ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/model/change/StrokeStyle$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/model/change/StrokeStyle$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/model/change/StrokeStyle;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/model/change/StrokeStyle;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/model/change/StrokeStyle$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
