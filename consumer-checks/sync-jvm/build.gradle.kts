@@ -13,8 +13,10 @@ kotlin {
 val pageboardVersion: String = rootProject.extra["pageboardVersion"] as String
 
 dependencies {
-    implementation("io.github.valerioisufi:pageboard-sync:$pageboardVersion")
-    implementation("io.github.valerioisufi:pageboard-store:$pageboardVersion")
+    // Through the BOM: the libraries named without a version
+    implementation(platform("io.github.valerioisufi:pageboard-bom:$pageboardVersion"))
+    implementation("io.github.valerioisufi:pageboard-sync")
+    implementation("io.github.valerioisufi:pageboard-store")
     implementation(libs.kotlinx.coroutines.core)
 }
 

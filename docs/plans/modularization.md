@@ -98,6 +98,7 @@ until the release (see the release checklist at the end).
 
 | Module | Content | Depends on | Compose | Native |
 |---|---|---|---|---|
+| `pageboard-bom` | the versions of every library published, aligned (a platform, no code) | — | no | — |
 | `pageboard-platform` | files, native library loading, device name and profile, secure store, Android context, time, locks | — | no | — |
 | `pageboard-model` | document, pages, element envelope, element types registry, changes, session, clock, stamps, snapshots, attachments, geometry values, text parsing, stroke modelling port and its Kotlin modeller | platform | no | — |
 | `pageboard-ink` | the Google Ink stroke modeller | model | no | Ink |

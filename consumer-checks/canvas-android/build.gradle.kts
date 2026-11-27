@@ -18,7 +18,9 @@ kotlin {
 }
 
 dependencies {
-    implementation("io.github.valerioisufi:pageboard-canvas:$pageboardVersion")
+    // Through the BOM: the libraries named without a version
+    implementation(platform("io.github.valerioisufi:pageboard-bom:$pageboardVersion"))
+    implementation("io.github.valerioisufi:pageboard-canvas")
     implementation(libs.androidx.activity.compose)
 }
 

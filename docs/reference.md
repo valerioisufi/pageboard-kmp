@@ -47,7 +47,7 @@ Every module is published as `io.github.valerioisufi:<module>` (`0.1.0-SNAPSHOT`
 
 * **Documentation**: `./gradlew :dokkaGenerate` writes the documentation of every library in `build/dokka/html` (the javadoc jar of each one is the same); each module has its page (`Module.md`).
 * **Public API**: declared (explicit API mode) and recorded in the `api/` directory of each library (see Running Tests).
-* **As another developer uses them**: `./consumer-checks/check.sh` publishes them to `mavenLocal()` and builds against them a JVM program with `pageboard-model` alone (no Compose on its classpath), a desktop editor without the PDF and formula engines, and an Android application with the canvas (only the native library of Google Ink in its APK).
+* **As another developer uses them**: `./consumer-checks/check.sh` publishes them to `mavenLocal()` and builds against them, through the BOM `pageboard-bom` (every library published, at one version), a JVM program with `pageboard-model` alone (no Compose on its classpath), a desktop editor without the PDF and formula engines, and an Android application with the canvas (only the native library of Google Ink in its APK).
 * **Licenses**: every jar and Android library carries the license of Pageboard and `THIRD_PARTY_LICENSES.md` (`META-INF/pageboard/<module>/`).
 * **Releases**: a tag `pageboard-vX.Y.Z` (equal to `VERSION_NAME`) runs `.github/workflows/release.yml`, which builds the JNI libraries of the five desktop platforms, publishes the libraries on Maven Central, signed (see its secrets), and the API documentation on GitHub Pages; the applications have tags `pencilnotes-v*` of their own. `.github/workflows/check.yml` checks every change.
 

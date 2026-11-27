@@ -72,7 +72,7 @@ Variations).
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | `pageboard-bom`; `consumer-checks` through the BOM; `docs/reference.md` and `README.md` (the Gradle snippet with the BOM); `./consumer-checks/check.sh` | To do |
+| 1 | `pageboard-bom`; `consumer-checks` through the BOM; `docs/reference.md` and `README.md` (the Gradle snippet with the BOM); `./consumer-checks/check.sh` | Done: `java-platform` with `pageboard.publish` (no Dokka for a platform), a constraint for each project applying `pageboard.publish` at `GROUP:<name>:VERSION_NAME` (39 today); not in the Dokka aggregate; the four consumer checks import it and name the libraries without a version |
 | 2 | The version of PencilNotes in one place; `pencilnotes/CHANGELOG.md`; `pencilnotes-release.yml`; the comment of `release.yml`; `docs/plans/android-release.md` and `open-source.md` pointing here | To do |
 
 ## Decisions
