@@ -198,6 +198,17 @@ public class PageManager internal constructor(private val controller: PageboardC
         controller.clipboard.content = document.copyPages(pages)
     }
 
+    /**
+     * Cuts the pages [ids]: copies them with all their content, in the order of the document, into
+     * the clipboard of the application, then deletes them in one change (see [deletePages]). Nothing
+     * is copied when they may not be deleted (see [canDeletePages]) or the document may only be read.
+     */
+    public fun cutPages(ids: Collection<String>) {
+        if (controller.isReadOnly || !canDeletePages(ids)) return
+        copyPages(ids)
+        deletePages(ids)
+    }
+
     /** Pastes the pages of the clipboard after the last of the pages [ids] (see [pastePages]). */
     public fun pastePagesAfter(ids: Collection<String>) {
         val last = pagesOf(ids).lastOrNull() ?: return

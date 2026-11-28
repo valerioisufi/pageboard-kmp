@@ -82,6 +82,7 @@
     <string name="context_menu_action_duplicate_page">페이지 복제</string>
     <string name="page_grid_action_duplicate">복제</string>
     <string name="context_menu_action_copy_page">페이지 복사</string>
+    <string name="context_menu_action_cut_page">페이지 잘라내기</string>
     <string name="context_menu_action_paste_page">다음에 페이지 붙여넣기</string>
     <string name="context_menu_action_edit_background">배경 편집</string>
     <string name="draw_menu_stylus_only">스타일러스 전용 모드</string>

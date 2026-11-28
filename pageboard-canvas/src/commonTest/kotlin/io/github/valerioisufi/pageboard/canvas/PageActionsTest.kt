@@ -19,7 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
-/** Duplicating pages and adding a page before another (see `docs/plans/page-actions.md`). */
+/** Duplicating pages, cutting them, adding a page before another (see `docs/plans/page-actions.md`, `docs/plans/page-cut.md`). */
 class PageActionsTest {
 
     /** A document of [pages] pages, a text on each one naming it ("1", "2"...). */
@@ -116,5 +116,45 @@ class PageActionsTest {
         // An index that is not a page: at the end
         controller.pageManager.addNewPageBefore(99)
         assertEquals(listOf("-", "1", "2", "3", "-"), controller.names())
+    }
+
+    @Test
+    fun pagesCutAreInTheClipboardAndGoneInOneStep() = runTest(UnconfinedTestDispatcher()) {
+        val clipboard = EditorClipboard()
+        val controller = controller(backgroundScope, pages = 4, clipboard = clipboard)
+
+        controller.pageManager.cutPages(controller.ids("3", "1"))
+
+        assertEquals(listOf("2", "4"), controller.names())
+        val copied = assertIs<CopiedPages>(clipboard.content)
+        // Pasted, they come back in the order of the document
+        controller.pageManager.pastePages(1)
+        assertEquals(listOf("2", "4", "1", "3"), controller.names())
+        controller.undo()
+        controller.undo()
+        assertEquals(listOf("1", "2", "3", "4"), controller.names())
+        // The copy stays after the undo: cut, undo, paste is a copy
+        assertTrue(clipboard.content === copied)
+    }
+
+    @Test
+    fun everyPageIsNotCutNorCopied() = runTest(UnconfinedTestDispatcher()) {
+        val clipboard = EditorClipboard()
+        val controller = controller(backgroundScope, clipboard = clipboard)
+
+        controller.pageManager.cutPages(controller.ids("1", "2", "3"))
+
+        assertEquals(listOf("1", "2", "3"), controller.names())
+        assertNull(clipboard.content)
+    }
+
+    @Test
+    fun aReadOnlyDocumentIsNotCut() = runTest(UnconfinedTestDispatcher()) {
+        val clipboard = EditorClipboard()
+        val controller = controller(backgroundScope, clipboard = clipboard)
+        controller.session.isReadOnly = true
+        controller.pageManager.cutPages(controller.ids("1"))
+        assertEquals(listOf("1", "2", "3"), controller.names())
+        assertNull(clipboard.content)
     }
 }

@@ -281,6 +281,16 @@ internal fun CanvasContextMenu(
                     commands.copyPage(pageManager.contextMenuTargetPageIndex)
                 }
             )
+            controller.document.pages.getOrNull(pageManager.contextMenuTargetPageIndex)?.takeIf { pageManager.canDeletePages(listOf(it.id)) }?.let { page ->
+                MenuItem(
+                    text = stringResource(Res.string.context_menu_action_cut_page),
+                    icon = rememberVectorPainter(PageboardIcons.Scissors),
+                    onClick = {
+                        controller.dismissContextMenu()
+                        commands.cutPages(listOf(page.id))
+                    }
+                )
+            }
             MenuItem(
                 text = stringResource(Res.string.context_menu_action_reorder_page),
                 icon = rememberVectorPainter(PageboardIcons.Grip),

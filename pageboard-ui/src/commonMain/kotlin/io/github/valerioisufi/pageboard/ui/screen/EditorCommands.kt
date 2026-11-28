@@ -328,6 +328,13 @@ internal class EditorCommands internal constructor(
         shareCopied(null)
     }
 
+    /** Cuts the pages [ids]: copies them with their content, then deletes them (see [PageManager.cutPages]). */
+    fun cutPages(ids: Collection<String>) {
+        if (!writable() || !controller.pageManager.canDeletePages(ids)) return
+        controller.pageManager.cutPages(ids)
+        shareCopied(null)
+    }
+
     /** Pastes the pages copied after the last of the pages [ids]. */
     fun pastePagesAfter(ids: Collection<String>) {
         if (writable()) controller.pageManager.pastePagesAfter(ids)

@@ -160,6 +160,7 @@ internal fun PageGridOverlay(
                 canPaste = commands?.canPastePages() == true,
                 canDelete = pageManager.canDeletePages(selection.pageIds),
                 onCopy = commands?.let { { it.copyPages(selection.pageIds) } },
+                onCut = commands?.let { { it.cutPages(selection.pageIds) } },
                 onPaste = { commands?.pastePagesAfter(selection.pageIds) },
                 onDuplicate = { pageManager.duplicatePages(selection.pageIds) },
                 onEditBackground = { editBackground(selection.pageIds) },
@@ -471,6 +472,17 @@ internal fun PageGridOverlay(
                                                 commands.copyPages(targets)
                                             }
                                         )
+                                        if (pageManager.canDeletePages(targets)) {
+                                            MenuItem(
+                                                text = stringResource(Res.string.context_menu_action_cut_page),
+                                                icon = rememberVectorPainter(PageboardIcons.Scissors),
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    pageManager.contextMenuTargetPageIndex = index
+                                                    commands.cutPages(targets)
+                                                }
+                                            )
+                                        }
                                         if (commands.canPastePages()) {
                                             MenuItem(
                                                 text = stringResource(Res.string.context_menu_action_paste_page),
@@ -740,7 +752,7 @@ private fun Modifier.pageClicks(
 /**
  * The top bar of the grid while selecting: Done, how many pages are selected ([count], the pages
  * selected still in the document), Select all, and the actions on all of them (in a read-only
- * document, copying only).
+ * document, copying only; in a compact window, Cut, Select all, Paste after and Background in a menu).
  */
 @Composable
 private fun PageSelectionBar(
@@ -750,6 +762,7 @@ private fun PageSelectionBar(
     canPaste: Boolean,
     canDelete: Boolean,
     onCopy: (() -> Unit)?,
+    onCut: (() -> Unit)?,
     onPaste: () -> Unit,
     onDuplicate: () -> Unit,
     onEditBackground: () -> Unit,
@@ -775,7 +788,7 @@ private fun PageSelectionBar(
             )
         }
         val some = count > 0
-        // In a compact window, Select all, Paste after and Background in a menu
+        // In a compact window, Cut, Select all, Paste after and Background in a menu
         val compact = currentAdaptiveInfo().window.isCompact
         if (!compact) {
             DesignIconButton(PageboardIcons.CheckCheck, stringResource(Res.string.page_grid_action_select_all), { selection.selectAll() }, tint = colors.onSurface)
@@ -796,6 +809,9 @@ private fun PageSelectionBar(
             DesignIconButton(PageboardIcons.CopyPlus, stringResource(Res.string.page_grid_action_duplicate), onDuplicate, enabled = some, tint = colors.onSurface)
         }
         if (writable && !compact) {
+            if (onCut != null) {
+                DesignIconButton(PageboardIcons.Scissors, stringResource(Res.string.common_action_cut), onCut, enabled = canDelete, tint = colors.onSurface)
+            }
             if (canPaste) {
                 DesignIconButton(PageboardIcons.Clipboard, stringResource(Res.string.context_menu_action_paste_page), onPaste, enabled = some, tint = colors.onSurface)
             }
@@ -815,6 +831,13 @@ private fun PageSelectionBar(
                         onClick = { expanded = false; selection.selectAll() }
                     )
                     if (writable && some) {
+                        if (onCut != null && canDelete) {
+                            MenuItem(
+                                text = stringResource(Res.string.common_action_cut),
+                                icon = rememberVectorPainter(PageboardIcons.Scissors),
+                                onClick = { expanded = false; onCut() }
+                            )
+                        }
                         if (canPaste) {
                             MenuItem(
                                 text = stringResource(Res.string.context_menu_action_paste_page),

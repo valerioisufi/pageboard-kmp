@@ -444,6 +444,7 @@ public final class io/github/valerioisufi/pageboard/canvas/controller/PageManage
 	public final fun changeSinglePageTemplate (ILio/github/valerioisufi/pageboard/model/geometry/Dimension;Lio/github/valerioisufi/pageboard/model/PageBackground;)V
 	public final fun copyPage (I)V
 	public final fun copyPages (Ljava/util/Collection;)V
+	public final fun cutPages (Ljava/util/Collection;)V
 	public final fun deletePage (I)V
 	public final fun deletePages (Ljava/util/Collection;)V
 	public final fun deletedPagesAt (J)Ljava/util/List;

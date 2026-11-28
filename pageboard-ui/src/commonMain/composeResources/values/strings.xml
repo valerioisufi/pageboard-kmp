@@ -91,6 +91,7 @@
     <string name="context_menu_action_duplicate_page">Duplicate page</string>
     <string name="page_grid_action_duplicate">Duplicate</string>
     <string name="context_menu_action_copy_page">Copy page</string>
+    <string name="context_menu_action_cut_page">Cut page</string>
     <string name="context_menu_action_paste_page">Paste page after</string>
     <string name="context_menu_action_edit_background">Edit background</string>
     <string name="draw_menu_stylus_only">Stylus only mode</string>

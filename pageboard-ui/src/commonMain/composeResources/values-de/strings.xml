@@ -82,6 +82,7 @@
     <string name="context_menu_action_duplicate_page">Seite duplizieren</string>
     <string name="page_grid_action_duplicate">Duplizieren</string>
     <string name="context_menu_action_copy_page">Seite kopieren</string>
+    <string name="context_menu_action_cut_page">Seite ausschneiden</string>
     <string name="context_menu_action_paste_page">Seite danach einfügen</string>
     <string name="context_menu_action_edit_background">Hintergrund bearbeiten</string>
     <string name="draw_menu_stylus_only">Nur-Stift-Modus</string>

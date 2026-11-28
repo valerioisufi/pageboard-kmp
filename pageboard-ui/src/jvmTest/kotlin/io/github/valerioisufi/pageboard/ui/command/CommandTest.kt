@@ -179,6 +179,32 @@ class CommandTest {
     }
 
     @Test
+    fun pagesCutArePastedInAnotherDocumentOverAnOlderText() {
+        val shared = EditorClipboard()
+        val clipboard = FakeClipboard()
+        fun editor() = PageboardController(document = Document(), coroutineScope = CoroutineScope(Dispatchers.Unconfined), clipboard = shared)
+        val first = editor()
+        val second = editor()
+        first.pageManager.addNewPageAfter(0)
+        first.textEditorManager.startNewText(1, 20f, 20f)
+        first.textEditorManager.updateValue(TextFieldValue("Cut away", TextRange(8)))
+        first.textEditorManager.finishEditing()
+        val firstCommands = editorCommands(first, clipboard)
+        val secondCommands = editorCommands(second, clipboard)
+
+        clipboard.text = "Older text"
+        firstCommands.cutPages(listOf(first.document.pages[1].id))
+        assertEquals(1, first.document.pages.size)
+        assertTrue(secondCommands.pastesPages())
+        secondCommands.paste.perform()
+        assertEquals(listOf("Cut away"), second.document.pages[1].texts.map { it.text })
+
+        // The last page of a document is not cut
+        firstCommands.cutPages(listOf(first.document.pages[0].id))
+        assertEquals(1, first.document.pages.size)
+    }
+
+    @Test
     fun theLastCopyWinsAcrossTheDocumentsAndTheOtherApplications() {
         val shared = EditorClipboard()
         val clipboard = FakeClipboard()
