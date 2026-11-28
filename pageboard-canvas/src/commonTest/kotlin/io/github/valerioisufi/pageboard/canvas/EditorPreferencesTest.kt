@@ -164,6 +164,7 @@ class EditorPreferencesTest {
             """"isScrollAxisLockEnabled":false,"moveCompletedChecklistsToBottom":true}"""
         val read = EditorPreferences.decode(written)!!
         assertEquals(false, read.isFocusModeEnabled)
+        assertEquals(true, read.isScribbleEraseEnabled, "scribble to erase on, as the shapes held still")
         assertEquals(
             EditorPreferences(
                 isStylusOnlyMode = true, lastSelectedTool = Tool.TEXT, isSnapEnabled = false, isShapeRecognitionEnabled = false,

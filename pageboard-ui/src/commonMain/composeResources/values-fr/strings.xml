@@ -195,6 +195,7 @@
     <string name="command_previous_tool">Outil précédent</string>
     <string name="command_snapping">Aligner sur les repères</string>
     <string name="command_shapes">Maintenir pour dessiner des formes</string>
+    <string name="command_scribble_erase">Gribouiller pour effacer</string>
     <string name="command_text_suggestions">Suggestions d’écriture</string>
     <string name="tool_settings_shapes_hint">Gardez le stylet immobile à la fin d’une ligne, d’un cercle ou d’un cadre pour en faire une forme nette.</string>
     <string name="command_bring_to_front">Mettre au premier plan</string>
@@ -238,6 +239,10 @@
     <plurals name="message_pages_deleted">
         <item quantity="one">%1$d page supprimée</item>
         <item quantity="other">%1$d pages supprimées</item>
+    </plurals>
+    <plurals name="message_strokes_erased">
+        <item quantity="one">%1$d trait effacé</item>
+        <item quantity="other">%1$d traits effacés</item>
     </plurals>
     <string name="placement_hint">Touchez le texte pour le placer, ou faites-le glisser</string>
     <string name="placement_hint_tap">Touchez une page pour la placer</string>

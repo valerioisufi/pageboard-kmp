@@ -116,6 +116,7 @@ import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_actio
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_heading_n
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_normal_text
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_find
+import io.github.valerioisufi.pageboard.ui.generated.resources.command_scribble_erase
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_focus_mode
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_find_replace
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_italic
@@ -448,6 +449,13 @@ internal class EditorCommands internal constructor(
         icon = { rememberVectorPainter(PageboardIcons.Shapes) },
         isChecked = { controller.shapeSnapper.isEnabled }
     ) { controller.shapeSnapper.updateEnabled(!controller.shapeSnapper.isEnabled) }
+
+    /** Whether a scribble over strokes erases them (see `docs/plans/live-handwriting.md`). */
+    val scribbleErase = Command(
+        "scribble-erase", label(Res.string.command_scribble_erase), CommandGroup.VIEW, section = 2,
+        icon = { rememberVectorPainter(PageboardIcons.Eraser) },
+        isChecked = { controller.scribbleEraser.isEnabled }
+    ) { controller.scribbleEraser.updateEnabled(!controller.scribbleEraser.isEnabled) }
 
     /** Shows or hides the interactive on-canvas straightedge ruler. */
     val ruler = Command(
@@ -911,7 +919,7 @@ internal class EditorCommands internal constructor(
     val all: List<Command> = listOfNotNull(
         close, rename,
         undo, redo, cut, copy, copyCode, paste, pastePlain, delete, find, findReplace,
-        zoomIn, zoomOut, fitWidth, previousPage, nextPage, pageGrid, viewSource, stylusOnly, focusMode, quickPan, scrollAxisLock, snapping, shapes, ruler, protractor, layers, textSuggestions,
+        zoomIn, zoomOut, fitWidth, previousPage, nextPage, pageGrid, viewSource, stylusOnly, focusMode, quickPan, scrollAxisLock, snapping, shapes, scribbleErase, ruler, protractor, layers, textSuggestions,
         addPage, importPdf, importImage, importText, insertShape,
         documentBackground,
         bringToFront, bringForward, sendBackward, sendToBack, lockSelection,

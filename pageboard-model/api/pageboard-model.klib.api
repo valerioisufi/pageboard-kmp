@@ -4508,6 +4508,19 @@ final object io.github.valerioisufi.pageboard.model.geometry/HitTesting { // io.
     final fun rectIntersectsCapsule(io.github.valerioisufi.pageboard.model.geometry/Rect, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float): kotlin/Boolean // io.github.valerioisufi.pageboard.model.geometry/HitTesting.rectIntersectsCapsule|rectIntersectsCapsule(io.github.valerioisufi.pageboard.model.geometry.Rect;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 }
 
+final object io.github.valerioisufi.pageboard.model.ink/Scribble { // io.github.valerioisufi.pageboard.model.ink/Scribble|null[0]
+    final const val LENGTH_FACTOR // io.github.valerioisufi.pageboard.model.ink/Scribble.LENGTH_FACTOR|{}LENGTH_FACTOR[0]
+        final fun <get-LENGTH_FACTOR>(): kotlin/Float // io.github.valerioisufi.pageboard.model.ink/Scribble.LENGTH_FACTOR.<get-LENGTH_FACTOR>|<get-LENGTH_FACTOR>(){}[0]
+    final const val MIN_SIDE_MM // io.github.valerioisufi.pageboard.model.ink/Scribble.MIN_SIDE_MM|{}MIN_SIDE_MM[0]
+        final fun <get-MIN_SIDE_MM>(): kotlin/Float // io.github.valerioisufi.pageboard.model.ink/Scribble.MIN_SIDE_MM.<get-MIN_SIDE_MM>|<get-MIN_SIDE_MM>(){}[0]
+    final const val MIN_TURNS // io.github.valerioisufi.pageboard.model.ink/Scribble.MIN_TURNS|{}MIN_TURNS[0]
+        final fun <get-MIN_TURNS>(): kotlin/Int // io.github.valerioisufi.pageboard.model.ink/Scribble.MIN_TURNS.<get-MIN_TURNS>|<get-MIN_TURNS>(){}[0]
+    final const val TURN_SHARE // io.github.valerioisufi.pageboard.model.ink/Scribble.TURN_SHARE|{}TURN_SHARE[0]
+        final fun <get-TURN_SHARE>(): kotlin/Float // io.github.valerioisufi.pageboard.model.ink/Scribble.TURN_SHARE.<get-TURN_SHARE>|<get-TURN_SHARE>(){}[0]
+
+    final fun isScribble(kotlin.collections/List<io.github.valerioisufi.pageboard.model/StrokePoint>): kotlin/Boolean // io.github.valerioisufi.pageboard.model.ink/Scribble.isScribble|isScribble(kotlin.collections.List<io.github.valerioisufi.pageboard.model.StrokePoint>){}[0]
+}
+
 final object io.github.valerioisufi.pageboard.model.placement/PageBottom : io.github.valerioisufi.pageboard.model.placement/PlacementPolicy { // io.github.valerioisufi.pageboard.model.placement/PageBottom|null[0]
     final fun cost(io.github.valerioisufi.pageboard.model.geometry/Rect, io.github.valerioisufi.pageboard.model.placement/PlacementBlock): kotlin/Float // io.github.valerioisufi.pageboard.model.placement/PageBottom.cost|cost(io.github.valerioisufi.pageboard.model.geometry.Rect;io.github.valerioisufi.pageboard.model.placement.PlacementBlock){}[0]
 }

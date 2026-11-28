@@ -195,6 +195,7 @@
     <string name="command_previous_tool">Strumento precedente</string>
     <string name="command_snapping">Aggancia alle guide</string>
     <string name="command_shapes">Tieni premuto per disegnare figure</string>
+    <string name="command_scribble_erase">Scarabocchia per cancellare</string>
     <string name="command_text_suggestions">Suggerimenti di scrittura</string>
     <string name="tool_settings_shapes_hint">Tieni ferma la penna alla fine di una linea, un cerchio o un riquadro per renderlo una figura precisa.</string>
     <string name="command_bring_to_front">Porta in primo piano</string>
@@ -238,6 +239,10 @@
     <plurals name="message_pages_deleted">
         <item quantity="one">%1$d pagina eliminata</item>
         <item quantity="other">%1$d pagine eliminate</item>
+    </plurals>
+    <plurals name="message_strokes_erased">
+        <item quantity="one">%1$d tratto cancellato</item>
+        <item quantity="other">%1$d tratti cancellati</item>
     </plurals>
     <string name="placement_hint">Tocca il testo per inserirlo, o trascinalo</string>
     <string name="placement_hint_tap">Tocca una pagina per inserirla</string>

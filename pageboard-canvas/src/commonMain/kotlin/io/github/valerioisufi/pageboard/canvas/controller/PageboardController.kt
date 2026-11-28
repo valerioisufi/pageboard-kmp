@@ -158,6 +158,9 @@ public class PageboardController(
     /** Turns the strokes held still at their end into their shapes. */
     public val shapeSnapper: ShapeSnapper = ShapeSnapper(this)
 
+    /** A scribble over strokes erasing them (see `docs/plans/live-handwriting.md`). */
+    public val scribbleEraser: ScribbleEraser = ScribbleEraser(this)
+
     /** The bars away while writing (see `docs/plans/focus-mode.md`). */
     public val focusMode: FocusMode = FocusMode(this)
 
@@ -443,6 +446,7 @@ public class PageboardController(
         snapManager.applyPreferences(preferences)
         shapeSnapper.applyPreferences(preferences)
         focusMode.applyPreferences(preferences)
+        scribbleEraser.applyPreferences(preferences)
         shapeInserter.applyPreferences(preferences)
         toolManager.applyPreferences(preferences)
         preferencesState.value = currentPreferences()
@@ -465,7 +469,8 @@ public class PageboardController(
         snapToEditableShape = shapeSnapper.snapToEditableShape,
         isScrollAxisLockEnabled = isScrollAxisLockEnabled,
         moveCompletedChecklistsToBottom = moveCompletedChecklistsToBottom,
-        isFocusModeEnabled = focusMode.isEnabled
+        isFocusModeEnabled = focusMode.isEnabled,
+        isScribbleEraseEnabled = scribbleEraser.isEnabled
     )
 
     // ==========================================================

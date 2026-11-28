@@ -1030,8 +1030,11 @@ internal class CanvasGestureHandler(
                 } else {
                     if (activePointer == up.id && !strokeSnapped) addInkInput(up, position, up.uptimeMillis, up.pressure)
                     val mesh = engine.finishStroke()
-                    ink.strokeEnded(mesh)
-                    if (mesh != null && brush != null) controller.commitInkStroke(mesh, inkPageIndex, brush)
+                    // A scribble over strokes erases them, and is not added (see ScribbleEraser)
+                    val erased = mesh != null && brush != null && !strokeSnapped &&
+                        controller.scribbleEraser.erase(mesh.points, inkPageIndex, brush.tool)
+                    ink.strokeEnded(if (erased) null else mesh)
+                    if (mesh != null && brush != null && !erased) controller.commitInkStroke(mesh, inkPageIndex, brush)
                 }
                 controller.shapeSnapper.release()
                 controller.geometryGuides.endInkStroke()

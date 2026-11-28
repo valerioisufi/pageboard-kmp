@@ -196,6 +196,7 @@
     <string name="command_previous_tool">Previous tool</string>
     <string name="command_snapping">Snap to guides</string>
     <string name="command_shapes">Hold to draw shapes</string>
+    <string name="command_scribble_erase">Scribble to erase</string>
     <string name="command_text_suggestions">Writing suggestions</string>
     <string name="tool_settings_shapes_hint">Keep the pen still at the end of a line, a circle or a box to make it a clean shape.</string>
     <string name="command_bring_to_front">Bring to front</string>
@@ -239,6 +240,10 @@
     <plurals name="message_pages_deleted">
         <item quantity="one">%1$d page deleted</item>
         <item quantity="other">%1$d pages deleted</item>
+    </plurals>
+    <plurals name="message_strokes_erased">
+        <item quantity="one">%1$d stroke erased</item>
+        <item quantity="other">%1$d strokes erased</item>
     </plurals>
     <string name="placement_hint">Tap the text to place it, or drag it</string>
     <string name="placement_hint_tap">Tap a page to place it</string>

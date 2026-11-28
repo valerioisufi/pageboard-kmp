@@ -195,6 +195,7 @@
     <string name="command_previous_tool">Herramienta anterior</string>
     <string name="command_snapping">Ajustar a las guías</string>
     <string name="command_shapes">Mantén para dibujar formas</string>
+    <string name="command_scribble_erase">Garabatear para borrar</string>
     <string name="command_text_suggestions">Sugerencias de escritura</string>
     <string name="tool_settings_shapes_hint">Mantén el lápiz quieto al final de una línea, un círculo o un recuadro para convertirlo en una forma precisa.</string>
     <string name="command_bring_to_front">Traer al frente</string>
@@ -238,6 +239,10 @@
     <plurals name="message_pages_deleted">
         <item quantity="one">%1$d página eliminada</item>
         <item quantity="other">%1$d páginas eliminadas</item>
+    </plurals>
+    <plurals name="message_strokes_erased">
+        <item quantity="one">%1$d trazo borrado</item>
+        <item quantity="other">%1$d trazos borrados</item>
     </plurals>
     <string name="placement_hint">Toca el texto para colocarlo, o arrástralo</string>
     <string name="placement_hint_tap">Toca una página para colocarla</string>

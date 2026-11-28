@@ -235,6 +235,15 @@ private fun DocumentScreenContent(
         }
     }
 
+    // The strokes a scribble erased, told with Undo: they come back as a new change
+    LaunchedEffect(controller) {
+        controller.scribbleEraser.erased.collect { erased ->
+            val text = getPluralString(Res.plurals.message_strokes_erased, erased.count, erased.count)
+            val result = snackbarHostState.showSnackbar(text, actionLabel = getString(Res.string.common_action_undo), duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) controller.scribbleEraser.restore(erased)
+        }
+    }
+
     val pdfPicker = rememberFilePicker(PickerType.PDF) { file ->
         controller.mediaManager.importPdf(file.bytes)
     }

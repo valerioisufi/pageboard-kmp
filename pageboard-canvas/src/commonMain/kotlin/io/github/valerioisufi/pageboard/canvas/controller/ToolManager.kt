@@ -55,7 +55,9 @@ public data class EditorPreferences(
     /** Whether checking a checklist item automatically moves completed items to the bottom of the list. */
     val moveCompletedChecklistsToBottom: Boolean = false,
     /** Whether the bars of the editor go away while writing (see `FocusMode`, `docs/plans/focus-mode.md`). */
-    val isFocusModeEnabled: Boolean = false
+    val isFocusModeEnabled: Boolean = false,
+    /** Whether a scribble over strokes erases them (see `ScribbleEraser`, `docs/plans/live-handwriting.md`). */
+    val isScribbleEraseEnabled: Boolean = true
 ) {
     /** These preferences as text (JSON), read again by [decode]. */
     public fun encode(): String = json.encodeToString(serializer(), this)

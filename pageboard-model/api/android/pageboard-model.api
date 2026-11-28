@@ -3321,6 +3321,15 @@ public final class io/github/valerioisufi/pageboard/model/ink/InkBlocksKt {
 	public static final fun unionOf (Ljava/util/List;)Lio/github/valerioisufi/pageboard/model/geometry/Rect;
 }
 
+public final class io/github/valerioisufi/pageboard/model/ink/Scribble {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/model/ink/Scribble;
+	public static final field LENGTH_FACTOR F
+	public static final field MIN_SIDE_MM F
+	public static final field MIN_TURNS I
+	public static final field TURN_SHARE F
+	public final fun isScribble (Ljava/util/List;)Z
+}
+
 public final class io/github/valerioisufi/pageboard/model/placement/BesideAnchor : io/github/valerioisufi/pageboard/model/placement/PlacementPolicy {
 	public fun <init> (Lio/github/valerioisufi/pageboard/model/geometry/Rect;)V
 	public fun cost (Lio/github/valerioisufi/pageboard/model/geometry/Rect;Lio/github/valerioisufi/pageboard/model/placement/PlacementBlock;)F
