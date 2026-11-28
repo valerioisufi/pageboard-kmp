@@ -610,6 +610,9 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
     final fun show(kotlin/Int) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.show|show(kotlin.Int){}[0]
 
     final enum class Source : kotlin/Enum<io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source> { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source|null[0]
+        enum entry FORMULA // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.FORMULA|null[0]
+        enum entry HANDWRITING // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.HANDWRITING|null[0]
+        enum entry OTHER // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.OTHER|null[0]
         enum entry PDF // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.PDF|null[0]
         enum entry TEXT // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.TEXT|null[0]
 
@@ -620,15 +623,39 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
         final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source> // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.values|values#static(){}[0]
     }
 
+    final class Context { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+        final val after // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.after|{}after[0]
+            final fun <get-after>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.after.<get-after>|<get-after>(){}[0]
+        final val before // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.before|{}before[0]
+            final fun <get-before>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.before.<get-before>|<get-before>(){}[0]
+        final val text // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.text|{}text[0]
+            final fun <get-text>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.text.<get-text>|<get-text>(){}[0]
+
+        final object Companion { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.Companion|null[0]
+            final val NONE // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.Companion.NONE|{}NONE[0]
+                final fun <get-NONE>(): io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+
+            final fun of(kotlin/String, kotlin/Int, kotlin/Int, kotlin/Int = ...): io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context.Companion.of|of(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+        }
+    }
+
     final class Match { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match|null[0]
-        constructor <init>(kotlin/String, kotlin/Int, kotlin/String, io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source, kotlin/Int, kotlin/Int, kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect>) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String;io.github.valerioisufi.pageboard.canvas.controller.DocumentFind.Source;kotlin.Int;kotlin.Int;kotlin.collections.List<io.github.valerioisufi.pageboard.model.geometry.Rect>){}[0]
+        constructor <init>(kotlin/String, kotlin/Int, kotlin/String, io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source, kotlin/Int, kotlin/Int, kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect>, kotlin.ranges/IntRange? = ..., io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context = ..., kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String;io.github.valerioisufi.pageboard.canvas.controller.DocumentFind.Source;kotlin.Int;kotlin.Int;kotlin.collections.List<io.github.valerioisufi.pageboard.model.geometry.Rect>;kotlin.ranges.IntRange?;io.github.valerioisufi.pageboard.canvas.controller.DocumentFind.Context;kotlin.Boolean){}[0]
 
         final val bounds // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.bounds|{}bounds[0]
             final fun <get-bounds>(): io.github.valerioisufi.pageboard.model.geometry/Rect // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.bounds.<get-bounds>|<get-bounds>(){}[0]
+        final val context // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.context|{}context[0]
+            final fun <get-context>(): io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Context // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.context.<get-context>|<get-context>(){}[0]
         final val elementId // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.elementId|{}elementId[0]
             final fun <get-elementId>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.elementId.<get-elementId>|<get-elementId>(){}[0]
         final val end // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.end|{}end[0]
             final fun <get-end>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.end.<get-end>|<get-end>(){}[0]
+        final val isCandidate // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.isCandidate|{}isCandidate[0]
+            final fun <get-isCandidate>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.isCandidate.<get-isCandidate>|<get-isCandidate>(){}[0]
+        final val isReplaceable // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.isReplaceable|{}isReplaceable[0]
+            final fun <get-isReplaceable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.isReplaceable.<get-isReplaceable>|<get-isReplaceable>(){}[0]
         final val pageId // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.pageId|{}pageId[0]
             final fun <get-pageId>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.pageId.<get-pageId>|<get-pageId>(){}[0]
         final val pageIndex // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.pageIndex|{}pageIndex[0]
@@ -637,6 +664,8 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
             final fun <get-rects>(): kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect> // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.rects.<get-rects>|<get-rects>(){}[0]
         final val source // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.source|{}source[0]
             final fun <get-source>(): io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.source.<get-source>|<get-source>(){}[0]
+        final val sourceRange // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.sourceRange|{}sourceRange[0]
+            final fun <get-sourceRange>(): kotlin.ranges/IntRange? // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.sourceRange.<get-sourceRange>|<get-sourceRange>(){}[0]
         final val start // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.start|{}start[0]
             final fun <get-start>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match.start.<get-start>|<get-start>(){}[0]
     }
@@ -1828,7 +1857,7 @@ final class io.github.valerioisufi.pageboard.canvas.render.tile/TextCheckBox { /
 }
 
 final class io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula { // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula|null[0]
-    constructor <init>(kotlin/String, kotlin/Int, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int = ..., kotlin/Int = ...) // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int){}[0]
 
     final val color // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.color|{}color[0]
         final fun <get-color>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.color.<get-color>|<get-color>(){}[0]
@@ -1838,6 +1867,10 @@ final class io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula { //
         final fun <get-latex>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.latex.<get-latex>|<get-latex>(){}[0]
     final val left // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.left|{}left[0]
         final fun <get-left>(): kotlin/Float // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.left.<get-left>|<get-left>(){}[0]
+    final val sourceEnd // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.sourceEnd|{}sourceEnd[0]
+        final fun <get-sourceEnd>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.sourceEnd.<get-sourceEnd>|<get-sourceEnd>(){}[0]
+    final val sourceStart // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.sourceStart|{}sourceStart[0]
+        final fun <get-sourceStart>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.sourceStart.<get-sourceStart>|<get-sourceStart>(){}[0]
     final val top // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.top|{}top[0]
         final fun <get-top>(): kotlin/Float // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.top.<get-top>|<get-top>(){}[0]
     final val width // io.github.valerioisufi.pageboard.canvas.render.tile/TextFormula.width|{}width[0]
@@ -1863,7 +1896,7 @@ final class io.github.valerioisufi.pageboard.canvas.render.tile/TextLink { // io
 }
 
 final class io.github.valerioisufi.pageboard.canvas.render.tile/TextWord { // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord|null[0]
-    constructor <init>(kotlin/String, io.github.valerioisufi.pageboard.canvas.render.tile/TextFace, kotlin/Float, kotlin/Int, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Boolean = ..., kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.<init>|<init>(kotlin.String;io.github.valerioisufi.pageboard.canvas.render.tile.TextFace;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String, io.github.valerioisufi.pageboard.canvas.render.tile/TextFace, kotlin/Float, kotlin/Int, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ...) // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.<init>|<init>(kotlin.String;io.github.valerioisufi.pageboard.canvas.render.tile.TextFace;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Boolean;kotlin.Int){}[0]
 
     final val baseline // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.baseline|{}baseline[0]
         final fun <get-baseline>(): kotlin/Float // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.baseline.<get-baseline>|<get-baseline>(){}[0]
@@ -1879,6 +1912,8 @@ final class io.github.valerioisufi.pageboard.canvas.render.tile/TextWord { // io
         final fun <get-lineBottom>(): kotlin/Float // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.lineBottom.<get-lineBottom>|<get-lineBottom>(){}[0]
     final val lineTop // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.lineTop|{}lineTop[0]
         final fun <get-lineTop>(): kotlin/Float // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.lineTop.<get-lineTop>|<get-lineTop>(){}[0]
+    final val sourceStart // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.sourceStart|{}sourceStart[0]
+        final fun <get-sourceStart>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.sourceStart.<get-sourceStart>|<get-sourceStart>(){}[0]
     final val strikethrough // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.strikethrough|{}strikethrough[0]
         final fun <get-strikethrough>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.strikethrough.<get-strikethrough>|<get-strikethrough>(){}[0]
     final val text // io.github.valerioisufi.pageboard.canvas.render.tile/TextWord.text|{}text[0]
@@ -2241,6 +2276,7 @@ final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valeriois
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop[0]
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop[0]
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop[0]
+final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop[0]
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop[0]
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop[0]
 final val io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop|#static{}io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop[0]
@@ -2349,6 +2385,7 @@ final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valeriois
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_CollaboratorPresence$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_CustomElementManager$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_DocumentFind$stableprop_getter(){}[0]
+final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Context$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_DocumentFind_Match$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_EditorActivity$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop_getter|io_github_valerioisufi_pageboard_canvas_controller_EditorClipboard$stableprop_getter(){}[0]

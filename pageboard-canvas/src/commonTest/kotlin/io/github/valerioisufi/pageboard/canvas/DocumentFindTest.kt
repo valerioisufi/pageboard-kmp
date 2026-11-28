@@ -5,6 +5,7 @@ import io.github.valerioisufi.pageboard.canvas.controller.DocumentFind
 import io.github.valerioisufi.pageboard.canvas.controller.PageboardController
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextBlockLayout
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextFace
+import io.github.valerioisufi.pageboard.canvas.render.tile.TextFormula
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextTileAdapter
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextWord
 import io.github.valerioisufi.pageboard.model.Document
@@ -14,6 +15,7 @@ import io.github.valerioisufi.pageboard.model.geometry.Matrix2D
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,21 +28,39 @@ import kotlinx.coroutines.test.runTest
 class DocumentFindTest {
 
     /**
-     * Lays a text out as the editor shows it, simplified: the notation `**` taken away, a line of
-     * the source a line of 10 mm, each character 2 mm wide.
+     * Lays a text out as the editor shows it, simplified: the notation `**` taken away (the bold a
+     * word of its own, as a style of its own is), a formula `$…$` a box as wide as its source, a line
+     * of the source a line of 10 mm, each character 2 mm wide; each word and formula with where it is
+     * in the source.
      */
     private class WordsAdapter : TextTileAdapter {
         override fun drawText(canvas: Canvas, text: TextElement, mmToCanvas: Matrix2D, paperColor: Int) {}
         override fun layout(text: TextElement, paperColor: Int): TextBlockLayout {
             val words = ArrayList<TextWord>()
-            for ((line, source) in text.text.replace("**", "").split('\n').withIndex()) {
+            val formulas = ArrayList<TextFormula>()
+            var lineStart = 0
+            for ((line, source) in text.text.split('\n').withIndex()) {
                 var left = 0f
-                for (word in Regex("""\S+\s*""").findAll(source)) {
-                    words += TextWord(word.value, TextFace.REGULAR, 12f, 0, left, line * 10f + 8f, word.value.length * 2f, line * 10f, line * 10f + 10f)
-                    left += word.value.length * 2f
+                val top = line * 10f
+                // The parts between the delimiters, each with its offset in the source
+                for (part in Regex("""\*\*|\$([^$]+)\$|[^$*]+|\*""").findAll(source)) {
+                    if (part.value == "**") continue
+                    val formula = part.groups[1]
+                    if (formula != null) {
+                        val at = lineStart + formula.range.first
+                        formulas += TextFormula(formula.value, 0, left, top, formula.value.length * 2f, 10f, at, at + formula.value.length)
+                        left += formula.value.length * 2f
+                        continue
+                    }
+                    for (word in Regex("""^\s+|\S+\s*""").findAll(part.value)) {
+                        val at = lineStart + part.range.first + word.range.first
+                        words += TextWord(word.value, TextFace.REGULAR, 12f, 0, left, top + 8f, word.value.length * 2f, top, top + 10f, sourceStart = at)
+                        left += word.value.length * 2f
+                    }
                 }
+                lineStart += source.length + 1
             }
-            return TextBlockLayout(words, emptyList(), words.size * 10f)
+            return TextBlockLayout(words, formulas, (lineStart / 10 + 1) * 10f)
         }
     }
 
@@ -150,5 +170,63 @@ class DocumentFindTest {
         advanceUntilIdle()
         assertTrue(controller.find.matches.isEmpty())
         controller.find.close()
+    }
+
+    @Test
+    fun aFormulaIsFoundByItsSourceOnItsBox() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("Sia ${'$'}x^2+1${'$'} positivo"))
+        val find = controller.find
+        find.open()
+        find.search("x^2")
+        advanceUntilIdle()
+        val match = find.matches.single()
+        assertEquals(DocumentFind.Source.FORMULA, match.source)
+        // "Sia " is 4 characters (8 mm): the box of the formula, 5 characters (10 mm)
+        val rect = match.rects.single()
+        assertEquals(18f, rect.left, 0.01f)
+        assertEquals(28f, rect.right, 0.01f)
+        assertEquals(5..7, match.sourceRange, "x^2 in the source, after the dollar")
+        assertEquals("x^2", match.context.text)
+        find.close()
+    }
+
+    @Test
+    fun aPlaceAcrossTheNotationIsFoundAndNotReplaceable() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("Il te**ore**ma"))
+        val find = controller.find
+        find.open()
+        find.search("teorema")
+        advanceUntilIdle()
+        val match = find.matches.single()
+        assertNull(match.sourceRange)
+        assertFalse(match.isReplaceable)
+        find.search("ore")
+        advanceUntilIdle()
+        assertEquals(7..9, find.matches.single().sourceRange, "inside the bold, one run of the source")
+        find.close()
+    }
+
+    @Test
+    fun aPlaceOverTwoLinesIsOneRunOfTheSource() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("fine della\nriga"))
+        val find = controller.find
+        find.open()
+        find.search("della riga")
+        advanceUntilIdle()
+        assertEquals(5..14, find.matches.single().sourceRange, "the line break of the source a space shown")
+        find.close()
+    }
+
+    @Test
+    fun theContextIsTheWordsAroundThePlace() {
+        val text = "Nel primo capitolo si dimostra il teorema fondamentale del calcolo integrale con cura"
+        val start = text.indexOf("teorema")
+        val context = DocumentFind.Context.of(text, start, start + 7, around = 20)
+        assertEquals("teorema", context.text)
+        assertEquals("…si dimostra il ", context.before)
+        assertEquals(" fondamentale del…", context.after)
+        val whole = DocumentFind.Context.of("a teorema b", 2, 9)
+        assertEquals("a ", whole.before)
+        assertEquals(" b", whole.after)
     }
 }

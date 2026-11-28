@@ -295,4 +295,22 @@ class ComposeTextTileAdapterTest {
         val word = assertNotNull(adapter.layout(element, TextTileAdapter.NO_PAPER)).words.first { it.text.startsWith("milk") }
         assertEquals(null, adapter.checkBoxAt(element, TextTileAdapter.NO_PAPER, Point(word.left + word.width / 2f, (word.lineTop + word.lineBottom) / 2f)))
     }
+
+    @Test
+    fun theWordsSayWhereTheyAreInTheSource() {
+        val source = "Il **teorema** di\n- Rolle e \\*"
+        val words = assertNotNull(adapter.layout(text(source), TextTileAdapter.NO_PAPER)).words
+        fun startOf(word: String) = words.first { it.text.trim() == word }.sourceStart
+        assertEquals(0, startOf("Il"))
+        assertEquals(source.indexOf("teorema"), startOf("teorema"), "the bold, its delimiters hidden")
+        assertEquals(source.indexOf("di"), startOf("di"))
+        assertEquals(source.indexOf("Rolle"), startOf("Rolle"), "after the marker of the list")
+        for (word in words) {
+            if (word.sourceStart >= 0) {
+                assertEquals(word.text, source.substring(word.sourceStart, word.sourceStart + word.text.length), "the same characters as the source")
+            }
+        }
+        // The bullet of the list and the escaped star are not characters of the source
+        assertTrue(words.filter { it.text.trim() == "•" || it.text.trim() == "*" }.all { it.sourceStart < 0 })
+    }
 }

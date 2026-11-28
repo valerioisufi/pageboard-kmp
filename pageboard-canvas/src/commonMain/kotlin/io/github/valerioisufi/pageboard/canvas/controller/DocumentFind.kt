@@ -29,13 +29,50 @@ import kotlinx.coroutines.yield
  */
 public class DocumentFind internal constructor(private val controller: PageboardController) {
 
-    /** What a place found is in: a text of the page or the text of a PDF page. */
-    public enum class Source { TEXT, PDF }
+    /**
+     * What a place found is in: the words of a text, the source of a formula of a text, the text of
+     * a PDF page, the handwriting read, or what another [FindSource] finds.
+     */
+    public enum class Source { TEXT, FORMULA, PDF, HANDWRITING, OTHER }
+
+    /**
+     * The words around a place found, to show it in a list: [before] it, the place itself ([text]),
+     * and [after] it, each as shown, cut to a few words.
+     */
+    public class Context(public val before: String, public val text: String, public val after: String) {
+        public companion object {
+            /** No context. */
+            public val NONE: Context = Context("", "", "")
+
+            /** The context of the characters from [start] to [end] of [text], [around] characters each side at most. */
+            public fun of(text: String, start: Int, end: Int, around: Int = CONTEXT_CHARS): Context {
+                var from = (start - around).coerceAtLeast(0)
+                var to = (end + around).coerceAtMost(text.length)
+                // Whole words where the text goes on
+                if (from > 0) text.indexOf(' ', from).takeIf { it in from until start }?.let { from = it + 1 }
+                if (to < text.length) text.lastIndexOf(' ', to).takeIf { it >= end }?.let { to = it }
+                fun clean(part: String) = part.replace(Regex("""\s+"""), " ")
+                return Context(
+                    (if (from > 0) "…" else "") + clean(text.substring(from, start)),
+                    clean(text.substring(start, end)),
+                    clean(text.substring(end, to)) + (if (to < text.length) "…" else "")
+                )
+            }
+        }
+    }
 
     /**
      * A place found: on the page [pageId] (at [pageIndex] when it was found), in the element
-     * [elementId] ([source]), from the character [start] to [end] of what that element shows; its
-     * [rects] in millimeters of the page, a line each.
+     * [elementId] (a text, a PDF page, the key of a block of handwriting: [source]), from the
+     * character [start] to [end] of what that element shows; its [rects] in millimeters of the page,
+     * a line each.
+     *
+     * @property sourceRange the characters of the source of the text (the last one included) that
+     *   replacing this place changes, `null` when it cannot be replaced (a PDF, the handwriting, a
+     *   place across the notation of the text).
+     * @property context the words around it.
+     * @property isCandidate found among the other readings of the handwriting only, not in the
+     *   most likely one.
      */
     public class Match(
         public val pageId: String,
@@ -44,11 +81,17 @@ public class DocumentFind internal constructor(private val controller: Pageboard
         public val source: Source,
         public val start: Int,
         public val end: Int,
-        public val rects: List<Rect>
+        public val rects: List<Rect>,
+        public val sourceRange: IntRange? = null,
+        public val context: Context = Context.NONE,
+        public val isCandidate: Boolean = false
     ) {
         /** The rectangle around every line of the place. */
         public val bounds: Rect
             get() = Rect(rects.minOf { it.left }, rects.minOf { it.top }, rects.maxOf { it.right }, rects.maxOf { it.bottom })
+
+        /** Whether replacing it changes the text it is in. */
+        public val isReplaceable: Boolean get() = sourceRange != null
     }
 
     /** Whether the bar of the search is open. */
@@ -198,9 +241,25 @@ public class DocumentFind internal constructor(private val controller: Pageboard
     private fun textMatches(page: Page, pageIndex: Int, text: TextElement, layout: TextBlockLayout, wanted: String): List<Match> {
         val shown = ShownWords.of(layout)
         val blockToPage = Matrix2D().postRotate(text.rotation).postTranslate(text.x, text.y)
-        return occurrences(fold(shown.text), wanted).map { (start, end) ->
-            Match(page.id, pageIndex, text.id, Source.TEXT, start, end, shown.rects(start, end).map { blockToPage.mapRect(it) })
+        val inWords = occurrences(fold(shown.text), wanted).map { (start, end) ->
+            Match(
+                page.id, pageIndex, text.id, Source.TEXT, start, end, shown.rects(start, end).map { blockToPage.mapRect(it) },
+                sourceRange = shown.sourceRange(start, end, text.text),
+                context = Context.of(shown.text, start, end)
+            )
         }
+        val inFormulas = layout.formulas.flatMap { formula ->
+            val box = blockToPage.mapRect(Rect(formula.left, formula.top, formula.left + formula.width, formula.top + formula.height))
+            occurrences(fold(formula.latex), wanted).map { (start, end) ->
+                val placed = formula.sourceStart >= 0 && text.text.regionMatches(formula.sourceStart, formula.latex, 0, formula.latex.length)
+                Match(
+                    page.id, pageIndex, text.id, Source.FORMULA, start, end, listOf(box),
+                    sourceRange = if (placed) (formula.sourceStart + start) until (formula.sourceStart + end) else null,
+                    context = Context.of(formula.latex, start, end)
+                )
+            }
+        }
+        return inWords + inFormulas
     }
 
     private fun pdfMatches(page: Page, pageIndex: Int, pdfId: String, layout: PdfTextLayout, wanted: String): List<Match> {
@@ -216,13 +275,16 @@ public class DocumentFind internal constructor(private val controller: Pageboard
         val pointsToMm = pdfPointsToPageMm(layout.widthPt, layout.heightPt, page.widthMm, page.heightMm)
         return occurrences(fold(chars.toString()), wanted).mapNotNull { (start, end) ->
             val rects = layout.lineRects(indices[start], indices[end - 1] + 1).map { pointsToMm.mapRect(it) }
-            if (rects.isEmpty()) null else Match(page.id, pageIndex, pdfId, Source.PDF, start, end, rects)
+            if (rects.isEmpty()) null else Match(page.id, pageIndex, pdfId, Source.PDF, start, end, rects, context = Context.of(chars.toString(), start, end))
         }
     }
 
     internal companion object {
         /** How long the document stays unchanged before the places are looked for again. */
         const val REFRESH_DELAY_MS: Long = 400
+
+        /** How many characters of context each side of a place, at most. */
+        const val CONTEXT_CHARS: Int = 30
 
         /**
          * [text] as it is compared: in lower case, the accents of the Latin letters taken off and
@@ -290,7 +352,40 @@ public class DocumentFind internal constructor(private val controller: Pageboard
  * after it, a space between two lines when the first ends with none; and where each character is
  * in the block, by the share of its word it is (the advances of the characters are not known).
  */
-internal class ShownWords private constructor(val text: String, private val owners: IntArray, private val words: List<io.github.valerioisufi.pageboard.canvas.render.tile.TextWord>) {
+internal class ShownWords private constructor(
+    val text: String,
+    private val owners: IntArray,
+    private val words: List<io.github.valerioisufi.pageboard.canvas.render.tile.TextWord>,
+    /** The offset in the source of each character, -1 for one that is not there (see `TextWord.sourceStart`). */
+    private val sources: IntArray
+) {
+
+    /**
+     * The characters of [source] (the last one included) shown from [start] to [end] (exclusive),
+     * when they are one run of it: each character shown the one after the character before, or
+     * only spaces between them (a line break of the source shown as a space). `null` otherwise.
+     */
+    fun sourceRange(start: Int, end: Int, source: String): IntRange? {
+        if (start >= end) return null
+        var first = -1
+        var last = -1
+        for (k in start until end) {
+            val at = sources[k]
+            if (at < 0) {
+                // A space put between two lines stands for what is between them in the source
+                if (owners[k] < 0) continue
+                return null
+            }
+            if (first < 0) {
+                first = at
+            } else if (at != last + 1) {
+                if (at <= last || !source.substring(last + 1, at).isBlank() || owners[k - 1] >= 0) return null
+            }
+            last = at
+        }
+        if (first < 0 || sources[start] < 0 || sources[end - 1] < 0) return null
+        return first..last
+    }
 
     /** The rectangles, in millimeters of the block, of the characters from [start] to [end] (exclusive), one per line. */
     fun rects(start: Int, end: Int): List<Rect> {
@@ -331,17 +426,22 @@ internal class ShownWords private constructor(val text: String, private val owne
         fun of(layout: TextBlockLayout): ShownWords {
             val text = StringBuilder()
             val owners = ArrayList<Int>()
+            val sources = ArrayList<Int>()
             var lineTop = Float.NaN
             for ((index, word) in layout.words.withIndex()) {
                 if (!lineTop.isNaN() && word.lineTop != lineTop && text.isNotEmpty() && !text.last().isWhitespace()) {
                     text.append(' ')
                     owners += -1
+                    sources += -1
                 }
                 lineTop = word.lineTop
                 text.append(word.text)
-                repeat(word.text.length) { owners += index }
+                repeat(word.text.length) { k ->
+                    owners += index
+                    sources += if (word.sourceStart >= 0) word.sourceStart + k else -1
+                }
             }
-            return ShownWords(text.toString(), owners.toIntArray(), layout.words)
+            return ShownWords(text.toString(), owners.toIntArray(), layout.words, sources.toIntArray())
         }
     }
 }

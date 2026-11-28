@@ -167,7 +167,9 @@ public class TextBox(
 /**
  * A word of a text block with the spaces after it: its [text] goes from [left] for [width] on the
  * [baseline] of its line (from [lineTop] to [lineBottom]), in [face] [fontSize] high, of [color]
- * (ARGB), struck through or not.
+ * (ARGB), struck through or not. Its characters are those of the source of the text from
+ * [sourceStart], `-1` when they are not (a word the presenter made, as the number of a list, or one
+ * whose source the adapter cannot tell, as in a table): see `docs/plans/find-replace.md`.
  */
 public class TextWord(
     public val text: String,
@@ -180,14 +182,25 @@ public class TextWord(
     public val lineTop: Float,
     public val lineBottom: Float,
     public val strikethrough: Boolean = false,
-    public val underline: Boolean = false
+    public val underline: Boolean = false,
+    public val sourceStart: Int = -1
 )
 
 /**
  * A formula of a text block: [latex] drawn in [color] (ARGB) in the box ([left], [top], [width],
- * [height]).
+ * [height]). Its LaTeX is the source of the text from [sourceStart] to [sourceEnd] (exclusive), both
+ * `-1` when the adapter cannot tell where it is.
  */
-public class TextFormula(public val latex: String, public val color: Int, public val left: Float, public val top: Float, public val width: Float, public val height: Float)
+public class TextFormula(
+    public val latex: String,
+    public val color: Int,
+    public val left: Float,
+    public val top: Float,
+    public val width: Float,
+    public val height: Float,
+    public val sourceStart: Int = -1,
+    public val sourceEnd: Int = -1
+)
 
 /** A face of the fonts of the notes: sans, jakarta, serif, monospace (regular/bold/italic), and symbols. */
 public enum class TextFace {

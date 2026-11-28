@@ -57,6 +57,7 @@ import io.github.valerioisufi.pageboard.ui.editor.quoteBars
 import io.github.valerioisufi.pageboard.ui.editor.PresentedCodeBlock
 import io.github.valerioisufi.pageboard.ui.editor.PresentedFormula
 import io.github.valerioisufi.pageboard.ui.editor.PresentedLink
+import io.github.valerioisufi.pageboard.ui.editor.SourceMapping
 import io.github.valerioisufi.pageboard.ui.editor.PresentedTable
 import io.github.valerioisufi.pageboard.ui.editor.Presentation
 import io.github.valerioisufi.pageboard.ui.editor.RichTextPresenter
@@ -146,7 +147,9 @@ public class ComposeTextTileAdapter(
         val bars: List<CodeChip>,
         val barColor: Color,
         val links: List<PresentedLink> = emptyList(),
-        val checkBoxes: List<PresentedBox> = emptyList()
+        val checkBoxes: List<PresentedBox> = emptyList(),
+        val source: String = "",
+        val mapping: SourceMapping? = null
     ) {
         /** The formulas of the text and of the cells of its tables, where they are drawn in its layout. */
         val allFormulas: List<Pair<PresentedFormula<ImageBitmap>, Rect>>
@@ -269,10 +272,22 @@ public class ComposeTextTileAdapter(
         for (chip in prepared.chips) boxes += chip.rect.translate(left, 0f).toBox(chip.radius, prepared.chipColor, scale)
         for (bar in prepared.bars) boxes += bar.rect.translate(left, 0f).toBox(bar.radius, prepared.barColor, scale)
         val baseFont = TextFonts.byId(text.fontFamily)
-        addWords(layout, CharStyles(layout.layoutInput.text, text.color, fontPx, mono = false, baseFont = baseFont), scale, left, 0f, words)
+        addWords(layout, CharStyles(layout.layoutInput.text, text.color, fontPx, mono = false, baseFont = baseFont), scale, left, 0f, words, prepared.source, prepared.mapping)
+        val own = prepared.formulas.toHashSet()
         val formulas = prepared.allFormulas.map { (formula, rect) ->
             val box = rect.translate(left, 0f)
-            TextFormula(formula.latex, text.color, box.left / scale, box.top / scale, box.width / scale, box.height / scale)
+            // Where its LaTeX is in the source, for a formula of the text (not of a table)
+            // (the content of its span, the spaces around its LaTeX left out)
+            val latex = formula.latex
+            val start = if (formula in own && latex.isNotEmpty() && formula.sourceEnd >= latex.length) {
+                prepared.source.lastIndexOf(latex, formula.sourceEnd - latex.length)
+                    .takeIf { it >= 0 && prepared.source.substring(it + latex.length, formula.sourceEnd).isBlank() } ?: -1
+            } else -1
+            TextFormula(
+                latex, text.color, box.left / scale, box.top / scale, box.width / scale, box.height / scale,
+                sourceStart = start,
+                sourceEnd = if (start >= 0) start + latex.length else -1
+            )
         }
         for (table in prepared.tables) {
             val origin = layout.tableOrigin(table) + Offset(left, 0f)
@@ -312,6 +327,19 @@ public class ComposeTextTileAdapter(
         }
         val checkBoxes = prepared.checkBoxes.mapNotNull { box -> checkBoxRect(layout, box, left, scale)?.let { TextCheckBox(box.itemStart, box.checked, it) } }
         TextBlockLayout(words, formulas, layout.size.height / scale, boxes, textLinks, checkBoxes)
+    }
+
+    /**
+     * Where the characters shown from [start] to [stop] of [chars] are in [source], by [mapping]:
+     * `-1` without a mapping, or when the source there is not the same characters (a number of a
+     * list, an escape, a character after a backslash).
+     */
+    private fun sourceOf(chars: String, start: Int, stop: Int, source: String, mapping: SourceMapping?): Int {
+        if (mapping == null) return -1
+        val at = mapping.transformedToOriginal(start)
+        // An escaped character is shown without its backslash: not the same characters
+        val escaped = at > 0 && source[at - 1] == '\\'
+        return if (at >= 0 && !escaped && source.regionMatches(at, chars, start, stop - start)) at else -1
     }
 
     /**
@@ -361,7 +389,16 @@ public class ComposeTextTileAdapter(
      * Adds to [words] the words of [layout] (its struts and line breaks left out) in the styles of their
      * characters, [left], [top] its origin, [scale] pixels per millimeter.
      */
-    private fun addWords(layout: TextLayoutResult, styles: CharStyles, scale: Float, left: Float, top: Float, words: MutableList<TextWord>) {
+    private fun addWords(
+        layout: TextLayoutResult,
+        styles: CharStyles,
+        scale: Float,
+        left: Float,
+        top: Float,
+        words: MutableList<TextWord>,
+        source: String = "",
+        mapping: SourceMapping? = null
+    ) {
         val chars = layout.layoutInput.text.text
         for (line in 0 until layout.lineCount) {
             val end = layout.getLineEnd(line)
@@ -394,7 +431,8 @@ public class ComposeTextTileAdapter(
                     lineTop = (top + layout.getLineTop(line)) / scale,
                     lineBottom = (top + layout.getLineBottom(line)) / scale,
                     strikethrough = style.strikethrough,
-                    underline = style.underline
+                    underline = style.underline,
+                    sourceStart = sourceOf(chars, start, stop, source, mapping)
                 )
                 start = stop
             }
@@ -615,7 +653,7 @@ public class ComposeTextTileAdapter(
             constraints = Constraints.fixedWidth(widthPx),
             skipCache = true
         )
-        return PreparedText(layout, shown.formulas, shown.codeBlocks, layout.codeChips(shown.inlineCode), CodeTheme.of(color, paperColor).background, formulaSizes, shown.tables, layout.quoteBars(shown.quotes, fontPx), color.copy(alpha = color.alpha * QUOTE_BAR_ALPHA), shown.links, shown.boxes)
+        return PreparedText(layout, shown.formulas, shown.codeBlocks, layout.codeChips(shown.inlineCode), CodeTheme.of(color, paperColor).background, formulaSizes, shown.tables, layout.quoteBars(shown.quotes, fontPx), color.copy(alpha = color.alpha * QUOTE_BAR_ALPHA), shown.links, shown.boxes, text.text, shown.mapping)
     }
 
     public companion object {
