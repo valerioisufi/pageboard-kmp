@@ -140,6 +140,12 @@ final class io.github.valerioisufi.pageboard.sync/AccessMember { // io.github.va
         final fun <get-sources>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/AccessSource> // io.github.valerioisufi.pageboard.sync/AccessMember.sources.<get-sources>|<get-sources>(){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.sync/ChannelMailboxStore : io.github.valerioisufi.pageboard.sync/MailboxStore { // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore|null[0]
+    constructor <init>(kotlin/String, kotlin/Long = ..., kotlin.coroutines/SuspendFunction0<io.github.valerioisufi.pageboard.sync.protocol/SyncChannel>) // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.<init>|<init>(kotlin.String;kotlin.Long;kotlin.coroutines.SuspendFunction0<io.github.valerioisufi.pageboard.sync.protocol.SyncChannel>){}[0]
+
+    final suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.open|open(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync/ConnectionAccess { // io.github.valerioisufi.pageboard.sync/ConnectionAccess|null[0]
     final val announcedTag // io.github.valerioisufi.pageboard.sync/ConnectionAccess.announcedTag|{}announcedTag[0]
         final fun <get-announcedTag>(): kotlin/String? // io.github.valerioisufi.pageboard.sync/ConnectionAccess.announcedTag.<get-announcedTag>|<get-announcedTag>(){}[0]

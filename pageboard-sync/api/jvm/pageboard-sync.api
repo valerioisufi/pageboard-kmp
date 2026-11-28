@@ -34,6 +34,12 @@ public abstract interface class io/github/valerioisufi/pageboard/sync/AddressBoo
 	public abstract fun save (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/ChannelMailboxStore : io/github/valerioisufi/pageboard/sync/MailboxStore {
+	public fun <init> (Ljava/lang/String;JLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;JLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/ConnectionAccess {
 	public final fun getAnnouncedTag ()Ljava/lang/String;
 	public final fun getDocumentId ()Ljava/lang/String;

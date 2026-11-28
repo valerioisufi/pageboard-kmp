@@ -810,6 +810,83 @@ class MailboxSyncTest {
         assertEquals(large, bob.title(other.id))
     }
 
+    // --- Phase 6: the protocol of a store over a channel ---
+
+    /** Serves [store] as the store service does, on the channels [channels] gives, a session each (the token [token]). */
+    private fun CoroutineScope.serve(store: InMemoryMailboxStore, token: String, answer: (StoreFrame) -> ByteArray? = { null }): suspend () -> io.github.valerioisufi.pageboard.sync.protocol.SyncChannel = {
+        val (device, served) = io.github.valerioisufi.pageboard.sync.protocol.InMemoryChannel.pair()
+        launch {
+            val open = served.receive(1024)?.let { StoreFrame.decode(it) }
+            if (open?.t != "open" || open.token != token) {
+                served.send(StoreFrame("refused", reason = "token").encode())
+                served.close()
+                return@launch
+            }
+            served.send(StoreFrame("done").encode())
+            val session = store.open()
+            while (true) {
+                val frame = served.receive(8 * 1024 * 1024)?.let { StoreFrame.decode(it) } ?: break
+                answer(frame)?.let { served.send(it); continue }
+                val reply = when (frame.t) {
+                    "put" -> when (val result = session.put(frame.cap!!, frame.slot, frame.records!!.map { it.b })) {
+                        is PutResult.Stored -> StoreFrame("stored", positions = result.positions)
+                        PutResult.Full -> StoreFrame("full")
+                        is PutResult.Refused -> StoreFrame("refused", reason = result.reason)
+                    }
+                    "fetch" -> session.fetch(frame.cap!!, frame.after!!, frame.max!!.toInt()).let { fetched ->
+                        StoreFrame("records", records = fetched.records.map { StoreFrameRecord(it.bytes, it.position, it.slot) }, oldest = fetched.oldest, latest = fetched.latest)
+                    }
+                    "ack" -> StoreFrame("done").also { session.ack(frame.cap!!, frame.reader!!, frame.position!!) }
+                    else -> break
+                }
+                served.send(reply.encode())
+            }
+            served.close()
+        }
+        device
+    }
+
+    @Test
+    fun twoDevicesMeetThroughAStoreOverAChannel() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val memory = InMemoryMailboxStore()
+        val store = ChannelMailboxStore("secret", connect = work.serve(memory, "secret"))
+        ada.rename(notes, "Waves")
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals("Waves", bob.title(notes))
+        assertTrue(memory.recordCount() > 0)
+        // Another token: refused, nothing taken
+        val other = ChannelMailboxStore("guess", connect = work.serve(memory, "secret"))
+        assertTrue(runCatching { bob.engine.visit(other) }.exceptionOrNull() is io.github.valerioisufi.pageboard.sync.protocol.SyncException)
+    }
+
+    @Test
+    fun aStoreAnsweringOutsideItsProtocolEndsTheVisitNeverTheEngine() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val memory = InMemoryMailboxStore()
+        ada.rename(notes, "Waves")
+        visit(ada, ChannelMailboxStore("secret", connect = work.serve(memory, "secret")))
+        val random = Random(9)
+        val answers = listOf<(StoreFrame) -> ByteArray?>(
+            // Random bytes; another kind; records it was not asked for; more than asked
+            { random.nextBytes(200) },
+            { if (it.t == "fetch") StoreFrame("stored", positions = listOf(1)).encode() else null },
+            { if (it.t == "fetch") StoreFrame("records", records = listOf(StoreFrameRecord(ByteArray(2000), p = 0)), oldest = 1, latest = 1).encode() else null },
+            { if (it.t == "fetch") StoreFrame("records", records = List(6) { i -> StoreFrameRecord(ByteArray(1_000_000), p = i + 1L) }, oldest = 1, latest = 6).encode() else null }
+        )
+        for (answer in answers) {
+            val store = ChannelMailboxStore("secret", connect = work.serve(memory, "secret", answer))
+            assertTrue(runCatching { bob.engine.visit(store) }.exceptionOrNull() is io.github.valerioisufi.pageboard.sync.protocol.SyncException)
+            advanceUntilIdle()
+        }
+        // The engine goes on
+        visit(bob, ChannelMailboxStore("secret", connect = work.serve(memory, "secret")))
+        assertEquals("Waves", bob.title(notes))
+    }
+
     private companion object {
         const val MEMORY = "memory"
     }

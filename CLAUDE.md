@@ -109,7 +109,8 @@ These are in brief; the full version is in `docs/plans/modularization.md`.
 
 - **The iroh bridge changed:** its Rust tests, with the target directory of the Gradle builds
   (`native/iroh-bridge/target` is not one to commit):
-  `CARGO_TARGET_DIR=native/build/rust cargo test --manifest-path native/iroh-bridge/Cargo.toml --features dev-relay`
+  `CARGO_TARGET_DIR=native/build/rust cargo test --manifest-path native/iroh-bridge/Cargo.toml --features dev-relay,mailbox-store`
+  (`mailbox-store`: the store of the changes kept for the devices offline, `src/mailbox`)
 - **The sync modules changed:** their tests on the iOS simulator too,
   `./gradlew :pageboard-sync-protocol:iosSimulatorArm64Test :pageboard-sync:iosSimulatorArm64Test :pageboard-sync-lan:iosSimulatorArm64Test :pageboard-sync-iroh:iosSimulatorArm64Test`.
 

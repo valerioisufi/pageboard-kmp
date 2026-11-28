@@ -580,7 +580,7 @@ Not changed:
 | 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | done |
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | done |
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | done |
-| 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | to do |
+| 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | done |
 | 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | to do |
 | 8. Applications | `InternetSettings.store` (format 2, format 1 read), the store in the settings, the sharing dialog (`mailboxOf`), the visits in the background service of Android and before the background on iOS; the strings in the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | to do |
 | 9. The machine | `tools/relay`: `install.sh` installs the store beside `iroh-relay` (a release checked by its SHA-256, its key made once, the same token), its unit, the guide; checked in a container of Ubuntu 24.04 | to do (the machine: the maintainer) |
@@ -816,6 +816,43 @@ records padded, one copy per access.
 * `MailboxSyncTest`: a document brought into a folder by its owner and by a member reaches a device
   offline; a snapshot signed by a member who may not give it refused; a document of 3 MB in parts,
   one part missing: it waits, then comes.
+
+### Phase 6 results
+
+* `mailbox_store` (`native/iroh-bridge`, feature `mailbox-store`, never in the libraries): the
+  endpoint is bound through the bridge (`bridge::bind` with the ALPN `pageboard/mailbox/1`), so
+  that the framing and the limits of the connections are the ones of the devices (32 connections
+  at once, the frames read as their bytes come); a session on a thread of its own: the token first
+  (1 KiB, 10 s, compared in constant time), then the frames answered one by one (4 MiB and its
+  framing at most, 20 000 per session, 60 s idle), a frame not understood ends it.
+* `mailbox::cbor`: the part of CBOR the frames use, written by hand (no new dependency for it): no
+  length allocated before its bytes are there, the nesting bounded. `mailbox::frame`: the frames,
+  `tests/fixtures/mailbox-frames.txt` written and read the same by Rust and by `StoreFormatTest`
+  (Kotlin), byte for byte.
+* `mailbox::store`: SQLite (`rusqlite`, bundled), `user_version` 1, the mailboxes by the SHA-256 of
+  their capability, their records, slots and readers (by the SHA-256 of the reader). The retention,
+  the quotas of a mailbox and of the store, the new mailboxes an hour, the readers, as
+  `InMemoryMailboxStore`. A database of a newer version is refused and left as it is.
+* `mailbox_store --data <dir> --relay <url> --token-file <file> [--key-file] [--retention-days]
+  [--max-bytes] [--metrics 127.0.0.1:<port>]`: the key made once (0600) and the token in files; the
+  metrics in the format of Prometheus on the loopback only. `--dev <relay> <token>`: a database in
+  memory for the tests, the address printed, until its input closes (as `dev_relay`).
+* **Revertible:** the limits per network address are not there: the bridge does not give the
+  address of a connection, and the endpoint of a visit is new each time. What bounds one client is
+  the 32 connections of the endpoint, the frames of a session, the new mailboxes an hour of the
+  whole store and the token; phase 10 measures whether more is needed. The UDP port is the one
+  iroh picks (the bridge takes none); the store is reached through its relay anyway.
+* `ChannelMailboxStore` (`pageboard-sync`): the client over any `SyncChannel`, a session a channel,
+  the answers held to the protocol (their kind, what was asked, a fetch read up to what was asked
+  and its framing).
+* Tests: Rust, the codec (random bytes, lengths announced and not there, nesting), the frames
+  (fixtures), the store (capabilities, slots, positions, acknowledgments, silent readers, retention,
+  quotas, rates, the migration from an empty database, a database of version 1 opened again, a newer
+  one left as it is), the service over the bridge (a session, a wrong token, a first frame too large,
+  random bytes). Kotlin: `StoreFormatTest`; `MailboxSyncTest`, two devices through
+  `ChannelMailboxStore` against a store over an in-memory channel, and a store answering random
+  bytes, another kind, positions not asked for or more than asked: the visit ends, the engine goes
+  on. The client against the store started as a process is phase 7 (over iroh).
 
 ## Left for later
 

@@ -9,5 +9,7 @@
 pub mod address;
 pub mod bridge;
 pub mod ffi;
+#[cfg(feature = "mailbox-store")]
+pub mod mailbox;
 #[cfg(not(target_os = "ios"))]
 pub mod jni;
