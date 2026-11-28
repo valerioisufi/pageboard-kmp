@@ -662,8 +662,8 @@ sealed class io.github.valerioisufi.pageboard.sync.protocol/RecordPlace { // io.
     final class Slot : io.github.valerioisufi.pageboard.sync.protocol/RecordPlace { // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot|null[0]
         constructor <init>(kotlin/String) // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.<init>|<init>(kotlin.String){}[0]
 
-        final val name // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.name|{}name[0]
-            final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.name.<get-name>|<get-name>(){}[0]
+        final val id // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.id|{}id[0]
+            final fun <get-id>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.id.<get-id>|<get-id>(){}[0]
 
         final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.component1|component1(){}[0]
         final fun copy(kotlin/String = ...): io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot // io.github.valerioisufi.pageboard.sync.protocol/RecordPlace.Slot.copy|copy(kotlin.String){}[0]

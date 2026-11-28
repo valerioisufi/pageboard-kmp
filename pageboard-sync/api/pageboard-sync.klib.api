@@ -31,6 +31,22 @@ abstract interface io.github.valerioisufi.pageboard.sync/InternetSync { // io.gi
     abstract fun network(io.github.valerioisufi.pageboard.sync/SyncEngine, kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/SyncNetwork // io.github.valerioisufi.pageboard.sync/InternetSync.network|network(io.github.valerioisufi.pageboard.sync.SyncEngine;kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String){}[0]
 }
 
+abstract interface io.github.valerioisufi.pageboard.sync/MailboxCursors { // io.github.valerioisufi.pageboard.sync/MailboxCursors|null[0]
+    abstract suspend fun load(): kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor> // io.github.valerioisufi.pageboard.sync/MailboxCursors.load|load(){}[0]
+    abstract suspend fun save(kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor>) // io.github.valerioisufi.pageboard.sync/MailboxCursors.save|save(kotlin.collections.Map<kotlin.String,io.github.valerioisufi.pageboard.sync.MailboxCursor>){}[0]
+}
+
+abstract interface io.github.valerioisufi.pageboard.sync/MailboxSession { // io.github.valerioisufi.pageboard.sync/MailboxSession|null[0]
+    abstract suspend fun ack(kotlin/ByteArray, kotlin/ByteArray, kotlin/Long) // io.github.valerioisufi.pageboard.sync/MailboxSession.ack|ack(kotlin.ByteArray;kotlin.ByteArray;kotlin.Long){}[0]
+    abstract suspend fun close() // io.github.valerioisufi.pageboard.sync/MailboxSession.close|close(){}[0]
+    abstract suspend fun fetch(kotlin/ByteArray, kotlin/Long, kotlin/Int): io.github.valerioisufi.pageboard.sync/FetchedRecords // io.github.valerioisufi.pageboard.sync/MailboxSession.fetch|fetch(kotlin.ByteArray;kotlin.Long;kotlin.Int){}[0]
+    abstract suspend fun put(kotlin/ByteArray, kotlin/String?, kotlin.collections/List<kotlin/ByteArray>): io.github.valerioisufi.pageboard.sync/PutResult // io.github.valerioisufi.pageboard.sync/MailboxSession.put|put(kotlin.ByteArray;kotlin.String?;kotlin.collections.List<kotlin.ByteArray>){}[0]
+}
+
+abstract interface io.github.valerioisufi.pageboard.sync/MailboxStore { // io.github.valerioisufi.pageboard.sync/MailboxStore|null[0]
+    abstract suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync/MailboxStore.open|open(){}[0]
+}
+
 abstract interface io.github.valerioisufi.pageboard.sync/ResourceDownload { // io.github.valerioisufi.pageboard.sync/ResourceDownload|null[0]
     abstract fun append(kotlin/ByteArray): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/ResourceDownload.append|append(kotlin.ByteArray){}[0]
     abstract fun discard() // io.github.valerioisufi.pageboard.sync/ResourceDownload.discard|discard(){}[0]
@@ -199,11 +215,64 @@ final class io.github.valerioisufi.pageboard.sync/EpochKey { // io.github.valeri
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync/FetchedRecords { // io.github.valerioisufi.pageboard.sync/FetchedRecords|null[0]
+    constructor <init>(kotlin/Long, kotlin/Long, kotlin.collections/List<io.github.valerioisufi.pageboard.sync/StoredRecord>) // io.github.valerioisufi.pageboard.sync/FetchedRecords.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.StoredRecord>){}[0]
+
+    final val latest // io.github.valerioisufi.pageboard.sync/FetchedRecords.latest|{}latest[0]
+        final fun <get-latest>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/FetchedRecords.latest.<get-latest>|<get-latest>(){}[0]
+    final val oldest // io.github.valerioisufi.pageboard.sync/FetchedRecords.oldest|{}oldest[0]
+        final fun <get-oldest>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/FetchedRecords.oldest.<get-oldest>|<get-oldest>(){}[0]
+    final val records // io.github.valerioisufi.pageboard.sync/FetchedRecords.records|{}records[0]
+        final fun <get-records>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/StoredRecord> // io.github.valerioisufi.pageboard.sync/FetchedRecords.records.<get-records>|<get-records>(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync/InMemoryAddressBook : io.github.valerioisufi.pageboard.sync/AddressBook { // io.github.valerioisufi.pageboard.sync/InMemoryAddressBook|null[0]
     constructor <init>() // io.github.valerioisufi.pageboard.sync/InMemoryAddressBook.<init>|<init>(){}[0]
 
     final suspend fun load(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress> // io.github.valerioisufi.pageboard.sync/InMemoryAddressBook.load|load(){}[0]
     final suspend fun save(kotlin.collections/List<io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress>) // io.github.valerioisufi.pageboard.sync/InMemoryAddressBook.save|save(kotlin.collections.List<io.github.valerioisufi.pageboard.sync.protocol.DeviceAddress>){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/InMemoryMailboxCursors : io.github.valerioisufi.pageboard.sync/MailboxCursors { // io.github.valerioisufi.pageboard.sync/InMemoryMailboxCursors|null[0]
+    constructor <init>() // io.github.valerioisufi.pageboard.sync/InMemoryMailboxCursors.<init>|<init>(){}[0]
+
+    final suspend fun load(): kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxCursors.load|load(){}[0]
+    final suspend fun save(kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor>) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxCursors.save|save(kotlin.collections.Map<kotlin.String,io.github.valerioisufi.pageboard.sync.MailboxCursor>){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore : io.github.valerioisufi.pageboard.sync/MailboxStore { // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Function0<kotlin/Long> = ...) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.<init>|<init>(kotlin.Long;kotlin.Int;kotlin.Long;kotlin.Int;kotlin.Function0<kotlin.Long>){}[0]
+
+    final var dishonesty // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty|{}dishonesty[0]
+        final fun <get-dishonesty>(): kotlin.collections/Set<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty.<get-dishonesty>|<get-dishonesty>(){}[0]
+        final fun <set-dishonesty>(kotlin.collections/Set<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty>) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty.<set-dishonesty>|<set-dishonesty>(kotlin.collections.Set<io.github.valerioisufi.pageboard.sync.InMemoryMailboxStore.Dishonesty>){}[0]
+    final var reachable // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable|{}reachable[0]
+        final fun <get-reachable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable.<get-reachable>|<get-reachable>(){}[0]
+        final fun <set-reachable>(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable.<set-reachable>|<set-reachable>(kotlin.Boolean){}[0]
+    final var recordsPut // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.recordsPut|{}recordsPut[0]
+        final fun <get-recordsPut>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.recordsPut.<get-recordsPut>|<get-recordsPut>(){}[0]
+    final var sessions // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.sessions|{}sessions[0]
+        final fun <get-sessions>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.sessions.<get-sessions>|<get-sessions>(){}[0]
+
+    final suspend fun dropLogs() // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dropLogs|dropLogs(){}[0]
+    final suspend fun mailboxIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.mailboxIds|mailboxIds(){}[0]
+    final suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.open|open(){}[0]
+    final suspend fun recordCount(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.recordCount|recordCount(){}[0]
+    final suspend fun release() // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.release|release(){}[0]
+
+    final enum class Dishonesty : kotlin/Enum<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty> { // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty|null[0]
+        enum entry DELAYING // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.DELAYING|null[0]
+        enum entry DROPPING // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.DROPPING|null[0]
+        enum entry INVENTING // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.INVENTING|null[0]
+        enum entry REORDERING // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.REORDERING|null[0]
+        enum entry REPLAYING // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.REPLAYING|null[0]
+
+        final val entries // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty.values|values#static(){}[0]
+    }
 }
 
 final class io.github.valerioisufi.pageboard.sync/InMemorySharedDocuments : io.github.valerioisufi.pageboard.sync/SharedDocuments { // io.github.valerioisufi.pageboard.sync/InMemorySharedDocuments|null[0]
@@ -281,6 +350,78 @@ final class io.github.valerioisufi.pageboard.sync/JoinRequest { // io.github.val
         final fun <get-role>(): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync/JoinRequest.role.<get-role>|<get-role>(){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.sync/MailboxCursor { // io.github.valerioisufi.pageboard.sync/MailboxCursor|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin.collections/Map<kotlin/String, kotlin/Long> = ..., kotlin.collections/Map<kotlin/String, kotlin/Long> = ...) // io.github.valerioisufi.pageboard.sync/MailboxCursor.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.collections.List<kotlin.Long>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.collections.Map<kotlin.String,kotlin.Long>;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
+
+    final val acknowledged // io.github.valerioisufi.pageboard.sync/MailboxCursor.acknowledged|{}acknowledged[0]
+        final fun <get-acknowledged>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/MailboxCursor.acknowledged.<get-acknowledged>|<get-acknowledged>(){}[0]
+    final val catalog // io.github.valerioisufi.pageboard.sync/MailboxCursor.catalog|{}catalog[0]
+        final fun <get-catalog>(): kotlin.collections/Map<kotlin/String, kotlin/Long> // io.github.valerioisufi.pageboard.sync/MailboxCursor.catalog.<get-catalog>|<get-catalog>(){}[0]
+    final val operations // io.github.valerioisufi.pageboard.sync/MailboxCursor.operations|{}operations[0]
+        final fun <get-operations>(): kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> // io.github.valerioisufi.pageboard.sync/MailboxCursor.operations.<get-operations>|<get-operations>(){}[0]
+    final val read // io.github.valerioisufi.pageboard.sync/MailboxCursor.read|{}read[0]
+        final fun <get-read>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/MailboxCursor.read.<get-read>|<get-read>(){}[0]
+    final val reader // io.github.valerioisufi.pageboard.sync/MailboxCursor.reader|{}reader[0]
+        final fun <get-reader>(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxCursor.reader.<get-reader>|<get-reader>(){}[0]
+    final val rereads // io.github.valerioisufi.pageboard.sync/MailboxCursor.rereads|{}rereads[0]
+        final fun <get-rereads>(): kotlin.collections/List<kotlin/Long> // io.github.valerioisufi.pageboard.sync/MailboxCursor.rereads.<get-rereads>|<get-rereads>(){}[0]
+    final val slots // io.github.valerioisufi.pageboard.sync/MailboxCursor.slots|{}slots[0]
+        final fun <get-slots>(): kotlin.collections/Map<kotlin/String, kotlin/Long> // io.github.valerioisufi.pageboard.sync/MailboxCursor.slots.<get-slots>|<get-slots>(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync/MailboxCursor> { // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync/MailboxCursor // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync/MailboxCursor) // io.github.valerioisufi.pageboard.sync/MailboxCursor.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.MailboxCursor){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/MailboxCursor.Companion|null[0]
+        final val $childSerializers // io.github.valerioisufi.pageboard.sync/MailboxCursor.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync/MailboxCursor> // io.github.valerioisufi.pageboard.sync/MailboxCursor.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.sync/MailboxStatus { // io.github.valerioisufi.pageboard.sync/MailboxStatus|null[0]
+    final val full // io.github.valerioisufi.pageboard.sync/MailboxStatus.full|{}full[0]
+        final fun <get-full>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/MailboxStatus.full.<get-full>|<get-full>(){}[0]
+    final val itemId // io.github.valerioisufi.pageboard.sync/MailboxStatus.itemId|{}itemId[0]
+        final fun <get-itemId>(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxStatus.itemId.<get-itemId>|<get-itemId>(){}[0]
+    final val leftFor // io.github.valerioisufi.pageboard.sync/MailboxStatus.leftFor|{}leftFor[0]
+        final fun <get-leftFor>(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.sync/MailboxStatus.leftFor.<get-leftFor>|<get-leftFor>(){}[0]
+    final val missed // io.github.valerioisufi.pageboard.sync/MailboxStatus.missed|{}missed[0]
+        final fun <get-missed>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/MailboxStatus.missed.<get-missed>|<get-missed>(){}[0]
+    final val newKeyMissing // io.github.valerioisufi.pageboard.sync/MailboxStatus.newKeyMissing|{}newKeyMissing[0]
+        final fun <get-newKeyMissing>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/MailboxStatus.newKeyMissing.<get-newKeyMissing>|<get-newKeyMissing>(){}[0]
+    final val refused // io.github.valerioisufi.pageboard.sync/MailboxStatus.refused|{}refused[0]
+        final fun <get-refused>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxStatus.refused.<get-refused>|<get-refused>(){}[0]
+    final val taken // io.github.valerioisufi.pageboard.sync/MailboxStatus.taken|{}taken[0]
+        final fun <get-taken>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxStatus.taken.<get-taken>|<get-taken>(){}[0]
+    final val visitedAt // io.github.valerioisufi.pageboard.sync/MailboxStatus.visitedAt|{}visitedAt[0]
+        final fun <get-visitedAt>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/MailboxStatus.visitedAt.<get-visitedAt>|<get-visitedAt>(){}[0]
+
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxStatus.toString|toString(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/MailboxVisit { // io.github.valerioisufi.pageboard.sync/MailboxVisit|null[0]
+    final val left // io.github.valerioisufi.pageboard.sync/MailboxVisit.left|{}left[0]
+        final fun <get-left>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.left.<get-left>|<get-left>(){}[0]
+    final val mailboxes // io.github.valerioisufi.pageboard.sync/MailboxVisit.mailboxes|{}mailboxes[0]
+        final fun <get-mailboxes>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.mailboxes.<get-mailboxes>|<get-mailboxes>(){}[0]
+    final val read // io.github.valerioisufi.pageboard.sync/MailboxVisit.read|{}read[0]
+        final fun <get-read>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.read.<get-read>|<get-read>(){}[0]
+    final val refused // io.github.valerioisufi.pageboard.sync/MailboxVisit.refused|{}refused[0]
+        final fun <get-refused>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.refused.<get-refused>|<get-refused>(){}[0]
+    final val taken // io.github.valerioisufi.pageboard.sync/MailboxVisit.taken|{}taken[0]
+        final fun <get-taken>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.taken.<get-taken>|<get-taken>(){}[0]
+    final val waiting // io.github.valerioisufi.pageboard.sync/MailboxVisit.waiting|{}waiting[0]
+        final fun <get-waiting>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.waiting.<get-waiting>|<get-waiting>(){}[0]
+
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxVisit.toString|toString(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync/NetworkReport { // io.github.valerioisufi.pageboard.sync/NetworkReport|null[0]
     constructor <init>(kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/List<io.github.valerioisufi.pageboard.sync/ConnectionMeasure>) // io.github.valerioisufi.pageboard.sync/NetworkReport.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.ConnectionMeasure>){}[0]
 
@@ -323,6 +464,18 @@ final class io.github.valerioisufi.pageboard.sync/PreferenceAddressBook : io.git
     final object Companion { // io.github.valerioisufi.pageboard.sync/PreferenceAddressBook.Companion|null[0]
         final const val DEFAULT_KEY // io.github.valerioisufi.pageboard.sync/PreferenceAddressBook.Companion.DEFAULT_KEY|{}DEFAULT_KEY[0]
             final fun <get-DEFAULT_KEY>(): kotlin/String // io.github.valerioisufi.pageboard.sync/PreferenceAddressBook.Companion.DEFAULT_KEY.<get-DEFAULT_KEY>|<get-DEFAULT_KEY>(){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors : io.github.valerioisufi.pageboard.sync/MailboxCursors { // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors|null[0]
+    constructor <init>(io.github.valerioisufi.pageboard.store/PreferenceStore, kotlin/String = ...) // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.<init>|<init>(io.github.valerioisufi.pageboard.store.PreferenceStore;kotlin.String){}[0]
+
+    final suspend fun load(): kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor> // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.load|load(){}[0]
+    final suspend fun save(kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync/MailboxCursor>) // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.save|save(kotlin.collections.Map<kotlin.String,io.github.valerioisufi.pageboard.sync.MailboxCursor>){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.Companion|null[0]
+        final const val DEFAULT_KEY // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.Companion.DEFAULT_KEY|{}DEFAULT_KEY[0]
+            final fun <get-DEFAULT_KEY>(): kotlin/String // io.github.valerioisufi.pageboard.sync/PreferenceMailboxCursors.Companion.DEFAULT_KEY.<get-DEFAULT_KEY>|<get-DEFAULT_KEY>(){}[0]
     }
 }
 
@@ -514,8 +667,19 @@ final class io.github.valerioisufi.pageboard.sync/StoreSharedDocuments : io.gith
     final suspend fun stateOf(kotlin/String): io.github.valerioisufi.pageboard.sync/SharingState? // io.github.valerioisufi.pageboard.sync/StoreSharedDocuments.stateOf|stateOf(kotlin.String){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.sync/StoredRecord { // io.github.valerioisufi.pageboard.sync/StoredRecord|null[0]
+    constructor <init>(kotlin/Long, kotlin/String?, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync/StoredRecord.<init>|<init>(kotlin.Long;kotlin.String?;kotlin.ByteArray){}[0]
+
+    final val bytes // io.github.valerioisufi.pageboard.sync/StoredRecord.bytes|{}bytes[0]
+        final fun <get-bytes>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/StoredRecord.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val position // io.github.valerioisufi.pageboard.sync/StoredRecord.position|{}position[0]
+        final fun <get-position>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/StoredRecord.position.<get-position>|<get-position>(){}[0]
+    final val slot // io.github.valerioisufi.pageboard.sync/StoredRecord.slot|{}slot[0]
+        final fun <get-slot>(): kotlin/String? // io.github.valerioisufi.pageboard.sync/StoredRecord.slot.<get-slot>|<get-slot>(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync/SyncEngine { // io.github.valerioisufi.pageboard.sync/SyncEngine|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.store/OpenDocuments, io.github.valerioisufi.pageboard.sync/SharedDocuments, kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/String>, io.github.valerioisufi.pageboard.sync/ResourceFiles = ..., kotlin/Long = ..., io.github.valerioisufi.pageboard.model/DocumentAttachments? = ..., io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity = ..., kotlin.coroutines/SuspendFunction0<kotlin/String?> = ..., io.github.valerioisufi.pageboard.sync/AddressBook = ..., io.github.valerioisufi.pageboard.store.space/SpaceLibrary? = ...) // io.github.valerioisufi.pageboard.sync/SyncEngine.<init>|<init>(io.github.valerioisufi.pageboard.store.OpenDocuments;io.github.valerioisufi.pageboard.sync.SharedDocuments;kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.String>;io.github.valerioisufi.pageboard.sync.ResourceFiles;kotlin.Long;io.github.valerioisufi.pageboard.model.DocumentAttachments?;io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.coroutines.SuspendFunction0<kotlin.String?>;io.github.valerioisufi.pageboard.sync.AddressBook;io.github.valerioisufi.pageboard.store.space.SpaceLibrary?){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.store/OpenDocuments, io.github.valerioisufi.pageboard.sync/SharedDocuments, kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/String>, io.github.valerioisufi.pageboard.sync/ResourceFiles = ..., kotlin/Long = ..., io.github.valerioisufi.pageboard.model/DocumentAttachments? = ..., io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity = ..., kotlin.coroutines/SuspendFunction0<kotlin/String?> = ..., io.github.valerioisufi.pageboard.sync/AddressBook = ..., io.github.valerioisufi.pageboard.store.space/SpaceLibrary? = ..., io.github.valerioisufi.pageboard.sync/MailboxCursors = ...) // io.github.valerioisufi.pageboard.sync/SyncEngine.<init>|<init>(io.github.valerioisufi.pageboard.store.OpenDocuments;io.github.valerioisufi.pageboard.sync.SharedDocuments;kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.String>;io.github.valerioisufi.pageboard.sync.ResourceFiles;kotlin.Long;io.github.valerioisufi.pageboard.model.DocumentAttachments?;io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.coroutines.SuspendFunction0<kotlin.String?>;io.github.valerioisufi.pageboard.sync.AddressBook;io.github.valerioisufi.pageboard.store.space.SpaceLibrary?;io.github.valerioisufi.pageboard.sync.MailboxCursors){}[0]
 
     final val addresses // io.github.valerioisufi.pageboard.sync/SyncEngine.addresses|{}addresses[0]
         final fun <get-addresses>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress>>> // io.github.valerioisufi.pageboard.sync/SyncEngine.addresses.<get-addresses>|<get-addresses>(){}[0]
@@ -556,6 +720,7 @@ final class io.github.valerioisufi.pageboard.sync/SyncEngine { // io.github.vale
     final suspend fun join(io.github.valerioisufi.pageboard.sync.protocol/Invitation) // io.github.valerioisufi.pageboard.sync/SyncEngine.join|join(io.github.valerioisufi.pageboard.sync.protocol.Invitation){}[0]
     final suspend fun joinSpace(io.github.valerioisufi.pageboard.sync.protocol/Invitation, io.github.valerioisufi.pageboard.sync/SpaceRoot) // io.github.valerioisufi.pageboard.sync/SyncEngine.joinSpace|joinSpace(io.github.valerioisufi.pageboard.sync.protocol.Invitation;io.github.valerioisufi.pageboard.sync.SpaceRoot){}[0]
     final suspend fun keepsApart(kotlin/String, kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SyncEngine.keepsApart|keepsApart(kotlin.String;kotlin.String){}[0]
+    final suspend fun mailboxOf(kotlin/String): io.github.valerioisufi.pageboard.sync/MailboxStatus? // io.github.valerioisufi.pageboard.sync/SyncEngine.mailboxOf|mailboxOf(kotlin.String){}[0]
     final suspend fun place(kotlin/String, kotlin/String, kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SyncEngine.place|place(kotlin.String;kotlin.String;kotlin.String){}[0]
     final suspend fun publishAddress(kotlin/String, kotlin/String?) // io.github.valerioisufi.pageboard.sync/SyncEngine.publishAddress|publishAddress(kotlin.String;kotlin.String?){}[0]
     final suspend fun refusedOf(kotlin/String): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/RefusedChanges> // io.github.valerioisufi.pageboard.sync/SyncEngine.refusedOf|refusedOf(kotlin.String){}[0]
@@ -568,6 +733,7 @@ final class io.github.valerioisufi.pageboard.sync/SyncEngine { // io.github.vale
     final suspend fun stop() // io.github.valerioisufi.pageboard.sync/SyncEngine.stop|stop(){}[0]
     final suspend fun unshare(kotlin/String) // io.github.valerioisufi.pageboard.sync/SyncEngine.unshare|unshare(kotlin.String){}[0]
     final suspend fun updatePresence(io.github.valerioisufi.pageboard.sync/Presence) // io.github.valerioisufi.pageboard.sync/SyncEngine.updatePresence|updatePresence(io.github.valerioisufi.pageboard.sync.Presence){}[0]
+    final suspend fun visit(io.github.valerioisufi.pageboard.sync/MailboxStore): io.github.valerioisufi.pageboard.sync/MailboxVisit // io.github.valerioisufi.pageboard.sync/SyncEngine.visit|visit(io.github.valerioisufi.pageboard.sync.MailboxStore){}[0]
     final suspend fun waitingOf(kotlin/String): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/WaitingChanges> // io.github.valerioisufi.pageboard.sync/SyncEngine.waitingOf|waitingOf(kotlin.String){}[0]
 }
 
@@ -593,5 +759,27 @@ final class io.github.valerioisufi.pageboard.sync/WaitingChanges { // io.github.
 
         final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.sync/WaitingChanges.Reason // io.github.valerioisufi.pageboard.sync/WaitingChanges.Reason.valueOf|valueOf#static(kotlin.String){}[0]
         final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync/WaitingChanges.Reason> // io.github.valerioisufi.pageboard.sync/WaitingChanges.Reason.values|values#static(){}[0]
+    }
+}
+
+sealed class io.github.valerioisufi.pageboard.sync/PutResult { // io.github.valerioisufi.pageboard.sync/PutResult|null[0]
+    final class Refused : io.github.valerioisufi.pageboard.sync/PutResult { // io.github.valerioisufi.pageboard.sync/PutResult.Refused|null[0]
+        constructor <init>(kotlin/String) // io.github.valerioisufi.pageboard.sync/PutResult.Refused.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // io.github.valerioisufi.pageboard.sync/PutResult.Refused.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // io.github.valerioisufi.pageboard.sync/PutResult.Refused.reason.<get-reason>|<get-reason>(){}[0]
+    }
+
+    final class Stored : io.github.valerioisufi.pageboard.sync/PutResult { // io.github.valerioisufi.pageboard.sync/PutResult.Stored|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/Long>) // io.github.valerioisufi.pageboard.sync/PutResult.Stored.<init>|<init>(kotlin.collections.List<kotlin.Long>){}[0]
+
+        final val positions // io.github.valerioisufi.pageboard.sync/PutResult.Stored.positions|{}positions[0]
+            final fun <get-positions>(): kotlin.collections/List<kotlin/Long> // io.github.valerioisufi.pageboard.sync/PutResult.Stored.positions.<get-positions>|<get-positions>(){}[0]
+    }
+
+    final object Full : io.github.valerioisufi.pageboard.sync/PutResult { // io.github.valerioisufi.pageboard.sync/PutResult.Full|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/PutResult.Full.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync/PutResult.Full.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/PutResult.Full.toString|toString(){}[0]
     }
 }

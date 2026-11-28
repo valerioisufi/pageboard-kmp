@@ -115,6 +115,110 @@ internal class Intake(
     }
 
     /**
+     * What [takeEach] took of operations whose sender is not known (a mailbox): the operations
+     * taken ([operations]), the ones waiting for the clock here ([ahead]), and how many were
+     * refused ([refused]).
+     */
+    class Taken(val operations: List<Operation>, val ahead: List<Received>, val refused: Int)
+
+    /**
+     * The operations of [sorted] that are taken, each one checked on its own as [take] checks them
+     * (what came from a mailbox may have been left by any holder of the key, or by the store): the
+     * ones refused are left out and counted, never failing the others; the ones stamped ahead of the
+     * clock here wait ([Taken.ahead], kept to be told, see [RefusedChanges.Reason.CLOCK_AHEAD]).
+     */
+    suspend fun takeEach(
+        documentId: String,
+        sorted: Sorted,
+        open: OpenDocument,
+        remember: suspend (Map<OperationId, OperationProof>) -> Unit
+    ): Taken {
+        val membership = sorted.union
+        var refused = 0
+        val signed = sorted.known.filter { received ->
+            val id = received.operation.id
+            val author = membership.deviceOf(id.replica)
+            (author != null && received.proof.isBy(author, documentId, id.replica, id.sequence)).also { if (!it) refused++ }
+        }
+        val (allowed, notAllowed) = signed.partition { membership.mayWrite(it.operation.id.replica, it.operation.id.sequence) }
+        if (notAllowed.isNotEmpty()) refuse(documentId, RefusedChanges.Reason.NOT_ALLOWED, notAllowed.map { it.operation.id })
+        refused += notAllowed.size
+        val notAdmitted = open.edit { session -> allowed.filter { !session.admits(it.operation) } }.toSet()
+        val ahead = notAdmitted.filter { isAhead(it.operation.stamp) }
+        if (ahead.isNotEmpty()) refuse(documentId, RefusedChanges.Reason.CLOCK_AHEAD, ahead.map { it.operation.id })
+        refused += notAdmitted.size - ahead.size
+        val admitted = allowed.filter { it !in notAdmitted }
+        if (admitted.isEmpty()) return Taken(emptyList(), ahead, refused)
+        val mine = replica()
+        val proofs = admitted.filter { it.operation.id.replica != mine }.associate { it.operation.id to it.proof }
+        if (proofs.isNotEmpty()) {
+            remember(proofs)
+            open.saveProofs(proofs.mapValues { it.value.encode() })
+        }
+        val accepted = admitted.map { it.operation }
+        forgetClockRefusals(documentId, accepted.mapTo(mutableSetOf()) { it.id.replica })
+        coroutineScope {
+            for (operation in accepted) launch { operation.change.prepare(strokeModeller) }
+        }
+        return Taken(accepted, ahead, refused)
+    }
+
+    /**
+     * The changes of the catalog of [spaceId] in [pending] that follow the ones applied, each one
+     * checked on its own as [takeCatalog] checks them (what came from a mailbox): the ones refused
+     * leave [pending] and are counted (returned second), the ones after them wait in [pending]
+     * with the ones of members not known yet. The ones taken are kept with their proofs and applied.
+     */
+    suspend fun takeCatalogEach(
+        spaceId: String,
+        membership: Membership,
+        pending: MutableList<Pair<CatalogOperation, OperationProof>>
+    ): Pair<List<CatalogOperation>, Int> {
+        val library = spaces ?: return emptyList<CatalogOperation>() to 0
+        val spaceSharing = spaceSharing ?: return emptyList<CatalogOperation>() to 0
+        val next = mutableMapOf<String, Long>()
+        val batch = mutableListOf<Pair<CatalogOperation, OperationProof>>()
+        var refused = 0
+        var progress = true
+        while (progress) {
+            progress = false
+            val iterator = pending.iterator()
+            while (iterator.hasNext()) {
+                val item = iterator.next()
+                val id = item.first.id
+                if (!membership.knows(id.replica)) continue
+                val last = next.getOrPut(id.replica) { library.lastApplied(spaceId, id.replica) }
+                when {
+                    id.sequence <= last -> iterator.remove()
+                    id.sequence == last + 1 -> {
+                        val admitted = spaceSharing.admitsChange(spaceId, item.first, item.second)
+                        if (!admitted || !library.admits(spaceId, item.first)) {
+                            val ahead = admitted && isAhead(item.first.stamp)
+                            refuse(spaceId, if (ahead) RefusedChanges.Reason.CLOCK_AHEAD else RefusedChanges.Reason.NOT_ADMITTED, listOf(id))
+                            // Stamped ahead: waits for the clock here; else refused, what follows it waits
+                            if (!ahead) {
+                                iterator.remove()
+                                refused++
+                            }
+                            continue
+                        }
+                        batch += item
+                        next[id.replica] = id.sequence
+                        iterator.remove()
+                        progress = true
+                    }
+                }
+            }
+        }
+        if (batch.isEmpty()) return emptyList<CatalogOperation>() to refused
+        library.saveProofs(spaceId, batch.associate { it.first.id to it.second.encode() })
+        val operations = batch.map { it.first }
+        library.receive(spaceId, operations)
+        forgetClockRefusals(spaceId, operations.mapTo(mutableSetOf()) { it.id.replica })
+        return operations to refused
+    }
+
+    /**
      * Takes the changes of the catalog of [spaceId] waiting in [pending] that follow the ones
      * applied (of the members of [membership]: the others wait for it), checked first: signed by
      * the device of their replica as its role allows, and admitted by the catalog (stamps, bounds);

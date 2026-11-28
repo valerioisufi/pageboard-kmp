@@ -7,7 +7,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Where a record is in its mailbox: the log, where records are appended, or a slot, where the
- * latest replaces the one before (see [MailboxKey.slot]).
+ * latest replaces the one before, by the identifier the store keeps it under ([MailboxKey.slot]):
+ * a record fetched from a slot opens with the identifier the store gives with it, so that the store
+ * cannot move it to another slot.
  */
 public sealed class RecordPlace {
     internal abstract val label: String
@@ -17,9 +19,9 @@ public sealed class RecordPlace {
         override val label: String = "log"
     }
 
-    /** The slot named [name]. */
-    public data class Slot(val name: String) : RecordPlace() {
-        override val label: String = "slot|${name.length}:$name"
+    /** The slot of identifier [id] (see [MailboxKey.slot]). */
+    public data class Slot(val id: String) : RecordPlace() {
+        override val label: String = "slot|${id.length}:$id"
     }
 }
 

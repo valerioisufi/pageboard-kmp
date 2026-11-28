@@ -577,7 +577,7 @@ Not changed:
 | 0. This plan | Written, the decisions below for the maintainer | approved (2026-11-27) |
 | 1. Keys and records | `DocumentKey.mailbox()` / `MailboxKey`, `RecordSeal` (padding; the mailbox, the place and the version authenticated), `SignedVersions`, `SignedSnapshot`; no change of behaviour. Tests: the derivations fixed from a known key and none of them derived from the tag; a record of another mailbox, place or version refused; bytes changed refused; the padding; random bytes to `open` and to the decoders | done |
 | 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | done |
-| 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | to do |
+| 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | done |
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | to do |
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | to do |
 | 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | to do |
@@ -746,6 +746,40 @@ records padded, one copy per access.
 * The memberships of other accesses and the snapshots keep their checks in the engine for now
   (`isAnchored`, `ownerGivesInstead`): phase 3 calls them for the mailboxes as they are.
 * Every test of the sync modules passes as before, on the JVM and the iOS simulator.
+
+### Phase 3 results
+
+* `PROTOCOL_VERSION` 7, the ALPN of iroh `pageboard/sync/7` with it. `ProtocolFormats` records
+  format 7: `MailboxRecord` and its seven entries (all of them, the ones of phases 4 and 5 too, so
+  that the format is recorded once), `SignedVersions` with its `Versions`, `SignedSnapshot`. The
+  values of `MailboxTest` recorded again for 7 (checked with Python `hmac` and `hashlib`).
+* **Revertible:** a slot is authenticated by its identifier (`RecordPlace.Slot(id)`, the
+  `MailboxKey.slot(name)` the store keeps it under), not by its name: a device opens what the store
+  gives with the identifier it comes with, then checks that its entry is of that slot (the
+  membership in `membership`, the membership of an access `access|<document>|<sharing>` of that
+  document and sharing). The store cannot move a record to another slot, and a device need not
+  guess the names of the slots of a mailbox.
+* `MailboxStore` / `MailboxSession` (`put`, `fetch`, `ack`, `close`), `PutResult`,
+  `FetchedRecords`, `StoredRecord`; `InMemoryMailboxStore` with the retention, the quotas, the
+  readers and `Dishonesty` (dropping, delaying, replaying, reordering, inventing).
+* `MailboxSync` (inside the engine, through a `Host` the engine gives it): the mailboxes of the
+  current epoch and of the one before of each access; the slots read before the log of each
+  answer, so that a removal read in the same answer is applied before the operations it concerns;
+  what waits tried again once every mailbox is read, then kept as positions to read again (64 at
+  most); the store held to its answers (positions after the cursor, sizes, slots of the protocol).
+* `Intake.takeEach` and `takeCatalogEach` check each change on its own: a change refused is left
+  out and counted, never the others of its record; a change stamped ahead waits (and is told as
+  `CLOCK_AHEAD`).
+* Leaving: the membership in the slot of the current mailbox and of the one before; the
+  memberships of the other accesses of the documents; the changes of the catalog made here; the
+  operations of this device and of the authors not in the access, after what the mailbox has as far
+  as this device knows and what each member not connected said it has. Entries of 256 KiB at most
+  in records of 1 MiB, puts of 4 MiB at most; larger operations are left to the connections until
+  phase 5 (parts).
+* `MailboxCursors` / `InMemoryMailboxCursors` / `PreferenceMailboxCursors` (format 1, under
+  `pageboard.sync.mailboxes`; the reader and the acknowledged position already in it for phase 4);
+  `MailboxStatus` and `MailboxVisit`.
+* `MailboxSyncTest`: the tests listed for this phase. Every test of the sync modules as before.
 
 ## Left for later
 

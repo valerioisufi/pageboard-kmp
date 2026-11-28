@@ -5,7 +5,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.Cbor
 
 /**
- * The version of the protocol of the synchronization. 6: what the first release carries
+ * The version of the protocol of the synchronization. 7: what the devices leave for each other in a
+ * store of the changes kept for the devices offline (`docs/plans/store-and-forward-relay.md`): the
+ * records of the mailboxes, the versions and the documents signed by their devices; the connections
+ * unchanged. 6: what the first release carries
  * (`docs/plans/protocol-6.md`): strokes restyled keeping their id (`restyleStrokes`), the author
  * of an operation (`ChangeAuthor`), the presence signed by its device, the items beside a document
  * signed with the hash of their bytes (`ItemVersion`), the reason of a closing (`closing`).
@@ -20,7 +23,7 @@ import kotlinx.serialization.cbor.Cbor
  * the signed operations ([OperationProof]), its format recorded again while the applications were
  * on the devices of their author only.
  */
-public const val PROTOCOL_VERSION: Int = 6
+public const val PROTOCOL_VERSION: Int = 7
 
 /**
  * The first frame of a connection, in clear: the version of the protocol and the document the

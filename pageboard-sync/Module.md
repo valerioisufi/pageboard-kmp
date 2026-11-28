@@ -34,3 +34,21 @@ The owner of a sharing decides who besides itself may do more than its role (`Gr
 its item into a folder of their own (`Capability.PLACE_IN_SPACES`, `place`). A grant only allows:
 a device that does not know a capability allows nothing by it. An application may grant
 capabilities of its own: they are signed and carried, and read by the application.
+
+## The changes kept for the devices offline
+
+A device offline when another one changes a note gets the change from a store
+(`docs/plans/store-and-forward-relay.md`), without the two being online together:
+
+* `MailboxStore` is the port of a store (`InMemoryMailboxStore` for the tests, with the ways a
+  store not to be trusted behaves); `SyncEngine.visit` reads the mailboxes of the accesses of this
+  device and leaves what the members not connected may lack. Nothing is left while every member is
+  connected.
+* A mailbox is one per access and epoch, derived from the key of the access (never from its tag):
+  the store keeps sealed records it cannot read, and sees no document, device or replica.
+* What a record holds goes through the same checks as on a connection. A record that does not open
+  or check is dropped and counted, never the mailbox; what waits (a device not known yet, an earlier
+  change missing) is read again at the next visit, its position kept in the cursors
+  (`MailboxCursors`, `PreferenceMailboxCursors` in the preferences of the store, format 1).
+* `mailboxOf` tells an application what the visits found: the devices changes were left for, a new
+  key waiting for a connection, records dropped before they were read, a mailbox full.

@@ -18,11 +18,11 @@ class MailboxTest {
 
     @Test
     fun theDerivationsOfAKeyAreFixed() {
-        // Recorded with PROTOCOL_VERSION 6 and checked by another implementation (Python, hmac and
-        // hashlib): another version gives other mailboxes
-        assertEquals(PROTOCOL_VERSION, 6)
-        assertEquals("f677b79c88d5fd595e78cee3424c2a071ff15dddaa041da5e5a7c36994f0b847", mailbox.id)
-        assertEquals("10369f84ce92accce7ab6732330329ab4b962dd21e42b019fe4b1a5936a6554b", mailbox.slot("membership"))
+        // Recorded with PROTOCOL_VERSION 7 and checked by another implementation (Python, hmac and
+        // hashlib): another version gives other mailboxes (with 6: f677b79c… and 10369f84…)
+        assertEquals(PROTOCOL_VERSION, 7)
+        assertEquals("43d5d9798cacae5d02633d5c057340553fc1f20ec3a27979d5b5e0c8484af98a", mailbox.id)
+        assertEquals("9310c432532701ca59ec6273478adeb1e61f28b58f90dac4a6fb787fafbe3015", mailbox.slot("membership"))
     }
 
     @Test
@@ -47,11 +47,11 @@ class MailboxTest {
         val record = seal.seal(RecordPlace.Log, payload)
         assertContentEquals(payload, seal.open(RecordPlace.Log, record))
         // Another place, another mailbox
-        assertFailsWith<SyncException> { seal.open(RecordPlace.Slot("membership"), record) }
+        assertFailsWith<SyncException> { seal.open(RecordPlace.Slot(mailbox.slot("membership")), record) }
         assertFailsWith<SyncException> { RecordSeal(DocumentKey.generate().mailbox()).open(RecordPlace.Log, record) }
-        val slot = seal.seal(RecordPlace.Slot("membership"), payload)
-        assertContentEquals(payload, seal.open(RecordPlace.Slot("membership"), slot))
-        assertFailsWith<SyncException> { seal.open(RecordPlace.Slot("versions"), slot) }
+        val slot = seal.seal(RecordPlace.Slot(mailbox.slot("membership")), payload)
+        assertContentEquals(payload, seal.open(RecordPlace.Slot(mailbox.slot("membership")), slot))
+        assertFailsWith<SyncException> { seal.open(RecordPlace.Slot(mailbox.slot("versions")), slot) }
         // Two seals of the same payload differ (a random nonce)
         assertFalse(seal.seal(RecordPlace.Log, payload).contentEquals(record))
     }

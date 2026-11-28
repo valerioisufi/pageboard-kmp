@@ -1,0 +1,569 @@
+package io.github.valerioisufi.pageboard.sync
+
+import io.github.valerioisufi.pageboard.model.Stamp
+import io.github.valerioisufi.pageboard.model.change.DocumentSnapshot
+import io.github.valerioisufi.pageboard.model.change.Operation
+import io.github.valerioisufi.pageboard.model.change.OperationId
+import io.github.valerioisufi.pageboard.model.change.RenameDocument
+import io.github.valerioisufi.pageboard.model.change.snapshot
+import io.github.valerioisufi.pageboard.platform.currentTimeMillis
+import io.github.valerioisufi.pageboard.store.InMemoryKeyValueStorage
+import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
+import io.github.valerioisufi.pageboard.store.OpenDocuments
+import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
+import io.github.valerioisufi.pageboard.sync.protocol.Invitation
+import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
+import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
+import io.github.valerioisufi.pageboard.sync.protocol.RecordPlace
+import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
+import io.github.valerioisufi.pageboard.sync.protocol.Role
+import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
+import io.github.valerioisufi.pageboard.sync.protocol.mailbox
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+
+/**
+ * The changes left for the devices offline in a store (see `docs/plans/store-and-forward-relay.md`,
+ * phase 3): devices through their engines, never online together, the store in memory, honest or
+ * not.
+ */
+class MailboxSyncTest {
+
+    /** A device keeping spaces, its engine made again by [restart] (its store and its cursors kept). */
+    private class Device(val name: String, private val scope: CoroutineScope, test: TestScope, network: InMemoryNetwork) {
+        val identity = DeviceIdentity.generate()
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val documents = OpenDocuments(store, StandardTestDispatcher(test.testScheduler), scope)
+        val shared = StoreSharedDocuments(store, documents)
+        val cursors = PreferenceMailboxCursors(store)
+        val library: SpaceLibrary = SpaceLibrary(store, store, scope, keptApart = { spaceId, documentId, _ -> engine.keepsApart(spaceId, documentId) })
+        var engine: SyncEngine = newEngine()
+        val transport = network.transport(name)
+        private val connections = mutableListOf<Job>()
+
+        private fun newEngine() = SyncEngine(documents, shared, scope, { name }, identity = identity, keepAliveMs = 0, spaces = library, mailboxCursors = cursors)
+
+        init {
+            scope.launch { transport.incoming.collect { engine.accept(it) } }
+        }
+
+        /** The application started again: a new engine on what was kept. */
+        suspend fun restart() {
+            engine.stop()
+            engine = newEngine()
+        }
+
+        suspend fun join(invitation: Invitation, root: SpaceRoot? = null) {
+            if (root != null) engine.joinSpace(invitation, root) else engine.join(invitation)
+            connections += engine.connect(transport.connect(invitation.addresses.getValue(MEMORY)), invitation.documentId, invitation.key)
+        }
+
+        suspend fun connectTo(address: String) {
+            val connected = engine.peers.value.mapTo(HashSet()) { it.documentId }
+            for ((id, key) in engine.connectionKeys().distinctBy { it.first }) {
+                if (id !in connected) connections += engine.connect(transport.connect(address), id, key)
+            }
+        }
+
+        suspend fun snapshot(documentId: String): DocumentSnapshot {
+            val open = assertNotNull(documents.open(documentId))
+            return open.edit { it.document.snapshot() }.also { documents.close(open) }
+        }
+
+        suspend fun title(documentId: String): String = snapshot(documentId).title
+
+        suspend fun rename(documentId: String, title: String) {
+            val open = assertNotNull(documents.open(documentId))
+            open.edit { it.submit(RenameDocument(title)) }
+            documents.close(open)
+        }
+
+        /** The operations of this device's log of [documentId]. */
+        suspend fun operations(documentId: String): List<Operation> {
+            val open = assertNotNull(documents.open(documentId))
+            return open.operationsAfter(emptyMap()).also { documents.close(open) }
+        }
+
+        suspend fun replica(): String = documents.replicaId()
+
+        suspend fun folderOf(id: String): String? =
+            store.folders.first().firstOrNull { it.id == id }?.parentId ?: store.documents.first().firstOrNull { it.id == id }?.folderId
+
+        suspend fun offline() {
+            engine.stop()
+            connections.clear()
+        }
+
+        val device: String get() = identity.publicKey
+    }
+
+    private suspend fun TestScope.exchange(a: Device, b: Device) {
+        repeat(40) {
+            advanceUntilIdle()
+            val missing = listOf(a, b).any { device ->
+                val connected = device.engine.peers.value.mapTo(HashSet()) { it.documentId }
+                device.engine.connectionKeys().any { it.first !in connected }
+            }
+            if (it > 1 && !missing) return
+            a.connectTo(b.name)
+            b.connectTo(a.name)
+        }
+        advanceUntilIdle()
+    }
+
+    private suspend fun TestScope.visit(device: Device, store: MailboxStore): MailboxVisit {
+        advanceUntilIdle()
+        return device.engine.visit(store).also { advanceUntilIdle() }
+    }
+
+    private fun syncTest(block: suspend TestScope.(CoroutineScope) -> Unit) = runTest(timeout = 5.minutes) {
+        val failures = mutableListOf<Throwable>()
+        val work = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler) + CoroutineExceptionHandler { _, e -> failures += e })
+        try {
+            block(work)
+        } finally {
+            work.cancel()
+        }
+        assertEquals(emptyList(), failures.map { it.toString() }, "failures not caught by the engines")
+    }
+
+    /** Ada's notes shared with [others] (editors unless said), every device connected once, then all offline. */
+    private suspend fun TestScope.shareNotes(work: CoroutineScope, network: InMemoryNetwork, vararg others: Pair<String, Role>): Pair<String, List<Device>> {
+        val ada = Device("ada", work, this, network)
+        ada.library.start()
+        val notes = ada.store.createDocument("Notes")
+        val devices = listOf(ada) + others.map { (name, role) ->
+            val device = Device(name, work, this, network)
+            device.library.start()
+            val invitation = assertNotNull(ada.engine.invite(notes.id, "Notes", role, addresses = mapOf(MEMORY to "ada")))
+            device.join(invitation)
+            advanceUntilIdle()
+            exchange(ada, device)
+            assertEquals(ada.snapshot(notes.id), device.snapshot(notes.id))
+            device
+        }
+        devices.forEach { it.offline() }
+        advanceUntilIdle()
+        return notes.id to devices
+    }
+
+    @Test
+    fun aChangeReachesADeviceThatWasNeverOnlineWithItsAuthor() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+
+        ada.rename(notes, "Waves")
+        assertTrue(visit(ada, store).left > 0, "left for Bob")
+        visit(bob, store)
+        assertEquals("Waves", bob.title(notes))
+
+        // And back, Ada offline meanwhile
+        bob.rename(notes, "Optics")
+        visit(bob, store)
+        visit(ada, store)
+        assertEquals("Optics", ada.title(notes))
+        assertEquals(ada.snapshot(notes), bob.snapshot(notes))
+        assertEquals(setOf(bob.device), assertNotNull(ada.engine.mailboxOf(notes)).leftFor)
+        // A visit with nothing new leaves nothing
+        assertEquals(0, visit(ada, store).left)
+    }
+
+    @Test
+    fun theChangesOfASharedFolderReachADeviceOffline() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val bob = Device("bob", work, this, network)
+        ada.library.start()
+        bob.library.start()
+        assertTrue(ada.store.createFolder("Course", null))
+        val course = ada.store.folders.first().single().id
+        val notes = ada.store.createDocument("Notes", folderId = course)
+        val old = ada.store.createDocument("Old", folderId = course)
+        val spaceId = assertNotNull(ada.engine.shareSpace(course))
+        val invitation = assertNotNull(ada.engine.invite(spaceId, "Course", Role.EDITOR, addresses = mapOf(MEMORY to "ada")))
+        bob.join(invitation, SpaceRoot.NewFolder)
+        advanceUntilIdle()
+        exchange(ada, bob)
+        assertEquals(ada.snapshot(notes.id), bob.snapshot(notes.id))
+        ada.offline()
+        bob.offline()
+        advanceUntilIdle()
+        val store = InMemoryMailboxStore()
+
+        // A folder made, the notes moved into it and renamed, the old ones in the trash
+        assertTrue(ada.store.createFolder("Week 2", course))
+        val week = ada.store.folders.first().single { it.name == "Week 2" }.id
+        assertTrue(ada.store.moveDocument(notes.id, week))
+        ada.rename(notes.id, "Waves")
+        assertTrue(ada.store.trashDocument(old.id))
+        advanceUntilIdle()
+        visit(ada, store)
+        visit(bob, store)
+        assertNotNull(bob.store.folders.first().firstOrNull { it.id == week }, "the folder made")
+        assertEquals(week, bob.folderOf(notes.id))
+        assertEquals("Waves", bob.title(notes.id))
+        assertTrue(bob.store.trash.first().any { it.id == old.id })
+        // One mailbox for the folder and its documents
+        assertEquals(1, store.mailboxIds().size)
+    }
+
+    /** Ada's course with her notes in it, shared on their own too: Bob in the folder only, Carl in the notes only. */
+    private suspend fun TestScope.acrossAccesses(work: CoroutineScope): List<Device> {
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val bob = Device("bob", work, this, network)
+        val carl = Device("carl", work, this, network)
+        listOf(ada, bob, carl).forEach { it.library.start() }
+        assertTrue(ada.store.createFolder("Course", null))
+        val course = ada.store.folders.first().single().id
+        val notes = ada.store.createDocument("Notes", folderId = course)
+        val spaceId = assertNotNull(ada.engine.shareSpace(course))
+        val ofFolder = assertNotNull(ada.engine.invite(spaceId, "Course", Role.EDITOR, addresses = mapOf(MEMORY to "ada")))
+        val ofNotes = assertNotNull(ada.engine.invite(notes.id, "Notes", Role.EDITOR, addresses = mapOf(MEMORY to "ada")))
+        advanceUntilIdle()
+        bob.join(ofFolder, SpaceRoot.NewFolder)
+        advanceUntilIdle()
+        exchange(ada, bob)
+        carl.join(ofNotes)
+        advanceUntilIdle()
+        exchange(ada, carl)
+        assertEquals(ada.snapshot(notes.id), bob.snapshot(notes.id))
+        assertEquals(ada.snapshot(notes.id), carl.snapshot(notes.id))
+        listOf(ada, bob, carl).forEach { it.offline() }
+        advanceUntilIdle()
+        return listOf(ada, bob, carl)
+    }
+
+    @Test
+    fun aDeviceInTwoAccessesRelaysTheChangesBetweenThem() = syncTest { work ->
+        val (ada, bob, carl) = acrossAccesses(work)
+        val notes = ada.store.documents.first().single().id
+        val store = InMemoryMailboxStore()
+
+        // Carl's change: to Bob through the mailboxes only, relayed by Ada from the notes' to the folder's
+        carl.rename(notes, "Carl's")
+        visit(carl, store)
+        visit(ada, store)
+        assertEquals("Carl's", ada.title(notes))
+        visit(bob, store)
+        assertEquals("Carl's", bob.title(notes), "Bob knows Carl from the membership of the notes left in the folder's mailbox")
+
+        // Bob's change: to Carl
+        bob.rename(notes, "Bob's")
+        visit(bob, store)
+        visit(ada, store)
+        visit(carl, store)
+        assertEquals("Bob's", carl.title(notes))
+        assertEquals(bob.snapshot(notes), carl.snapshot(notes))
+    }
+
+    @Test
+    fun withoutTheRelayBetweenAccessesTheChangeNeverReachesTheOther() = syncTest { work ->
+        val (ada, bob, carl) = acrossAccesses(work)
+        val notes = ada.store.documents.first().single().id
+        val store = InMemoryMailboxStore()
+        ada.engine.mailboxRelays = false
+        carl.rename(notes, "Carl's")
+        visit(carl, store)
+        visit(ada, store)
+        assertEquals("Carl's", ada.title(notes))
+        visit(bob, store)
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals("Notes", bob.title(notes), "nothing else carries it")
+    }
+
+    @Test
+    fun aMemberOfflineDuringARemovalLearnsOfTheNewKeyAndItsChangesAreStillTaken() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR, "carl" to Role.EDITOR)
+        val (ada, bob, carl) = devices
+        val store = InMemoryMailboxStore()
+
+        // Carl, about to be removed, leaves a change after the removal (it reaches the store first)
+        ada.engine.removeMember(notes, carl.device)
+        advanceUntilIdle()
+        carl.rename(notes, "Carl's, after his removal")
+        visit(carl, store)
+        assertEquals(2, assertNotNull(ada.shared.stateOf(notes)).epoch)
+
+        // Ada leaves the new membership in the old mailbox too; Bob, on the old key, reads it there
+        visit(ada, store)
+        assertEquals("Notes", ada.title(notes), "Carl's change after his removal is not taken")
+        visit(bob, store)
+        assertEquals("Notes", bob.title(notes), "nor by Bob, who learned the removal")
+        assertNull(bob.engine.memberships.value.getValue(notes).memberOf(carl.device))
+        assertTrue(assertNotNull(bob.engine.mailboxOf(notes)).newKeyMissing, "the new key waits for a connection")
+
+        // Bob's changes meanwhile go to the old mailbox: Ada reads it too
+        bob.rename(notes, "Bob's")
+        visit(bob, store)
+        visit(ada, store)
+        assertEquals("Bob's", ada.title(notes))
+
+        // Carl learned of his removal from the old mailbox, and reads nothing more
+        visit(carl, store)
+        assertNull(carl.engine.memberships.value[notes]?.memberOf(carl.device))
+        assertEquals(0, visit(carl, store).mailboxes)
+
+        // Bob meets Ada: the new key; nothing is missing anymore
+        exchange(ada, bob)
+        assertFalse(assertNotNull(bob.engine.mailboxOf(notes)).newKeyMissing)
+    }
+
+    @Test
+    fun aStoreNotToBeTrustedNeverMakesADeviceTakeWhatAConnectionRefuses() = syncTest { work ->
+        for (dishonesty in InMemoryMailboxStore.Dishonesty.entries) {
+            val network = InMemoryNetwork()
+            val (notes, devices) = shareNotes(work, network, "bob" to Role.EDITOR)
+            val (ada, bob) = devices
+            val store = InMemoryMailboxStore().also { it.dishonesty = setOf(dishonesty) }
+            // Changes in several records, both ways
+            for (i in 1..4) {
+                ada.rename(notes, "Ada $i")
+                visit(ada, store)
+                bob.rename(notes, "Bob $i")
+                visit(bob, store)
+            }
+            visit(ada, store)
+            visit(bob, store)
+            store.release()
+            visit(ada, store)
+            visit(bob, store)
+            assertTrue(ada.engine.refusedOf(notes).none { it.reason != RefusedChanges.Reason.NOT_ALLOWED }, "$dishonesty: nothing refused but what was invented")
+            // Once they meet: the same
+            exchange(ada, bob)
+            assertEquals(ada.snapshot(notes), bob.snapshot(notes), "$dishonesty")
+            if (dishonesty == InMemoryMailboxStore.Dishonesty.INVENTING) assertTrue(assertNotNull(ada.engine.mailboxOf(notes)).refused > 0)
+            ada.offline()
+            bob.offline()
+            advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun whatDoesNotCheckIsLeftOutAndTheRestOfTheRecordTaken() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR, "carl" to Role.READER)
+        val (ada, bob, carl) = devices
+        val store = InMemoryMailboxStore()
+        val key = assertNotNull(bob.shared.stateOf(notes)?.key)
+        val mailbox = key.mailbox()
+        val seal = OperationSeal(key)
+
+        // Bob's change, as his engine signs it
+        bob.rename(notes, "Bob's")
+        val own = bob.operations(notes).last()
+        fun signed(identity: DeviceIdentity, operation: Operation) =
+            seal.seal(operation.id.replica, operation.id.sequence, OperationProof.sign(identity, notes, operation.id.replica, operation.id.sequence, SyncCodec.encodeOperation(operation)))
+        val good = signed(bob.identity, own)
+        // Bob passing his change for one of Ada's; Carl, a reader, changing it; Bob's next change stamped hours ahead
+        val adaReplica = ada.replica()
+        val forged = signed(bob.identity, Operation(OperationId(adaReplica, 99), own.stamp.copy(replica = adaReplica), own.change))
+        val carlReplica = carl.replica()
+        val reader = signed(carl.identity, Operation(OperationId(carlReplica, 1), own.stamp.copy(replica = carlReplica), own.change))
+        val ahead = signed(bob.identity, Operation(OperationId(own.id.replica, own.id.sequence + 1), Stamp(currentTimeMillis() + 3 * 60 * 60 * 1000L, 0, own.id.replica), RenameDocument("Ahead")))
+        val records = RecordSeal(mailbox)
+        fun record(vararg entries: MailboxEntry) = records.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(entries.toList())))
+        val session = store.open()
+        session.put(
+            mailbox.capability, null,
+            listOf(
+                record(OperationsEntry(notes, listOf(forged, reader, good, ahead))),
+                // Of another mailbox; random bytes; nested too deep
+                RecordSeal(DocumentKey.generate().mailbox()).seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(OperationsEntry(notes, listOf(good)))))),
+                Random(5).nextBytes(2000),
+                records.seal(RecordPlace.Log, ByteArray(1000) { 0x81.toByte() }),
+                // An entry of another document; operations in a slot
+                record(OperationsEntry("another", listOf(good)))
+            )
+        )
+        val slot = mailbox.slot(MEMBERSHIP_SLOT)
+        session.put(mailbox.capability, slot, listOf(records.seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(OperationsEntry(notes, listOf(good))))))))
+        session.close()
+
+        val visit = visit(ada, store)
+        assertEquals("Bob's", ada.title(notes), "the rest of the record taken")
+        assertTrue(visit.refused >= 6, "counted: $visit")
+        assertEquals(setOf(RefusedChanges.Reason.NOT_ALLOWED, RefusedChanges.Reason.CLOCK_AHEAD), ada.engine.refusedOf(notes).map { it.reason }.toSet())
+        assertEquals(1, visit.waiting, "the change stamped ahead waits for the clock here")
+        // The engine goes on: a connection later, the same
+        exchange(ada, bob)
+        assertEquals(ada.snapshot(notes), bob.snapshot(notes))
+    }
+
+    @Test
+    fun theChangeOfADeviceAdmittedMeanwhileIsTakenOnceItsMembershipComes() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (notes, devices) = shareNotes(work, network, "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+
+        // Dan admitted while Bob is offline, then changing the notes
+        val dan = Device("dan", work, this, network)
+        dan.library.start()
+        dan.join(assertNotNull(ada.engine.invite(notes, "Notes", Role.EDITOR, addresses = mapOf(MEMORY to "ada"))))
+        advanceUntilIdle()
+        exchange(ada, dan)
+        ada.offline()
+        dan.offline()
+        advanceUntilIdle()
+        dan.rename(notes, "Dan's")
+        visit(dan, store)
+        // Dan left the membership naming him too: a holder of the key writes an older one over it
+        val key = assertNotNull(bob.shared.stateOf(notes)?.key).mailbox()
+        val older = assertNotNull(bob.shared.stateOf(notes)?.membership)
+        val slot = key.slot(MEMBERSHIP_SLOT)
+        val session = store.open()
+        session.put(key.capability, slot, listOf(RecordSeal(key).seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(MembershipEntry(older)))))))
+        session.close()
+
+        // Bob does not know Dan yet: it waits, and is read again after a restart
+        visit(bob, store)
+        assertEquals("Notes", bob.title(notes))
+        bob.restart()
+        assertEquals("Notes", bob.title(notes))
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals("Dan's", bob.title(notes), "taken once the membership came")
+
+        // In one visit: the membership and the change of a device admitted meanwhile
+        val eve = Device("eve", work, this, network)
+        eve.library.start()
+        ada.engine.stop()
+        eve.join(assertNotNull(ada.engine.invite(notes, "Notes", Role.EDITOR, addresses = mapOf(MEMORY to "ada"))))
+        advanceUntilIdle()
+        exchange(ada, eve)
+        ada.offline()
+        eve.offline()
+        advanceUntilIdle()
+        eve.rename(notes, "Eve's")
+        visit(eve, store)
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals("Eve's", bob.title(notes))
+    }
+
+    @Test
+    fun aDeviceBehindTheRetentionSaysSo() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        ada.rename(notes, "Waves")
+        visit(ada, store)
+        visit(bob, store)
+        assertFalse(assertNotNull(bob.engine.mailboxOf(notes)).missed)
+        ada.rename(notes, "Optics")
+        visit(ada, store)
+        store.dropLogs()
+        visit(bob, store)
+        assertTrue(assertNotNull(bob.engine.mailboxOf(notes)).missed, "records dropped before Bob read them")
+        assertEquals("Waves", bob.title(notes))
+        exchange(ada, bob)
+        assertEquals("Optics", bob.title(notes), "the connections bring the rest")
+    }
+
+    @Test
+    fun aMailboxFullKeepsTheChangesForALaterVisit() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore(maxRecords = 2)
+        ada.rename(notes, "Waves")
+        visit(ada, store)
+        ada.rename(notes, "Optics")
+        visit(ada, store)
+        assertTrue(assertNotNull(ada.engine.mailboxOf(notes)).full)
+        visit(bob, store)
+        assertEquals("Waves", bob.title(notes))
+        // Room again: left at the next visit
+        store.dropLogs()
+        visit(ada, store)
+        assertFalse(assertNotNull(ada.engine.mailboxOf(notes)).full)
+        visit(bob, store)
+        assertEquals("Optics", bob.title(notes))
+    }
+
+    @Test
+    fun nothingIsLeftWhileEveryMemberIsConnected() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (notes, devices) = shareNotes(work, network, "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        exchange(ada, bob)
+        val store = InMemoryMailboxStore()
+        ada.rename(notes, "Waves")
+        advanceUntilIdle()
+        assertEquals("Waves", bob.title(notes))
+        assertEquals(0, visit(ada, store).left)
+        assertEquals(0, store.recordsPut)
+        assertEquals(emptySet(), assertNotNull(ada.engine.mailboxOf(notes)).leftFor)
+    }
+
+    @Test
+    fun theMailboxesOfAnotherVersionOrAnotherAccessAreOthers() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, _) = devices
+        val key = assertNotNull(ada.shared.stateOf(notes)?.key)
+        assertNotEquals(key.tag, key.mailbox().id)
+        assertNotEquals(key.mailbox().id, DocumentKey.generate().mailbox().id)
+    }
+
+    @Test
+    fun theCursorsAreKeptInFormat1AndAValueNotReadIsNeverWrittenOver() = runTest {
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope)
+        val cursors = mapOf("box" to MailboxCursor(read = 7, acknowledged = 5, rereads = listOf(6), reader = "00ff", operations = mapOf("doc" to mapOf("r" to 3L)), catalog = mapOf("r" to 2L), slots = mapOf("membership" to 4L)))
+        PreferenceMailboxCursors(store).save(cursors)
+        val loaded = PreferenceMailboxCursors(store).load().getValue("box")
+        assertEquals(7, loaded.read)
+        assertEquals(listOf(6L), loaded.rereads)
+        assertEquals(mapOf("doc" to mapOf("r" to 3L)), loaded.operations)
+        assertEquals(mapOf("membership" to 4L), loaded.slots)
+        // As format 1 writes it
+        store.setPreference(PreferenceMailboxCursors.DEFAULT_KEY, """{"version":1,"mailboxes":{"box":{"read":3,"reader":"ab","slots":{"membership":2}}}}""")
+        assertEquals(3, PreferenceMailboxCursors(store).load().getValue("box").read)
+        // A newer format, or damaged: left as it is, the cursors in memory
+        for (kept in listOf("""{"version":2,"mailboxes":{}}""", "{not json")) {
+            store.setPreference(PreferenceMailboxCursors.DEFAULT_KEY, kept)
+            val other = PreferenceMailboxCursors(store)
+            assertEquals(emptyMap(), other.load())
+            other.save(cursors)
+            assertEquals(kept, store.preference(PreferenceMailboxCursors.DEFAULT_KEY))
+            assertEquals(7, other.load().getValue("box").read)
+        }
+    }
+
+    @Test
+    fun randomBytesAreNeverARecordOrAnEntry() {
+        val random = Random(11)
+        repeat(200) {
+            val bytes = random.nextBytes(random.nextInt(0, 300))
+            runCatching { MailboxCodec.decode(bytes) }
+            runCatching { MailboxCodec.decodeEntry(bytes) }
+        }
+        val record = MailboxRecord(listOf(OperationsEntry("doc", listOf(SealedOperation("r", 1, byteArrayOf(1), byteArrayOf(2)))), CatalogEntry(emptyList())))
+        assertEquals(2, MailboxCodec.decode(MailboxCodec.encode(record)).entries.size)
+    }
+
+    private companion object {
+        const val MEMORY = "memory"
+    }
+}

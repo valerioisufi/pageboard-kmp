@@ -47,6 +47,14 @@ class SerialNamesTest {
         )
     }
 
+    @Test
+    fun mailboxEntry() {
+        assertEquals(
+            setOf("accessMembership", "catalogOperations", "membership", "operations", "part", "snapshot", "versions"),
+            subclassNames(serializer<MailboxEntry>()),
+        )
+    }
+
     /** The serial names of the subclasses of the sealed class of [serializer]. */
     @OptIn(ExperimentalSerializationApi::class)
     private fun subclassNames(serializer: KSerializer<*>): Set<String> =

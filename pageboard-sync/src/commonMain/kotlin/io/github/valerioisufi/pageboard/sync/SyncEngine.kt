@@ -163,7 +163,8 @@ public class SyncEngine(
     identity: DeviceIdentity = DeviceIdentity.generate(),
     private val receivedFolder: suspend () -> String? = { null },
     private val addressBook: AddressBook = InMemoryAddressBook(),
-    private val spaces: SpaceLibrary? = null
+    private val spaces: SpaceLibrary? = null,
+    mailboxCursors: MailboxCursors = InMemoryMailboxCursors()
 ) {
     private val sharing = DocumentSharing(shared, identity)
 
@@ -181,6 +182,83 @@ public class SyncEngine(
         refuse = { itemId, reason, ids -> refuse(itemId, reason, ids) },
         forgetClockRefusals = { itemId, replicas -> forgetClockRefusals(itemId, replicas) }
     )
+
+    /** The visits to a store of the changes kept for the devices offline (see [visit]). */
+    private val mailboxes = MailboxSync(object : MailboxSync.Host {
+        override val identity: DeviceIdentity get() = this@SyncEngine.identity
+        override val sharing: DocumentSharing get() = this@SyncEngine.sharing
+        override val spaceSharing: SpaceSharing? get() = this@SyncEngine.spaceSharing
+        override val spaces: SpaceLibrary? get() = this@SyncEngine.spaces
+        override val intake: Intake get() = this@SyncEngine.intake
+        override val documents: OpenDocuments get() = this@SyncEngine.documents
+
+        override suspend fun replica(): String = this@SyncEngine.replica()
+
+        override suspend fun receiving(documentId: String): MailboxSync.ReceivingDocument? {
+            val sync = acquire(documentId) ?: return null
+            return MailboxSync.ReceivingDocument(
+                sync.open,
+                remember = { sync.remember(it) },
+                apply = { operations ->
+                    // Given to every connection of the document, as the ones made here
+                    sync.open.edit { session -> operations.toMutableList().also { applyPending(session, it) } }.also {
+                        if (it.size < operations.size) requestResourcesOfLinks(sync)
+                    }
+                },
+                release = { release(sync) }
+            )
+        }
+
+        override suspend fun membershipAdopted(sharingId: String, space: Boolean) {
+            val access = if (space) spaceSharing?.spaces ?: return else sharing
+            access.stateOf(sharingId, null)?.let { onMembershipChanged(sharingId, it, from = null, access = access) }
+        }
+
+        override suspend fun catalogTaken(spaceId: String, operations: List<CatalogOperation>) {
+            followSpace(spaceId)
+            catalogChanged.tryEmit(Unit)
+            for (link in linksOf(spaceId).filter { it.space && it.authorized }) {
+                link.catalogLock.withLock { if (link.catalogCaughtUp) sendCatalog(link, operations) }
+            }
+        }
+
+        override suspend fun accessMembershipLearned(documentId: String, message: AccessMembership) {
+            linksOf(documentId).filter { it.authorized && !it.space }.forEach { it.send(message) }
+        }
+
+        override suspend fun connectedDevices(sharingId: String, space: Boolean): Set<String> = mutex.withLock {
+            links.filter { it.documentId == sharingId && it.authorized && !it.closed && it.space == space && it.via == null }
+                .mapNotNullTo(HashSet()) { it.peerHello?.device }
+        }
+
+        override suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean =
+            this@SyncEngine.isAnchored(documentId, via, membership, owner, placement)
+    }, mailboxCursors)
+
+    /**
+     * Visits [store], a store of the changes kept for the devices offline (see
+     * `docs/plans/store-and-forward-relay.md`): what was left in the mailboxes of the accesses of
+     * this device since its last visit is taken as from a connection of each access (what waits is
+     * read again at the next visit), then what the members not connected may lack is left there.
+     * One visit at a time; a record that does not check is dropped and counted.
+     *
+     * @throws SyncException when the store cannot be reached or does not keep to its protocol:
+     *   what was taken so far stays taken.
+     */
+    public suspend fun visit(store: MailboxStore): MailboxVisit = mailboxes.visit(store)
+
+    /**
+     * What the visits to the store found of the document or the shared folder [itemId] (see
+     * [MailboxStatus]); `null` before any visit concerning it.
+     */
+    public suspend fun mailboxOf(itemId: String): MailboxStatus? = mailboxes.statusOf(itemId)
+
+    /** Whether the visits relay the operations of the authors not in an access into it (for the tests). */
+    internal var mailboxRelays: Boolean
+        get() = mailboxes.relays
+        set(value) {
+            mailboxes.relays = value
+        }
 
     /** Where the root of each space being joined goes, as the user chose (see [joinSpace]). */
     private val spaceRoots = mutableMapOf<String, SpaceRoot>()
@@ -2295,6 +2373,11 @@ public class SyncEngine(
     // ==========================================================
     // Files of the resources
     // ==========================================================
+
+    /** Operations of [sync] taken from a store: its connections ask for the files of their resources. */
+    private suspend fun requestResourcesOfLinks(sync: DocumentSync) {
+        for (link in sync.open.edit { sync.links.toList() }) requestResources(link, sync)
+    }
 
     /**
      * Asks the other device for the files of the resources this one misses: the ones it has already
