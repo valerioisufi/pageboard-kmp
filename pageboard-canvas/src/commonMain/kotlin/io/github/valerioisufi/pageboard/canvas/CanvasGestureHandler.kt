@@ -656,6 +656,7 @@ internal class CanvasGestureHandler(
             if (mode == Mode.INK) {
                 strokeCount++
                 controller.inkLatencyMeter.strokeStarted()
+                controller.focusMode.strokeStarted()
             }
             addInkInput(change, position, change.uptimeMillis, change.pressure)
             predictor.start()
@@ -688,6 +689,7 @@ internal class CanvasGestureHandler(
                 // Given up for the gesture: gone at once on the other devices too
                 if (mode == Mode.INK) {
                     controller.inkStrokeEnded()
+                    controller.focusMode.strokeEnded()
                     val position = pressed.firstOrNull { it.id == activePointer }?.position ?: downPosition
                     reportActivity(position, inking = false, strokeCancelled = true)
                 }
@@ -1034,6 +1036,7 @@ internal class CanvasGestureHandler(
                 controller.shapeSnapper.release()
                 controller.geometryGuides.endInkStroke()
                 controller.inkStrokeEnded()
+                controller.focusMode.strokeEnded()
                 reportActivity(position, inking = false)
             }
 
@@ -1272,7 +1275,10 @@ internal class CanvasGestureHandler(
                 controller.geometryGuides.endInkStroke()
                 engine.cancelStroke()
                 ink.strokeEnded()
-                if (mode == Mode.INK) reportActivity(downPosition, inking = false, strokeCancelled = true)
+                if (mode == Mode.INK) {
+                    controller.focusMode.strokeEnded()
+                    reportActivity(downPosition, inking = false, strokeCancelled = true)
+                }
             }
             Mode.ERASE -> controller.eraserManager.commitGesture()
             Mode.PAN -> controller.viewport.camera.onRelease(0f, 0f)

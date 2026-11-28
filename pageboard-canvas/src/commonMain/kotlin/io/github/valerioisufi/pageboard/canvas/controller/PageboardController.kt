@@ -158,6 +158,9 @@ public class PageboardController(
     /** Turns the strokes held still at their end into their shapes. */
     public val shapeSnapper: ShapeSnapper = ShapeSnapper(this)
 
+    /** The bars away while writing (see `docs/plans/focus-mode.md`). */
+    public val focusMode: FocusMode = FocusMode(this)
+
     /** Draws the shapes of the shapes tool, and keeps what it draws next. */
     public val shapeInserter: ShapeInserter = ShapeInserter(this)
 
@@ -439,6 +442,7 @@ public class PageboardController(
         textDefaults = preferences.textDefaults
         snapManager.applyPreferences(preferences)
         shapeSnapper.applyPreferences(preferences)
+        focusMode.applyPreferences(preferences)
         shapeInserter.applyPreferences(preferences)
         toolManager.applyPreferences(preferences)
         preferencesState.value = currentPreferences()
@@ -460,7 +464,8 @@ public class PageboardController(
         areTextSuggestionsEnabled = areTextSuggestionsEnabled,
         snapToEditableShape = shapeSnapper.snapToEditableShape,
         isScrollAxisLockEnabled = isScrollAxisLockEnabled,
-        moveCompletedChecklistsToBottom = moveCompletedChecklistsToBottom
+        moveCompletedChecklistsToBottom = moveCompletedChecklistsToBottom,
+        isFocusModeEnabled = focusMode.isEnabled
     )
 
     // ==========================================================

@@ -155,4 +155,26 @@ class EditorPreferencesTest {
         restored.applyPreferences(EditorPreferences.decode(encoded)!!)
         assertEquals(false, restored.isScrollAxisLockEnabled)
     }
+
+    @Test
+    fun thePreferencesWrittenBeforeFocusModeReadAsTheyWereWithItOff() = runTest {
+        // Every preference of before focus mode (main at a77c1d8f) away from its default
+        val written = """{"isStylusOnlyMode":true,"lastSelectedTool":"TEXT","isSnapEnabled":false,""" +
+            """"isShapeRecognitionEnabled":false,"areTextSuggestionsEnabled":false,"snapToEditableShape":true,""" +
+            """"isScrollAxisLockEnabled":false,"moveCompletedChecklistsToBottom":true}"""
+        val read = EditorPreferences.decode(written)!!
+        assertEquals(false, read.isFocusModeEnabled)
+        assertEquals(
+            EditorPreferences(
+                isStylusOnlyMode = true, lastSelectedTool = Tool.TEXT, isSnapEnabled = false, isShapeRecognitionEnabled = false,
+                areTextSuggestionsEnabled = false, snapToEditableShape = true, isScrollAxisLockEnabled = false, moveCompletedChecklistsToBottom = true
+            ),
+            read
+        )
+        val controller = PageboardController(document = Document(), coroutineScope = backgroundScope)
+        controller.focusMode.updateEnabled(true)
+        val restored = PageboardController(document = Document(), coroutineScope = backgroundScope)
+        restored.applyPreferences(EditorPreferences.decode(controller.preferences.value.encode())!!)
+        assertTrue(restored.focusMode.isEnabled, "kept")
+    }
 }
