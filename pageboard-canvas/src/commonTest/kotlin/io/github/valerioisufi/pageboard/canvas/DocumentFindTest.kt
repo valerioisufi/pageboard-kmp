@@ -229,4 +229,91 @@ class DocumentFindTest {
         assertEquals("a ", whole.before)
         assertEquals(" b", whole.after)
     }
+
+    private fun PageboardController.texts() = document.pages.flatMap { page -> page.texts.map { it.text } }
+
+    @Test
+    fun replaceChangesTheCurrentPlaceAndShowsTheNext() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("il lemma e il **lemma**"), listOf("un lemma"))
+        val find = controller.find
+        find.open()
+        find.search("lemma")
+        advanceUntilIdle()
+        assertEquals(3, find.matches.size)
+        find.replace("teorema")
+        advanceUntilIdle()
+        assertEquals(listOf("il teorema e il **lemma**", "un lemma"), controller.texts())
+        assertEquals(2, find.matches.size)
+        assertEquals(0, find.current, "the next one: the bold lemma")
+        assertEquals(controller.document.pages[0].texts.single().id, find.matches[find.current].elementId)
+        find.replace("teorema")
+        advanceUntilIdle()
+        assertEquals("il teorema e il **teorema**", controller.texts()[0], "inside the bold, the notation kept")
+        assertEquals(1, find.matches[find.current].pageIndex, "then the one of the next page")
+        controller.undo()
+        assertEquals("il teorema e il **lemma**", controller.texts()[0], "one undo a replacement")
+        find.close()
+    }
+
+    @Test
+    fun aReplacementHoldingWhatIsLookedForIsNotFoundAgainFirst() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("a b a"))
+        val find = controller.find
+        find.open()
+        find.search("a")
+        advanceUntilIdle()
+        find.replace("aa")
+        advanceUntilIdle()
+        assertEquals("aa b a", controller.texts()[0])
+        assertEquals(5, find.matches[find.current].sourceRange?.first, "the second a, not the replacement")
+        find.close()
+    }
+
+    @Test
+    fun replaceAllIsOneChangeAndLeavesWhatCannotBeReplaced() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("Il teorema, il te**ore**ma", "${'$'}teorema^2${'$'} e teorema"), listOf("teorema"))
+        val find = controller.find
+        find.open()
+        find.search("teorema")
+        advanceUntilIdle()
+        assertEquals(5, find.matches.size)
+        assertEquals(4, find.replaceAll("lemma"))
+        assertEquals(listOf("Il lemma, il te**ore**ma", "${'$'}lemma^2${'$'} e lemma", "lemma"), controller.texts())
+        advanceUntilIdle()
+        assertEquals(1, find.matches.size, "the place across the notation is left")
+        controller.undo()
+        assertEquals(listOf("Il teorema, il te**ore**ma", "${'$'}teorema^2${'$'} e teorema", "teorema"), controller.texts(), "one undo for all of them")
+        find.close()
+    }
+
+    @Test
+    fun aTextBeingWrittenIsFinishedBeforeItIsReplaced() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf())
+        controller.textEditorManager.startNewText(0, 20f, 20f)
+        controller.textEditorManager.updateValue(androidx.compose.ui.text.input.TextFieldValue("scritto ora"))
+        val find = controller.find
+        find.open()
+        find.search("ora")
+        advanceUntilIdle()
+        assertEquals(1, find.replaceAll("adesso"))
+        assertFalse(controller.textEditorManager.isEditing, "the text finished first")
+        assertEquals(listOf("scritto adesso"), controller.texts())
+        find.close()
+    }
+
+    @Test
+    fun aReadOnlyDocumentIsNotReplaced() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("uno"))
+        controller.session.isReadOnly = true
+        val find = controller.find
+        find.open()
+        find.showReplace(true)
+        assertFalse(find.isReplaceShown)
+        find.search("uno")
+        advanceUntilIdle()
+        assertEquals(0, find.replaceAll("due"))
+        find.replace("due")
+        assertEquals(listOf("uno"), controller.texts())
+        find.close()
+    }
 }

@@ -288,11 +288,24 @@
     <string name="command_insert_shape">Forma</string>
     <string name="shape_kind">Forma</string>
     <string name="command_find">Buscar en el documento</string>
+    <string name="command_find_replace">Buscar y reemplazar</string>
     <string name="find_placeholder">Buscar en esta nota</string>
     <string name="find_count">%1$d de %2$d</string>
     <string name="find_none">Sin resultados</string>
     <string name="find_previous">Anterior</string>
     <string name="find_next">Siguiente</string>
+    <string name="find_replace_placeholder">Reemplazar por</string>
+    <string name="find_replace">Reemplazar</string>
+    <string name="find_replace_all">Reemplazar todo</string>
+    <string name="find_show_replace">Mostrar reemplazo</string>
+    <plurals name="find_replaced_count">
+        <item quantity="one">%1$d reemplazado</item>
+        <item quantity="other">%1$d reemplazados</item>
+    </plurals>
+    <plurals name="find_not_replaceable_count">
+        <item quantity="one">%1$d no reemplazable</item>
+        <item quantity="other">%1$d no reemplazables</item>
+    </plurals>
     <string name="shape_polyline">Polilínea</string>
     <string name="shape_free_polygon">Polígono</string>
     <string name="shape_axes">Ejes</string>

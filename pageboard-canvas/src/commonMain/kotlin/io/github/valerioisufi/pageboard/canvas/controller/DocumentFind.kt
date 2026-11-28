@@ -13,6 +13,8 @@ import io.github.valerioisufi.pageboard.model.geometry.Matrix2D
 import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.model.pdfPointsToPageMm
 import io.github.valerioisufi.pageboard.model.change.ChangeObserver
+import io.github.valerioisufi.pageboard.model.change.UpdateTexts
+import io.github.valerioisufi.pageboard.model.change.toData
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,6 +100,15 @@ public class DocumentFind internal constructor(private val controller: Pageboard
     public var isOpen: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether the field of the replacement shows under the one of the search (see [replace]). */
+    public var isReplaceShown: Boolean by mutableStateOf(false)
+        private set
+
+    /** Shows or hides the field of the replacement, never in a document that may only be read. */
+    public fun showReplace(shown: Boolean) {
+        isReplaceShown = shown && canReplace
+    }
+
     /** What is looked for. */
     public var query: String by mutableStateOf("")
         private set
@@ -157,6 +168,14 @@ public class DocumentFind internal constructor(private val controller: Pageboard
      * else (the document changed) the place shown before kept, the view where it is.
      */
     public fun refresh(jump: Boolean = true) {
+        refresh(jump, resumeAt = null)
+    }
+
+    /**
+     * [refresh], the place shown after it the first one [resumeAt] takes (going round to the first
+     * one), shown on screen, when [resumeAt] is given.
+     */
+    private fun refresh(jump: Boolean, resumeAt: ((Match) -> Boolean)?) {
         job?.cancel()
         val wanted = fold(query.trim())
         val before = matches.getOrNull(current)
@@ -182,7 +201,9 @@ public class DocumentFind internal constructor(private val controller: Pageboard
                 yield()
             }
             matches = found
-            if (!jump) {
+            if (resumeAt != null) {
+                if (found.isNotEmpty()) show(found.indexOfFirst(resumeAt).takeIf { it >= 0 } ?: 0)
+            } else if (!jump) {
                 // The same place, or the first one after where it was
                 current = if (before == null || found.isEmpty()) -1 else found.indexOfFirst {
                     it.pageIndex > before.pageIndex || (it.pageIndex == before.pageIndex && (it.elementId != before.elementId || it.start >= before.start))
@@ -194,6 +215,89 @@ public class DocumentFind internal constructor(private val controller: Pageboard
             isSearching = false
             controller.requestRedraw()
         }
+    }
+
+    /** Whether the places found may be replaced: the document may be changed. */
+    public val canReplace: Boolean get() = !controller.isReadOnly
+
+    /**
+     * Replaces the place shown with [replacement] (written as typed: Markdown, as a text box takes
+     * it) and shows the next one; a place that cannot be replaced (see [Match.isReplaceable]) is
+     * left as it is and the next one shown. A text being written is finished first.
+     */
+    public fun replace(replacement: String) {
+        if (!canReplace) return
+        val shown = matches.getOrNull(current) ?: return
+        if (!shown.isReplaceable) {
+            next()
+            return
+        }
+        finishWriting()
+        val wanted = fold(query.trim())
+        // Found again in its text as it is now, which finishing the writing may have changed
+        val page = controller.document.pages.firstOrNull { it.id == shown.pageId } ?: return
+        val index = controller.document.pages.indexOf(page)
+        val match = textMatchesOn(page, index, wanted).firstOrNull {
+            it.elementId == shown.elementId && it.source == shown.source && it.start == shown.start && it.isReplaceable
+        } ?: return refresh(jump = false)
+        if (submitReplacements(listOf(match), replacement) == 0) return
+        val range = match.sourceRange!!
+        // The next place: after the replacement in its text, else after its text
+        val resumeFrom = range.first + replacement.length
+        refresh(jump = false) {
+            it.pageIndex > index || (it.pageIndex == index && it.elementId != match.elementId && afterInPage(page, match.elementId, it.elementId)) ||
+                (it.elementId == match.elementId && (it.sourceRange?.first ?: -1) >= resumeFrom)
+        }
+    }
+
+    /**
+     * Replaces every place that can be replaced with [replacement], in one change to undo; how many
+     * were replaced. The places that cannot be (see [Match.isReplaceable]) are left as they are.
+     */
+    public fun replaceAll(replacement: String): Int {
+        if (!canReplace) return 0
+        val wanted = fold(query.trim())
+        if (wanted.isEmpty()) return 0
+        finishWriting()
+        val all = controller.document.pages.withIndex().flatMap { (index, page) -> textMatchesOn(page, index, wanted) }
+        val replaced = controller.ports.document.group { submitReplacements(all, replacement) }
+        if (replaced > 0) refresh(jump = false)
+        return replaced
+    }
+
+    /** Whether the element [other] comes after [element] on [page], in the order the places are found. */
+    private fun afterInPage(page: Page, element: String, other: String): Boolean {
+        val order = page.texts.map { it.id } + page.pdfs.map { it.id }
+        return order.indexOf(other) > order.indexOf(element)
+    }
+
+    private fun finishWriting() {
+        val editor = controller.textEditorManager
+        if (editor.isEditing) editor.finishEditing()
+    }
+
+    /** Replaces the replaceable places of [found] with [replacement], an `UpdateTexts` a page; how many. */
+    private fun submitReplacements(found: List<Match>, replacement: String): Int {
+        var count = 0
+        for ((pageId, onPage) in found.filter { it.isReplaceable }.groupBy { it.pageId }) {
+            val page = controller.document.pages.firstOrNull { it.id == pageId } ?: continue
+            val updated = onPage.groupBy { it.elementId }.mapNotNull { (id, places) ->
+                val text = page.texts.firstOrNull { it.id == id } ?: return@mapNotNull null
+                val builder = StringBuilder(text.text)
+                var limit = Int.MAX_VALUE
+                // From the last to the first, so that the offsets before stay true
+                for (range in places.mapNotNull { it.sourceRange }.sortedByDescending { it.first }) {
+                    if (range.last >= limit || range.last >= builder.length) continue
+                    builder.setRange(range.first, range.last + 1, replacement)
+                    limit = range.first
+                    count++
+                }
+                val next = builder.toString()
+                if (next == text.text) null else text.toData().copy(text = next)
+            }
+            if (updated.isNotEmpty()) controller.session.submit(UpdateTexts(page.id, updated))
+        }
+        return count
     }
 
     /** Shows the next place found, after the last one the first. */
@@ -218,6 +322,17 @@ public class DocumentFind internal constructor(private val controller: Pageboard
 
     /** The places of [wanted] (folded) on [page], at [pageIndex]: its texts, then its PDF pages. */
     private fun matchesOn(page: Page, pageIndex: Int, wanted: String): List<Match> {
+        val found = ArrayList<Match>(textMatchesOn(page, pageIndex, wanted))
+        for (pdf in page.pdfs) {
+            val layout = controller.textMarkupManager.layoutOf(pdf) ?: continue
+            if (!layout.hasText) continue
+            found += pdfMatches(page, pageIndex, pdf.id, layout, wanted)
+        }
+        return found
+    }
+
+    /** The places of [wanted] (folded) in the texts of [page], at [pageIndex]: their words and their formulas. */
+    private fun textMatchesOn(page: Page, pageIndex: Int, wanted: String): List<Match> {
         val found = ArrayList<Match>()
         val adapter = controller.tileManager.tileRenderer.textAdapter
         if (adapter != null) {
@@ -229,11 +344,6 @@ public class DocumentFind internal constructor(private val controller: Pageboard
                 } ?: continue
                 found += textMatches(page, pageIndex, text, layout, wanted)
             }
-        }
-        for (pdf in page.pdfs) {
-            val layout = controller.textMarkupManager.layoutOf(pdf) ?: continue
-            if (!layout.hasText) continue
-            found += pdfMatches(page, pageIndex, pdf.id, layout, wanted)
         }
         return found
     }

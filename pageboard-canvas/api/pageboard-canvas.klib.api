@@ -590,10 +590,15 @@ final class io.github.valerioisufi.pageboard.canvas.controller/CustomElementMana
 }
 
 final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind|null[0]
+    final val canReplace // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.canReplace|{}canReplace[0]
+        final fun <get-canReplace>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.canReplace.<get-canReplace>|<get-canReplace>(){}[0]
+
     final var current // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.current|{}current[0]
         final fun <get-current>(): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.current.<get-current>|<get-current>(){}[0]
     final var isOpen // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isOpen|{}isOpen[0]
         final fun <get-isOpen>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
+    final var isReplaceShown // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isReplaceShown|{}isReplaceShown[0]
+        final fun <get-isReplaceShown>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isReplaceShown.<get-isReplaceShown>|<get-isReplaceShown>(){}[0]
     final var isSearching // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isSearching|{}isSearching[0]
         final fun <get-isSearching>(): kotlin/Boolean // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.isSearching.<get-isSearching>|<get-isSearching>(){}[0]
     final var matches // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.matches|{}matches[0]
@@ -606,8 +611,11 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
     final fun open() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.open|open(){}[0]
     final fun previous() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.previous|previous(){}[0]
     final fun refresh(kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.refresh|refresh(kotlin.Boolean){}[0]
+    final fun replace(kotlin/String) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.replace|replace(kotlin.String){}[0]
+    final fun replaceAll(kotlin/String): kotlin/Int // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.replaceAll|replaceAll(kotlin.String){}[0]
     final fun search(kotlin/String) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.search|search(kotlin.String){}[0]
     final fun show(kotlin/Int) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.show|show(kotlin.Int){}[0]
+    final fun showReplace(kotlin/Boolean) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.showReplace|showReplace(kotlin.Boolean){}[0]
 
     final enum class Source : kotlin/Enum<io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source> { // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source|null[0]
         enum entry FORMULA // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Source.FORMULA|null[0]

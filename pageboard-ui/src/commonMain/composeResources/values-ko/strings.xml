@@ -283,11 +283,22 @@
     <string name="command_insert_shape">도형</string>
     <string name="shape_kind">도형</string>
     <string name="command_find">문서에서 찾기</string>
+    <string name="command_find_replace">찾기 및 바꾸기</string>
     <string name="find_placeholder">이 노트에서 찾기</string>
     <string name="find_count">%2$d개 중 %1$d번째</string>
     <string name="find_none">결과 없음</string>
     <string name="find_previous">이전</string>
     <string name="find_next">다음</string>
+    <string name="find_replace_placeholder">바꿀 내용</string>
+    <string name="find_replace">바꾸기</string>
+    <string name="find_replace_all">모두 바꾸기</string>
+    <string name="find_show_replace">바꾸기 표시</string>
+    <plurals name="find_replaced_count">
+        <item quantity="other">%1$d개 바꿈</item>
+    </plurals>
+    <plurals name="find_not_replaceable_count">
+        <item quantity="other">%1$d개는 바꿀 수 없음</item>
+    </plurals>
     <string name="shape_polyline">다중선</string>
     <string name="shape_free_polygon">다각형</string>
     <string name="shape_axes">좌표축</string>

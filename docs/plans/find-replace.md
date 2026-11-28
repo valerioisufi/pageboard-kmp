@@ -44,7 +44,7 @@ Variations).
    PDF, handwriting) and its context (about 30 characters each side, the words found in bold); a tap
    shows the place; the current one selected; it follows the places found while the pages are read.
 4. **Replace** (not in a document that may only be read): a second field under the one of the
-   search, opened by a button of the bar or ⌥⌘F (Ctrl+H elsewhere); Replace changes the current
+   search, opened by a button of the bar or ⌥⌘F (Ctrl+Alt+F elsewhere); Replace changes the current
    place and goes to the next; Replace all changes every place in one step to undo, and says how many
    (and how many could not be replaced).
    * Only the typed texts and the sources of the formulas are replaced; the PDF and the handwriting
@@ -129,7 +129,7 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | **Sources and formulas.** `TextWord.sourceStart`, `TextFormula.sourceStart`/`sourceEnd` from `ComposeTextTileAdapter`; `ShownWords` mapped to the source; `Source.FORMULA`; `Match.sourceRange`, `Match.context`; tests (`DocumentFindTest`: a formula found by its source, a place across the notation not replaceable, a place over two lines replaceable, the context); the ABI of `pageboard-canvas` recorded on purpose | Done |
-| 2 | **Replace.** `DocumentFind.replace`, `replaceAll`; the field of the replacement in `FindBar`, ⌥⌘F / Ctrl+H, Replace and Replace all, hidden in a document that may only be read; the strings in the seven languages; tests (one place, all of them in one undo, the places after a replacement, nothing replaced in a PDF, a text being written finished first, a read-only document unchanged); the screenshots of the bar recorded in the Docker image | Planned |
+| 2 | **Replace.** `DocumentFind.replace`, `replaceAll`; the field of the replacement in `FindBar`, ⌥⌘F / Ctrl+Alt+F, Replace and Replace all, hidden in a document that may only be read; the strings in the seven languages; tests (one place, all of them in one undo, the places after a replacement, nothing replaced in a PDF, a text being written finished first, a read-only document unchanged); the screenshots of the bar recorded in the Docker image | Done |
 | 3 | **The list.** `FindResultsList` beside the bar: page, kind, context; a tap shows the place; tests of the context and the screenshots | Planned |
 | 4 | **The handwriting.** `FindSource`, `EditorExtension.findSources`; `HandwritingSearch.pageReadings`; `HandwritingFindSource` in `pageboard-handwriting-ui`, added by PencilNotes with the readings of the search; tests (`HandwritingFindSourceTest`: a block read found on its line, a word among the candidates found as "maybe", a block not read not found, the lines not agreeing give the block); the ABI of `pageboard-canvas`, `-ui`, `-search`, `-handwriting-ui` recorded on purpose | Planned |
 
@@ -147,6 +147,26 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
   formulas: a formula found on its box with its range, a place across `**` not replaceable and one
   inside it replaceable, a place over two lines one run, the context), `ComposeTextTileAdapterTest`
   (the offsets of the words of a text with bold, a list and an escape).
+
+### Phase 2 results
+
+* `DocumentFind.replace`: the place shown found again in its text as it is now (a text being
+  written is finished first), replaced, then the next place shown: after the replacement in the
+  same text, so a replacement holding what is looked for is not found first. `replaceAll`: the places
+  of every text found again and replaced from the last to the first of each text, an `UpdateTexts` a
+  page, in one `group` (one undo); it returns how many. `isReplaceShown`, `showReplace`,
+  `canReplace` (never in a document that may only be read).
+* `FindBar`: the button of the replacement (the icon `Replace`, Lucide), the field under the bar,
+  Replace (also Enter) and Replace all, "N replaced" after Replace all and "N can't be replaced"
+  otherwise; in a compact window the bars take the width of the window, the fields what the buttons
+  leave, without the count of what cannot be replaced. The command `findReplace` (Edit, ⌥⌘F, Ctrl+Alt+F
+  elsewhere: ⌘H hides the application on macOS).
+* Tests (`DocumentFindTest`): Replace and the next place, inside the bold, one undo; a replacement
+  holding the query; Replace all in one undo leaving a place across `**`, a formula replaced in its
+  source; a text being written finished first; a read-only document. The screenshots
+  `editor-find-replace` (desktop and phone, `AdaptiveScreenshotTest`).
+* Not done: on a phone the place shown may be under the bars (the camera centers it in the whole
+  canvas, as before this plan).
 
 ## Decisions
 

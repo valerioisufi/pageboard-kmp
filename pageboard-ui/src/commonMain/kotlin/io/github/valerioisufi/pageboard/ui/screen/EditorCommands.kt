@@ -116,6 +116,7 @@ import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_actio
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_heading_n
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_normal_text
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_find
+import io.github.valerioisufi.pageboard.ui.generated.resources.command_find_replace
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_italic
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_code_first_line
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_copy_code
@@ -199,6 +200,18 @@ internal class EditorCommands internal constructor(
     ) {
         if (controller.find.isOpen) controller.find.close()
         controller.find.open()
+    }
+
+    /** Opens the search in the document with the field of the replacement (see `DocumentFind.replace`). */
+    val findReplace = Command(
+        "find-replace", label(Res.string.command_find_replace), CommandGroup.EDIT, section = 2,
+        icon = { rememberVectorPainter(PageboardIcons.Replace) },
+        shortcuts = listOf(Shortcut(Key.F, primary = true, alt = true)),
+        isEnabled = { writable() }
+    ) {
+        if (controller.find.isOpen) controller.find.close()
+        controller.find.open()
+        controller.find.showReplace(true)
     }
 
     val redo = Command(
@@ -888,7 +901,7 @@ internal class EditorCommands internal constructor(
     /** Every command, in the order of the menus. */
     val all: List<Command> = listOfNotNull(
         close, rename,
-        undo, redo, cut, copy, copyCode, paste, pastePlain, delete, find,
+        undo, redo, cut, copy, copyCode, paste, pastePlain, delete, find, findReplace,
         zoomIn, zoomOut, fitWidth, previousPage, nextPage, pageGrid, viewSource, stylusOnly, quickPan, scrollAxisLock, snapping, shapes, ruler, protractor, layers, textSuggestions,
         addPage, importPdf, importImage, importText, insertShape,
         documentBackground,

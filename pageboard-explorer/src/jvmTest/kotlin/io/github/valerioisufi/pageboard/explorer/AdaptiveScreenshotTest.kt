@@ -24,6 +24,8 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import io.github.valerioisufi.pageboard.canvas.tool.Tool
+import io.github.valerioisufi.pageboard.model.TextElement
+import io.github.valerioisufi.pageboard.model.change.AddElements
 import io.github.valerioisufi.pageboard.ui.adaptive.ReferenceWindow
 import io.github.valerioisufi.pageboard.ui.extension.EditorExtension
 import io.github.valerioisufi.pageboard.ui.extension.EditorPanel
@@ -150,6 +152,31 @@ class AdaptiveScreenshotTest {
     fun editorContextMenu() = capture("editor-context-menu", ReferenceWindow.TABLET_LANDSCAPE, dark = false, clipboard = "Copied elsewhere") { viewModels ->
         openNote(viewModels)
         runOnIdle { viewModels.controller().contextMenuPosition = Offset(760f, 420f) }
+    }
+
+    /**
+     * Find and replace in the note (see `docs/plans/find-replace.md`): the places of a word marked,
+     * one across the notation that cannot be replaced, the field of the replacement under the bar.
+     */
+    @Test
+    fun editorFindReplace() = listOf(ReferenceWindow.DESKTOP, ReferenceWindow.PHONE).forEach { window ->
+        capture("editor-find-replace", window, dark = false) { viewModels ->
+            openNote(viewModels)
+            runOnIdle {
+                val controller = viewModels.controller()
+                val page = controller.document.pages[0]
+                val text = TextElement().apply {
+                    text = "The limit of a function: a limit at infinity, a one-sided li**mi**t."
+                    x = 20f; y = 30f; width = 150f; fontSize = 16f
+                }
+                controller.session.submit(AddElements.of(page, listOf(text)))
+                controller.find.open()
+                controller.find.showReplace(true)
+                controller.find.search("limit")
+            }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+        }
     }
 
     /** The grid of the pages: the one looked at ringed, adding a page. */
