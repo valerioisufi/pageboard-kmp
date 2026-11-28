@@ -12,3 +12,6 @@ dependencies {
 ```
 
 It has no code: every module that applies the convention `pageboard.publish` is named in it.
+
+Every library imports it too: an application that asks for one library at a higher version gets all
+of them at that version, never a mix of versions that a 0.x may have broken between them.
