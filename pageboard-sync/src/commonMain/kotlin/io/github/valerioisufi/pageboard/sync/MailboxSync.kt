@@ -21,6 +21,8 @@ import io.github.valerioisufi.pageboard.sync.protocol.RecordPlace
 import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
 import io.github.valerioisufi.pageboard.sync.protocol.SignedVersions
+import io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot
+import io.github.valerioisufi.pageboard.model.change.snapshot
 import io.github.valerioisufi.pageboard.sync.protocol.Versions
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import io.github.valerioisufi.pageboard.sync.protocol.mailbox
@@ -70,6 +72,9 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
         suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean
 
+        /** Keeps the document of [snapshot], given through the store, when it is not here: `false` when it is. */
+        suspend fun adopt(snapshot: io.github.valerioisufi.pageboard.model.change.DocumentSnapshot, base: Map<String, Long>): Boolean
+
         /** Removes from the log of [documentId] the operations every member has, as they said (a connection's `compact`). */
         suspend fun compact(documentId: String)
     }
@@ -108,7 +113,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     }
 
     /** An entry that waits, to be tried again at the end of the visit, then read again from its record at the next one. */
-    private class Waiting(val box: Box, val position: Long, val slot: String?, val entry: MailboxEntry)
+    private class Waiting(val box: Box, val positions: List<Long>, val slot: String?, val entry: MailboxEntry)
 
     /** What the visits found of an access (see [statusOf]). */
     private class Found {
@@ -124,6 +129,19 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     var relays: Boolean = true
 
     private val visiting = Mutex()
+
+    /** The parts of the entries larger than a record read in this visit, by mailbox and entry. */
+    private val parts = mutableMapOf<Pair<String, String>, Parts>()
+
+    /** The entries put together in this visit that wait, with the positions of their parts. */
+    private val assembled = mutableListOf<Waiting>()
+
+    private class Parts(val count: Int) {
+        val bytes = arrayOfNulls<ByteArray>(count)
+        val positions = mutableSetOf<Long>()
+        var size = 0L
+        var done = false
+    }
     private val found = mutableMapOf<String, Found>()
     private val foundLock = Mutex()
 
@@ -135,6 +153,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     /** One visit to [store] (see the class); one at a time. */
     suspend fun visit(store: MailboxStore): MailboxVisit = visiting.withLock {
         working = cursors.load().toMutableMap()
+        parts.clear()
+        assembled.clear()
         var read = 0
         var left = 0
         var refused = 0
@@ -168,7 +188,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                 val iterator = waiting.iterator()
                 while (iterator.hasNext()) {
                     val item = iterator.next()
-                    val outcome = take(item.box, item.slot, item.entry)
+                    val outcome = take(item.box, item.positions.last(), item.slot, item.entry)
                     refused += outcome.refused
                     taken += outcome.taken
                     foundOf(item.box).let {
@@ -179,6 +199,11 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                         iterator.remove()
                         progress = true
                     }
+                }
+                if (assembled.isNotEmpty()) {
+                    waiting += assembled
+                    assembled.clear()
+                    progress = true
                 }
             }
             // What still waits is read again at the next visit, from its record
@@ -306,10 +331,13 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                     continue
                 }
                 for (entry in entries) {
-                    val outcome = take(box, record.slot, entry)
+                    val outcome = take(box, record.position, record.slot, entry)
                     refused += outcome.refused
                     taken += outcome.taken
-                    if (outcome.waiting && waiting.size < MAX_WAITING) waiting += Waiting(box, record.position, record.slot, entry)
+                    if (outcome.waiting && waiting.size < MAX_WAITING) waiting += Waiting(box, listOf(record.position), record.slot, entry)
+                    // An entry put together from its parts, waiting: read again with all of them
+                    if (assembled.isNotEmpty() && waiting.size < MAX_WAITING) waiting += assembled
+                    assembled.clear()
                 }
             }
             after = maxOf(after, answer.records.maxOf { it.position })
@@ -330,7 +358,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
     /** The positions of the records of [box] whose entries wait, the newest [MAX_REREADS]. */
     private fun rereadsOf(box: Box, waiting: List<Waiting>): List<Long> =
-        waiting.filter { it.box === box }.map { it.position }.distinct().sorted().takeLast(MAX_REREADS)
+        waiting.filter { it.box === box }.flatMap { it.positions }.distinct().sorted().takeLast(MAX_REREADS)
 
     /** The answer of a store held to what was asked: positions after [after], in its bounds; the session ends otherwise. */
     private fun check(answer: FetchedRecords, after: Long) {
@@ -360,7 +388,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     }
 
     /** Takes [entry] of the mailbox of [box] (from the slot [slot], `null` for its log) as the message of a connection of its access would be. */
-    private suspend fun take(box: Box, slot: String?, entry: MailboxEntry): Outcome {
+    private suspend fun take(box: Box, position: Long, slot: String?, entry: MailboxEntry): Outcome {
         val inSlot = slot != null
         return when (entry) {
             is OperationsEntry -> if (inSlot) Outcome.REFUSED else takeOperations(box, entry)
@@ -369,8 +397,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             is AccessMembershipEntry -> if (slot == null) Outcome.REFUSED else takeAccessMembership(box, slot, entry)
             // Taken in later phases (docs/plans/store-and-forward-relay.md): left as they are
             is VersionsEntry -> if (slot == null) Outcome.REFUSED else takeVersions(box, slot, entry)
-            is SnapshotEntry -> Outcome.NOTHING
-            is PartEntry -> Outcome.NOTHING
+            is SnapshotEntry -> if (inSlot) Outcome.REFUSED else takeSnapshot(box, entry)
+            is PartEntry -> if (inSlot) Outcome.REFUSED else takePart(box, position, entry)
         }
     }
 
@@ -499,6 +527,65 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         return Outcome(taken = if (taken > 0) 1 else 0)
     }
 
+    /**
+     * A part of an entry larger than a record: kept for the visit until every part is here, then the
+     * entry is put together and taken (its parts read again with it when it waits). A part not of
+     * the protocol, or parts larger together than [MailboxCodec.MAX_ENTRY], are refused.
+     */
+    private suspend fun takePart(box: Box, position: Long, part: PartEntry): Outcome {
+        if (part.count !in 2..MAX_PARTS || part.index !in 0 until part.count || part.bytes.size > PART_SIZE || part.entry.length > 64) return Outcome.REFUSED
+        val held = parts.getOrPut(box.id to part.entry) { Parts(part.count) }
+        if (held.count != part.count) return Outcome.REFUSED
+        if (held.bytes[part.index] == null) {
+            held.size += part.bytes.size
+            if (held.size > MailboxCodec.MAX_ENTRY) return Outcome.REFUSED
+            held.bytes[part.index] = part.bytes
+        }
+        held.positions += position
+        if (held.bytes.any { it == null }) return Outcome.WAITS
+        if (held.done) return Outcome.NOTHING
+        held.done = true
+        val whole = ByteArray(held.size.toInt())
+        var at = 0
+        for (bytes in held.bytes) {
+            bytes!!.copyInto(whole, at)
+            at += bytes.size
+        }
+        val entry = try {
+            MailboxCodec.decodeEntry(whole)
+        } catch (_: SyncException) {
+            return Outcome.REFUSED
+        }
+        if (entry is PartEntry) return Outcome.REFUSED
+        val outcome = take(box, position, null, entry)
+        if (outcome.waiting) assembled += Waiting(box, held.positions.sorted(), null, entry)
+        return Outcome(refused = outcome.refused, taken = outcome.taken)
+    }
+
+    /**
+     * A document new to this device in a shared folder, signed by its giver: taken from a device
+     * that may give it only (the owner of the folder, or the giver it confirmed, else the device
+     * that brought it), as the snapshot of a connection; nothing when the document is here.
+     */
+    private suspend fun takeSnapshot(box: Box, entry: SnapshotEntry): Outcome {
+        val access = box.access
+        val signed = entry.snapshot
+        if (!access.space || !signed.isSigned()) return Outcome.REFUSED
+        val documentId = signed.documentId
+        val library = host.spaces ?: return Outcome.NOTHING
+        // In the folder here (its catalog may come later in the visit)
+        if (library.view(access.sharingId).none { it.id == documentId && it.kind == CatalogItemKind.DOCUMENT }) return Outcome.WAITS
+        if (host.sharing.stateOf(documentId, access.sharingId) == null) return Outcome.WAITS
+        if (!host.intake.mayGive(documentId, signed.giver)) return Outcome.REFUSED
+        val message = try {
+            SyncCodec.decodeOrThrow(signed.snapshot)
+        } catch (_: Exception) {
+            return Outcome.REFUSED
+        }
+        if (message !is Snapshot || message.snapshot.id != documentId) return Outcome.REFUSED
+        return if (host.adopt(message.snapshot, message.base)) Outcome(taken = 1) else Outcome.NOTHING
+    }
+
     /** The mailbox of [box] has the operations [ids] of [documentId]. */
     private fun noteOperations(box: Box, documentId: String, ids: List<OperationId>) = update(box) { cursor ->
         cursor.copy(operations = cursor.operations + (documentId to merge(cursor.operations[documentId].orEmpty(), ids)))
@@ -583,7 +670,10 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         // The log: the changes of the catalog made here, then the operations
         val entries = mutableListOf<Pair<MailboxEntry, () -> Unit>>()
         if (access.space) catalogToLeave(access, box)?.let { entries += it }
-        for (documentId in documentIds) entries += operationsToLeave(access, box, documentId, offline)
+        for (documentId in documentIds) {
+            if (access.space) snapshotToLeave(access, box, documentId, offline)?.let { entries += it }
+            entries += operationsToLeave(access, box, documentId, offline)
+        }
         if (entries.isEmpty()) return Left(left, offline, false)
         for (batch in pack(entries)) {
             val records = batch.map { record -> box.seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(record.map { it.first }))) }
@@ -630,6 +720,30 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     }
 
     /**
+     * The document [documentId] of the shared folder of [access], for the members [offline] that
+     * may not have it (none of them said what it has of it): left once by a device that may give it,
+     * signed, its operations after it.
+     */
+    private suspend fun snapshotToLeave(access: Access, box: Box, documentId: String, offline: Set<String>): Pair<MailboxEntry, () -> Unit>? {
+        val name = snapshotMark(documentId)
+        if (name in cursorOf(box).slots) return null
+        val state = host.sharing.stateOf(documentId, access.sharingId) ?: return null
+        if (offline.all { !state.versions[it].isNullOrEmpty() }) return null
+        if (!host.intake.mayGive(documentId, device)) return null
+        val open = host.documents.open(documentId) ?: return null
+        val bytes = try {
+            SyncCodec.encode(Snapshot(open.edit { it.document.snapshot() }, open.compactedOperations()))
+        } finally {
+            host.documents.close(open)
+        }
+        val entry = SnapshotEntry(SignedSnapshot.sign(host.identity, documentId, bytes))
+        return entry to { update(box) { it.copy(slots = it.slots + (name to 1L)) } }
+    }
+
+    /** What the cursor of a mailbox says of the snapshot of [documentId] left there (it is no slot of the store). */
+    private fun snapshotMark(documentId: String): String = "snapshot|$documentId"
+
+    /**
      * The operations of [documentId] to leave in the mailbox of [box] for the members [offline]:
      * this device's, and the others' whose author is not a member of the access; after what the
      * mailbox has as far as this device knows and what each of them said it has. In entries of a
@@ -666,7 +780,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             } else {
                 proofs[id]
             } ?: return@mapNotNull null
-            seal.seal(id.replica, id.sequence, proof).takeIf { sizeOf(it) <= ENTRY_BUDGET }
+            seal.seal(id.replica, id.sequence, proof)
         }
         val entries = mutableListOf<Pair<MailboxEntry, () -> Unit>>()
         var chunk = mutableListOf<SealedOperation>()
@@ -682,6 +796,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             if (size + sizeOf(operation) > ENTRY_BUDGET) flush()
             chunk += operation
             size += sizeOf(operation)
+            // Larger than an entry: alone, in parts
+            if (size > ENTRY_BUDGET) flush()
         }
         flush()
         return entries
@@ -702,6 +818,18 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         var size = 0
         for (entry in entries) {
             val entrySize = sizeOf(entry.first)
+            if (entrySize > RECORD_BUDGET) {
+                // In parts, a record each: noted once the last is left
+                val bytes = MailboxCodec.encodeEntry(entry.first)
+                if (bytes.size > MailboxCodec.MAX_ENTRY) continue
+                val id = randomReader()
+                val chunks = (bytes.indices step PART_SIZE).map { bytes.copyOfRange(it, minOf(it + PART_SIZE, bytes.size)) }
+                if (chunks.size < 2) continue
+                chunks.forEachIndexed { index, chunk ->
+                    records += listOf(PartEntry(id, index, chunks.size, chunk) to (if (index == chunks.lastIndex) entry.second else ({})))
+                }
+                continue
+            }
             if (record.isNotEmpty() && size + entrySize > RECORD_BUDGET) {
                 records += record
                 record = mutableListOf()
@@ -742,5 +870,11 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         const val ENTRY_BUDGET: Int = 256 * 1024
 
         const val READER_SIZE = 16
+
+        /** The bytes of a part of an entry larger than a record. */
+        const val PART_SIZE: Int = RECORD_BUDGET - 4 * 1024
+
+        /** The parts of an entry at most. */
+        const val MAX_PARTS: Int = MailboxCodec.MAX_ENTRY / PART_SIZE + 1
     }
 }

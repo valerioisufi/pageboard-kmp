@@ -579,7 +579,7 @@ Not changed:
 | 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | done |
 | 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | done |
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | done |
-| 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | to do |
+| 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | done |
 | 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | to do |
 | 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | to do |
 | 8. Applications | `InternetSettings.store` (format 2, format 1 read), the store in the settings, the sharing dialog (`mailboxOf`), the visits in the background service of Android and before the background on iOS; the strings in the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | to do |
@@ -796,6 +796,26 @@ records padded, one copy per access.
   device's slot or signed by another device refused, older ones change nothing; the store drops
   what every reader took and nothing before, a silent reader forgotten; a record waiting holds the
   acknowledgment back.
+
+### Phase 5 results
+
+* A device that may give a document of a shared folder (`Intake.mayGive`) leaves its snapshot once
+  in the folder's mailbox (`SignedSnapshot` of the `Snapshot` a connection sends, with its base),
+  when a member not connected has not said what it has of it; its operations follow. The cursor
+  keeps that it was left (`snapshot|<document>` among its slots, no slot of the store).
+* **Revertible:** a member that never said what it has of a document (no `KnownVersions`, no
+  `versions` slot) may get its snapshot once even when it has the document: it is ignored there.
+  The cost is the size of the snapshots of such documents, once per mailbox.
+* Taken signed, of a document of the folder here (else it waits for the catalog), from a device
+  that may give it; ignored when the document is here. Checked before that, so that a snapshot of a
+  member who may not give it is refused even when the document came meanwhile.
+* An entry larger than a record (a snapshot, an operation) goes in parts of nearly 1 MiB, a record
+  each (`PartEntry`, a random identifier, 64 MiB at most together); the parts are held for the visit
+  and the entry put together once every part is here; the parts of an entry that waits are read
+  again with it at the next visit.
+* `MailboxSyncTest`: a document brought into a folder by its owner and by a member reaches a device
+  offline; a snapshot signed by a member who may not give it refused; a document of 3 MB in parts,
+  one part missing: it waits, then comes.
 
 ## Left for later
 

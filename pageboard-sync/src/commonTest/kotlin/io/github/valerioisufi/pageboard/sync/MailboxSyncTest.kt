@@ -696,6 +696,120 @@ class MailboxSyncTest {
         assertTrue(store.logRecordCount() < waiting)
     }
 
+    // --- Phase 5: documents new to a device ---
+
+    /** Ada's course shared with Bob and Carl, every device connected once, then all offline. */
+    private suspend fun TestScope.shareCourse(work: CoroutineScope): Pair<String, List<Device>> {
+        val network = InMemoryNetwork()
+        val devices = listOf("ada", "bob", "carl").map { Device(it, work, this, network) }
+        val (ada) = devices
+        devices.forEach { it.library.start() }
+        assertTrue(ada.store.createFolder("Course", null))
+        val course = ada.store.folders.first().single().id
+        val spaceId = assertNotNull(ada.engine.shareSpace(course))
+        for (other in devices.drop(1)) {
+            other.join(assertNotNull(ada.engine.invite(spaceId, "Course", Role.EDITOR, addresses = mapOf(MEMORY to "ada"))), SpaceRoot.NewFolder)
+            advanceUntilIdle()
+            exchange(ada, other)
+        }
+        devices.forEach { it.offline() }
+        advanceUntilIdle()
+        return spaceId to devices
+    }
+
+    @Test
+    fun aDocumentBroughtIntoAFolderReachesADeviceOffline() = syncTest { work ->
+        val (spaceId, devices) = shareCourse(work)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        val course = assertNotNull(ada.library.spaces().single { it.id == spaceId }.rootFolderId)
+        val notes = ada.store.createDocument("Notes", folderId = course)
+        ada.rename(notes.id, "Waves")
+        advanceUntilIdle()
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals(ada.snapshot(notes.id), bob.snapshot(notes.id))
+        // And one Bob brings in: he may give it
+        val bobRoot = assertNotNull(bob.library.spaces().single().rootFolderId)
+        val bobs = bob.store.createDocument("Bob's", folderId = bobRoot)
+        advanceUntilIdle()
+        visit(bob, store)
+        visit(ada, store)
+        assertEquals(bob.snapshot(bobs.id), ada.snapshot(bobs.id))
+    }
+
+    @Test
+    fun aSnapshotSignedByAMemberWhoMayNotGiveItIsRefused() = syncTest { work ->
+        val (spaceId, devices) = shareCourse(work)
+        val (ada, bob, carl) = devices
+        val store = InMemoryMailboxStore()
+        val course = assertNotNull(ada.library.spaces().single { it.id == spaceId }.rootFolderId)
+        val notes = ada.store.createDocument("Notes", folderId = course)
+        advanceUntilIdle()
+        // Carl gives a document of his own as Ada's notes, before Ada leaves hers
+        val fake = ada.snapshot(notes.id).copy(title = "Carl's fake")
+        val key = assertNotNull(carl.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second).mailbox()
+        val signed = io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot.sign(carl.identity, notes.id, SyncCodec.encode(Snapshot(fake)))
+        val session = store.open()
+        session.put(key.capability, null, listOf(RecordSeal(key).seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(SnapshotEntry(signed)))))))
+        session.close()
+        // Bob reads it first: the document is not in his folder yet, it waits
+        visit(bob, store)
+        visit(ada, store)
+        val visit = visit(bob, store)
+        assertEquals("Notes", bob.title(notes.id))
+        assertTrue(visit.refused >= 1, "$visit")
+    }
+
+    @Test
+    fun aLargeDocumentComesInPartsAndWaitsForTheOnesMissing() = syncTest { work ->
+        val (spaceId, devices) = shareCourse(work)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        val course = assertNotNull(ada.library.spaces().single { it.id == spaceId }.rootFolderId)
+        // A title of 3 MB: the snapshot and the operation in parts
+        val large = "x".repeat(3 * 1024 * 1024)
+        val notes = ada.store.createDocument("Notes", folderId = course)
+        ada.rename(notes.id, large)
+        advanceUntilIdle()
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals(large, bob.title(notes.id))
+
+        // Parts left by hand, one missing: the document waits for it
+        val other = ada.store.createDocument("Other", folderId = course)
+        advanceUntilIdle()
+        val key = assertNotNull(ada.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second).mailbox()
+        val seal = RecordSeal(key)
+        val snapshot = ada.snapshot(other.id).copy(title = large)
+        val entry = MailboxCodec.encodeEntry(SnapshotEntry(io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot.sign(ada.identity, other.id, SyncCodec.encode(Snapshot(snapshot)))))
+        val size = MailboxSync.PART_SIZE
+        val pieces = (entry.indices step size).map { entry.copyOfRange(it, minOf(it + size, entry.size)) }
+        assertTrue(pieces.size >= 3)
+        suspend fun put(index: Int) {
+            val session = store.open()
+            session.put(key.capability, null, listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(PartEntry("e1", index, pieces.size, pieces[index])))))))
+            session.close()
+        }
+        // The catalog change that brought it in, as Ada leaves it; then every part but one
+        val spaceKey = assertNotNull(ada.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second)
+        val adaReplica = ada.replica()
+        val catalog = ada.library.operationsAfter(spaceId, emptyMap()).filter { it.id.replica == adaReplica }.map { operation ->
+            val id = operation.id
+            OperationSeal(spaceKey).seal(id.replica, id.sequence, OperationProof.signCatalog(ada.identity, spaceId, id.replica, id.sequence, SyncCodec.encodeCatalogOperation(operation)))
+        }
+        val session = store.open()
+        session.put(key.capability, null, listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(CatalogEntry(catalog)))))))
+        session.close()
+        pieces.indices.filter { it != 1 }.forEach { put(it) }
+        assertTrue(visit(bob, store).waiting >= 1, "the parts wait for the missing one")
+        assertNull(bob.store.documents.first().firstOrNull { it.id == other.id })
+        assertTrue(visit(bob, store).waiting >= 1, "read again")
+        put(1)
+        visit(bob, store)
+        assertEquals(large, bob.title(other.id))
+    }
+
     private companion object {
         const val MEMORY = "memory"
     }

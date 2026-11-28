@@ -234,6 +234,19 @@ public class SyncEngine(
         override suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean =
             this@SyncEngine.isAnchored(documentId, via, membership, owner, placement)
 
+        override suspend fun adopt(snapshot: DocumentSnapshot, base: Map<String, Long>): Boolean {
+            if (documents.store.loadDocument(snapshot.id) != null) return false
+            val sync = this@SyncEngine.adopt(snapshot, base)
+            try {
+                // Kept with the document now that it is here; the owners of its folders confirm who gives it
+                sharing.saveAgain(snapshot.id)
+                sharing.accessOf(snapshot.id)?.spaces?.forEach { state -> state.space?.let { spaceSharing?.confirmGivers(it) } }
+            } finally {
+                release(sync)
+            }
+            return true
+        }
+
         override suspend fun compact(documentId: String) {
             val sync = acquire(documentId) ?: return
             try {
