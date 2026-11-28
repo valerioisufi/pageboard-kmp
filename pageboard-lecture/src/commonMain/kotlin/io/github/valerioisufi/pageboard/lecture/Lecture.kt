@@ -20,6 +20,7 @@ import io.github.valerioisufi.pageboard.lecture.model.ModelPrompt
 import io.github.valerioisufi.pageboard.lecture.model.ModelUse
 import io.github.valerioisufi.pageboard.lecture.model.TaskBackend
 import io.github.valerioisufi.pageboard.lecture.platform.pauseThread
+import io.github.valerioisufi.pageboard.platform.PageboardLog
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
 import io.github.valerioisufi.pageboard.platform.currentTimeMillis
 import kotlin.concurrent.Volatile
@@ -650,7 +651,7 @@ public class Lecture internal constructor(
                 return
             }
         }
-        println("Pageboard: cannot write the record of the lecture $id, written again at its next change")
+        PageboardLog.warn("Cannot write the record of the lecture $id, written again at its next change")
     }
 
     /**

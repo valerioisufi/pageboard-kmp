@@ -94,9 +94,9 @@ who uses the applications or the libraries.
 | [protocol-6](protocol-6.md) | Protocol 6: what travels, settled before the first release |
 | [quiescent-compaction](quiescent-compaction.md) | Compaction while connected |
 | [relative-resource-paths](relative-resource-paths.md) | Relative paths for stored document resources |
-| [reliability-fixes](reliability-fixes.md) | Small reliability fixes that protect the notes |
 | [release-builds](release-builds.md) | The builds of a release: the BOM and the applications |
 | [release-readiness](release-readiness.md) | The libraries ready for their first release |
+| [reliability-fixes](reliability-fixes.md) | Small reliability fixes that protect the notes |
 | [search-snippet-latex](search-snippet-latex.md) | Search snippets without the LaTeX source |
 | [search](search.md) | Search in the notes: words, meaning, and questions |
 | [selection-formatting](selection-formatting.md) | Formatting a selection |

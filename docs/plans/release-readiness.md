@@ -3,7 +3,8 @@
 What a review of the build, the API, the native libraries and the workflows found on 2026-11-22,
 before the first release of the libraries on Maven Central (0.1.0, phase 6 of
 [open-source.md](open-source.md)), and how each finding is fixed. This document starts from the
-code as it is: `fix/ci-main` at `ac224997`, two commits ahead of `main`.
+code as it is: `fix/ci-main` at `ac224997`, two commits ahead of `main`. On 2026-11-28 the branch
+was rebased on `main` at `ef43739a` (see "The rebase on main" below).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
 Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected
@@ -371,7 +372,7 @@ Windows machine the klib dumps of the Compose and Room modules are written by ha
 | 5 | The API between the modules: `@InternalPageboardApi`, the resources internal and `PageboardStrings`, MicroTeX in the package of Pageboard, the targets of the readers | Done: `LatexNativeTest` renders a formula through the JNI names of the new package (Windows libraries built again); the sample titles itself (it took the name of `pageboard-ui`); the klib dumps of `pageboard-ui` and `pageboard-latex` written by hand, the one of `pageboard-latex` equal to what Windows writes. On Windows the known failures only (`TextHeightTest`, the klib dumps of the Compose and Room modules) |
 | 6 | The interface: Material 3, `PageboardIcons` in place of the Material icons, the screenshots | Done: the Material icons were imported and no longer drawn (the code draws `PageboardIcons` already), so their imports and `materialIconsExtended` leave `pageboard-ui` and `pageboard-lecture-ui` and no screenshot changes. No stable Material 3 goes with Compose Multiplatform 1.12 (1.9.0 is the last stable one, 1.13.0 a release candidate): the alpha stays, said in the catalog, in the README and in the changelog (phase 12) |
 | 7 | The logs (`PageboardLog`, `checkNoPrints`) and the key of the environment given by PencilNotes | Done: `PageboardLog` (Logcat, `System.Logger`, `NSLog`), the 44 prints through it, by id and without names or paths, `checkNoPrints` passing in every library; PencilNotes gives the key (`environmentGeminiKey`). The tests of the lecture no longer read the `GEMINI_API_KEY` of the machine, as on the CI: on Windows `LectureSharingTest.theAudioIsSharedAsTheDevicesChoose` then fails with three tests of its class, before this change too. The klib dumps of `pageboard-lecture` and `-lecture-ui` written by hand |
-| 8 | The versions together: `pageboard-bom` | Done: the BOM holds the 39 libraries, every library imports it (the POM of each one, in `dependencyManagement`), it resolves for the JVM, Android and iOS; `model-jvm` takes `pageboard-model` without a version through it; the README and the consumer checks declare it |
+| 8 | The versions together: `pageboard-bom` | Done, then taken over by `main`: `main` made its own `pageboard-bom` meanwhile ([release-builds.md](release-builds.md)), kept in the rebase; this phase now adds only the BOM imported by every library (the POM of each one, in `dependencyManagement`), so that their versions are aligned |
 | 9 | The native libraries: Linux in `manylinux_2_28` with its check, `darwin-x86_64` tested under Rosetta 2, `androidNative()` | Done as far as Windows runs it: `androidNative()` in the five libraries (the Android libraries built as before); the C++ runtime linked statically on Linux, `native/scripts/check_linux_libraries.sh`, the Linux jobs of `native.yml` and `release.yml` in `manylinux_2_28` (their tests on the runner, after), the tests of `darwin-x86_64` under Rosetta 2. The workflows run on the pull request; the glibc of the libraries of today is not measured, the check measures the new ones |
 | 10 | iOS: PDFium in the documentation and in the release, the consumer check `ios` | Done: "On iOS" in the page of `pageboard-pdf` (Embed & Sign, `-lc++`, or `-F` for a dynamic framework), a line in the README and in the page of `pageboard-export`; the SHA-256 of `PDFium.xcframework.zip` beside it in the release; `library-ios` (a dynamic framework for the simulator, linked by `check.yml` on macOS after `assemblePdfiumXcframework`). Not run here: iOS links on macOS only |
 | 11 | The release: the candidates, the release on validation, the actions pinned, no build cache, the signature required; the empty javadoc, the `sourceLink` of the version | Done: `release.yml` tells a candidate (`-rc.N`: `publishToMavenCentral`, no release of GitHub, no documentation) from a version (`publishAndReleaseToMavenCentral`); its actions pinned at the latest release of the majors of `native.yml`, with `cache-disabled` and `--no-build-cache`. The javadoc jars are empty (261 bytes for `pageboard-model`, 4.7 MB before); a release without `signingInMemoryKey` stops at `prepareMavenCentralPublishing`, before the upload (tried with `0.1.0-rc.1`). The workflow itself runs at the first tag |
@@ -385,6 +386,21 @@ namespace `io.github.valerioisufi` verified on the Central Portal and the four s
 environment `maven-central` (phase 6 of [open-source.md](open-source.md)); the tags. No screenshot
 changes (phase 6): the label `record-screenshots` is not needed.
 
+## The rebase on main
+
+On 2026-11-28 the branch was rebased on `main` at `ef43739a`, 153 commits later, and the checks run on
+the Mac. What changed in the rebase:
+
+* The conflicts of the ABI dumps were resolved with the side of `main`, and the dumps written again
+  by `updateKotlinAbi` on the Mac in one commit at the end (the klib dumps of the Compose and Room
+  modules no longer by hand).
+* What `main` added since and the branch fixes: a `println` of `pageboard-lecture` (`Lecture.kt`)
+  through `PageboardLog`; the KDoc of the key of Gemini.
+* The new dialogs of `main` (`AdaptiveSheet` with `onClose`, `AdaptiveDialog`) kept, with
+  `PageboardStrings` in place of the resources of `pageboard-ui`.
+* `CHANGELOG.md`: the first release under `## Unreleased`, the changes listed by `main` for a
+  version never released left out, protocol 6 added.
+
 ## Decisions
 
 ### With the maintainer
@@ -395,8 +411,10 @@ changes (phase 6): the label `record-screenshots` is not needed.
 
 ### Taken alone, all revertible
 
-* **This branch starts from `fix/ci-main`**, not from `main`, which fails its checks until it takes
-  `fix/ci-main`. Once `main` is fast-forwarded to it, this branch is on `main`.
+* **This branch started from `fix/ci-main`**, not from `main`, which failed its checks until it
+  took `fix/ci-main`; it is now rebased on `main` (2026-11-28).
+* **The BOM of `main` kept** in the rebase (its constraints made from the projects that apply
+  `pageboard.publish`), with the import by every library of this branch added to it.
 * **Java 17 on the desktop**, the Android target staying on 11: an older JDK is rare among desktop
   applications today, and 17 keeps the API the code may use.
 * **glibc 2.28** (`manylinux_2_28`) on Linux: RHEL 8, Debian 10, Ubuntu 18.10 and later.

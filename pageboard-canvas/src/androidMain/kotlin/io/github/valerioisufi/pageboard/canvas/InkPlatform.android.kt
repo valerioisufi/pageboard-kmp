@@ -77,7 +77,8 @@ internal class AndroidInkPlatform(controller: PageboardController, private val v
                 }
             }
         }
-        system?.eventSeen(event)
+        // The system predictor exists from Android 14 only: the check says so to lint too
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) system?.eventSeen(event)
     }
 }
 

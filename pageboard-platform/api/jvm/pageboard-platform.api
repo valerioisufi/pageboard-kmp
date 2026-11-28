@@ -17,6 +17,9 @@ public final class io/github/valerioisufi/pageboard/platform/FileNames {
 	public static synthetic fun sanitize$default (Lio/github/valerioisufi/pageboard/platform/FileNames;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 }
 
+public abstract interface annotation class io/github/valerioisufi/pageboard/platform/InternalPageboardApi : java/lang/annotation/Annotation {
+}
+
 public final class io/github/valerioisufi/pageboard/platform/JvmNativeLibraries {
 	public static final field INSTANCE Lio/github/valerioisufi/pageboard/platform/JvmNativeLibraries;
 	public final fun load (Ljava/lang/Class;[Ljava/lang/String;)Z

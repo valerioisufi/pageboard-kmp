@@ -90,7 +90,7 @@ public data class TaskModel(
 /**
  * Settings of the lecture assistant.
  *
- * @param apiKey key of the Gemini API (empty: the `GEMINI_API_KEY` environment variable), kept in
+ * @param apiKey key of the Gemini API (empty: the key of the environment the application gives), kept in
  *   the [SecretStorage], not with the other settings.
  * @param generateHere whether the models follow the lectures on this device (the computers by
  *   default; never where nothing transcribes, see [consistent]); otherwise they are recorded only,
