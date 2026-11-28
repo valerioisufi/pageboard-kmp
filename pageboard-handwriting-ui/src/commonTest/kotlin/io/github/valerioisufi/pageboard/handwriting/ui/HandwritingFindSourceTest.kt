@@ -95,4 +95,20 @@ class HandwritingFindSourceTest {
         assertTrue(source.find(document, "ciao").isEmpty())
         assertTrue(HandwritingFindSource({ emptyMap() }).find(document, "ciao").isEmpty())
     }
+
+    @Test
+    fun aWordIsMarkedOnItsStrokesWhenTheGapsTellTheWords() = runTest {
+        // "ciao" (x 10 to 24.4) and "mondo" (x 32 to 50.4) on one line
+        val strokes = word("a", 10f, 10f, 4) + word("b", 32f, 10f, 5)
+        val document = documentOf(strokes)
+        val key = blockKey(strokes.map { it.id })
+        val source = HandwritingFindSource({ mapOf(key to InkReading("ciao mondo")) })
+
+        val rect = source.find(document, "mondo").single().rects.single()
+        assertEquals(32f, rect.left, 0.01f)
+        assertEquals(50.4f, rect.right, 0.01f)
+        val both = source.find(document, "o mo").single().rects.single()
+        assertEquals(10f, both.left, 0.01f, "a place over two words: both")
+        assertEquals(50.4f, both.right, 0.01f)
+    }
 }

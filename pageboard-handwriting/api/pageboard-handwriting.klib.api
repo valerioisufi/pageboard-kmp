@@ -157,3 +157,11 @@ final object io.github.valerioisufi.pageboard.handwriting/InkMl { // io.github.v
     final fun read(kotlin/String): io.github.valerioisufi.pageboard.handwriting/InkMlInk // io.github.valerioisufi.pageboard.handwriting/InkMl.read|read(kotlin.String){}[0]
     final fun write(io.github.valerioisufi.pageboard.handwriting/InkSample, kotlin.collections/Map<kotlin/String, kotlin/String> = ...): kotlin/String // io.github.valerioisufi.pageboard.handwriting/InkMl.write|write(io.github.valerioisufi.pageboard.handwriting.InkSample;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 }
+
+final object io.github.valerioisufi.pageboard.handwriting/InkWords { // io.github.valerioisufi.pageboard.handwriting/InkWords|null[0]
+    final const val SPACE_FACTOR // io.github.valerioisufi.pageboard.handwriting/InkWords.SPACE_FACTOR|{}SPACE_FACTOR[0]
+        final fun <get-SPACE_FACTOR>(): kotlin/Float // io.github.valerioisufi.pageboard.handwriting/InkWords.SPACE_FACTOR.<get-SPACE_FACTOR>|<get-SPACE_FACTOR>(){}[0]
+
+    final fun split(io.github.valerioisufi.pageboard.handwriting/InkSample, kotlin/Int): kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect>? // io.github.valerioisufi.pageboard.handwriting/InkWords.split|split(io.github.valerioisufi.pageboard.handwriting.InkSample;kotlin.Int){}[0]
+    final fun wordsOf(kotlin/String): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.valerioisufi.pageboard.handwriting/InkWords.wordsOf|wordsOf(kotlin.String){}[0]
+}

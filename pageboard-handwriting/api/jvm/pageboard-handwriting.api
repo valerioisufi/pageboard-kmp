@@ -110,6 +110,13 @@ public final class io/github/valerioisufi/pageboard/handwriting/InkSample$Compan
 	public final fun ofData (Ljava/util/List;)Lio/github/valerioisufi/pageboard/handwriting/InkSample;
 }
 
+public final class io/github/valerioisufi/pageboard/handwriting/InkWords {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/handwriting/InkWords;
+	public static final field SPACE_FACTOR F
+	public final fun split (Lio/github/valerioisufi/pageboard/handwriting/InkSample;I)Ljava/util/List;
+	public final fun wordsOf (Ljava/lang/String;)Ljava/util/List;
+}
+
 public abstract interface class io/github/valerioisufi/pageboard/handwriting/MathInkRecognizer {
 	public abstract fun getVersion ()Ljava/lang/String;
 	public abstract fun recognize (Lio/github/valerioisufi/pageboard/handwriting/InkSample;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
