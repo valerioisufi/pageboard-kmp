@@ -56,6 +56,13 @@
     <string name="sync_relay_public">Empty: the public relays of n0, rate-limited, for trying</string>
     <string name="sync_relay_token">Access token</string>
     <string name="sync_relay_use">Use this relay</string>
+    <string name="sync_store">Store of the changes (its identifier)</string>
+    <string name="sync_store_none">A device gets the changes while it is online with another one</string>
+    <string name="sync_store_hint">Changes are kept for the devices offline for 30 days</string>
+    <string name="sync_store_left">Changes left for the devices offline: they get them when they open the app.</string>
+    <string name="sync_store_new_key">A new key is waiting: open the app on a device of the owner.</string>
+    <string name="sync_store_missed">Changes older than 30 days come from another device when it is online.</string>
+    <string name="sync_store_full">The relay is full: changes wait for the devices to meet.</string>
     <string name="sync_route_local">Local network</string>
     <string name="sync_route_direct">Internet, direct</string>
     <string name="sync_route_relayed">Internet, via the relay</string>

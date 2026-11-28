@@ -56,6 +56,13 @@
     <string name="sync_relay_public">Vacío: los relés públicos de n0, limitados, para probar</string>
     <string name="sync_relay_token">Token de acceso</string>
     <string name="sync_relay_use">Usar este relé</string>
+    <string name="sync_store">Depósito de los cambios (su identificador)</string>
+    <string name="sync_store_none">Un dispositivo recibe los cambios mientras está en línea con otro</string>
+    <string name="sync_store_hint">Los cambios se guardan 30 días para los dispositivos sin conexión</string>
+    <string name="sync_store_left">Cambios dejados para los dispositivos sin conexión: los reciben al abrir la app.</string>
+    <string name="sync_store_new_key">Hay una clave nueva esperando: abre la app en un dispositivo del propietario.</string>
+    <string name="sync_store_missed">Los cambios de más de 30 días llegan de otro dispositivo cuando está en línea.</string>
+    <string name="sync_store_full">El relé está lleno: los cambios esperan a que los dispositivos se encuentren.</string>
     <string name="sync_route_local">Red local</string>
     <string name="sync_route_direct">Internet, directo</string>
     <string name="sync_route_relayed">Internet, por el relé</string>

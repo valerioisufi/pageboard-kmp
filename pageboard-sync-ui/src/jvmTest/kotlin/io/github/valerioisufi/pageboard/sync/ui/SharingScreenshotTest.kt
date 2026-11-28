@@ -107,7 +107,7 @@ class SharingScreenshotTest {
      * or through the relay), the relay of this device being changed.
      */
     @Test
-    fun internet() = capture("share-internet", width = 608, height = 900) {
+    fun internet() = capture("share-internet", width = 608, height = 1000) {
         Dialog(ShareDialogNarrowWidth) {
             ShareContent(
                 state = SharingState(
@@ -123,7 +123,7 @@ class SharingScreenshotTest {
                     ),
                     offline = false,
                     otherVersion = false,
-                    internet = InternetSettings(enabled = true, relay = "relay.example.com", token = "secret")
+                    internet = InternetSettings(enabled = true, relay = "relay.example.com", token = "secret", store = "f00dcafe")
                 ),
                 actions = noActions,
                 name = "Marta’s iPad",
@@ -279,6 +279,35 @@ class SharingScreenshotTest {
                 actions = noActions,
                 name = "Valerio’s Mac",
                 deviceName = "Valerio’s Mac",
+                onRename = {},
+                compact = false
+            )
+        }
+    }
+
+    /**
+     * What the store of the changes kept for the devices offline does for a note
+     * (docs/plans/store-and-forward-relay.md): changes left for a member offline, a new key learned
+     * from the store, records dropped before they were read, the store full.
+     */
+    @Test
+    fun store() = capture("share-store", width = 608, height = 860) {
+        Dialog(ShareDialogNarrowWidth) {
+            ShareContent(
+                state = SharingState(
+                    shared = true,
+                    isOwner = false,
+                    owner = "Valerio’s Mac",
+                    invitation = null,
+                    requests = emptyList(),
+                    members = listOf(members[0], members[1].copy(me = true), members[2]),
+                    offline = false,
+                    otherVersion = false,
+                    mailbox = SharingMailbox(leftFor = 1, newKeyMissing = true, missed = true, full = true)
+                ),
+                actions = noActions,
+                name = "Marta’s iPad",
+                deviceName = "Marta’s iPad",
                 onRename = {},
                 compact = false
             )

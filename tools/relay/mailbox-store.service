@@ -1,0 +1,25 @@
+# The store of the changes kept for the devices offline (docs/plans/store-and-forward-relay.md),
+# beside the relay: installed by install.sh when it is given a binary of mailbox_store.
+[Unit]
+Description=Pageboard store of the changes kept for the devices offline
+After=network-online.target iroh-relay.service
+Wants=network-online.target
+
+[Service]
+User=pageboard-mailbox
+Group=pageboard-mailbox
+# The key (made once) and the database in its directory; the token in a file, never here
+ExecStart=/usr/local/bin/mailbox_store --data /var/lib/pageboard-mailbox --relay https://@HOSTNAME@ --token-file /etc/pageboard-mailbox/token --metrics 127.0.0.1:9091
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/pageboard-mailbox
+CapabilityBoundingSet=
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

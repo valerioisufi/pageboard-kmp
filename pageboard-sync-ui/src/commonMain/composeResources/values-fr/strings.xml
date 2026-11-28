@@ -56,6 +56,13 @@
     <string name="sync_relay_public">Vide : les relais publics de n0, limités, pour essayer</string>
     <string name="sync_relay_token">Jeton d\'accès</string>
     <string name="sync_relay_use">Utiliser ce relais</string>
+    <string name="sync_store">Dépôt des modifications (son identifiant)</string>
+    <string name="sync_store_none">Un appareil reçoit les modifications quand il est en ligne avec un autre</string>
+    <string name="sync_store_hint">Les modifications sont gardées 30 jours pour les appareils hors ligne</string>
+    <string name="sync_store_left">Modifications laissées pour les appareils hors ligne : ils les reçoivent en ouvrant l’app.</string>
+    <string name="sync_store_new_key">Une nouvelle clé attend : ouvrez l’app sur un appareil du propriétaire.</string>
+    <string name="sync_store_missed">Les modifications de plus de 30 jours viennent d’un autre appareil quand il est en ligne.</string>
+    <string name="sync_store_full">Le relais est plein : les modifications attendent que les appareils se rencontrent.</string>
     <string name="sync_route_local">Réseau local</string>
     <string name="sync_route_direct">Internet, direct</string>
     <string name="sync_route_relayed">Internet, par le relais</string>

@@ -15,6 +15,10 @@ import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
 import io.github.valerioisufi.pageboard.store.space.SpaceStore
 import io.github.valerioisufi.pageboard.sync.InMemoryAddressBook
 import io.github.valerioisufi.pageboard.sync.InternetSync
+import io.github.valerioisufi.pageboard.sync.InMemoryMailboxCursors
+import io.github.valerioisufi.pageboard.sync.PreferenceMailboxCursors
+import io.github.valerioisufi.pageboard.sync.MailboxStatus
+import io.github.valerioisufi.pageboard.sync.MailboxVisits
 import io.github.valerioisufi.pageboard.sync.InvitationGrant
 import io.github.valerioisufi.pageboard.sync.JoinRequest
 import io.github.valerioisufi.pageboard.sync.JoinStatus
@@ -100,7 +104,7 @@ public class Collaboration(
     documents: OpenDocuments,
     private val discovery: LanDiscovery,
     private val sharedFolderName: suspend () -> String,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
     attachments: DocumentAttachments? = null,
     identity: DeviceIdentity = DeviceIdentity.ofThisDevice(),
     private val internet: InternetSync? = null
@@ -146,8 +150,14 @@ public class Collaboration(
         attachments = attachments, identity = identity, receivedFolder = ::sharedFolder,
         // Where the other members can be reached, kept with the preferences of the store
         addressBook = (store as? PreferenceStore)?.let(::PreferenceAddressBook) ?: InMemoryAddressBook(),
-        spaces = library
+        spaces = library,
+        // Where each mailbox of the store was read up to, kept with the preferences of the store too
+        mailboxCursors = (store as? PreferenceStore)?.let(::PreferenceMailboxCursors) ?: InMemoryMailboxCursors()
     )
+
+    /** The visits to the store of the changes kept for the devices offline, when the settings name one. */
+    private var visits: MailboxVisits? = null
+    private var background = false
 
     /**
      * Who has the document or the shared folder [id], and through what (see [ItemAccess] and
@@ -451,7 +461,31 @@ public class Collaboration(
         val (lan, internet) = mutex.withLock { lan to internetNetwork }
         lan?.refresh(networkChanged = true)
         internet?.refresh(networkChanged = true)
+        mutex.withLock { visits }?.visitSoon()
     }
+
+    /**
+     * The application goes to the background ([value]) or comes back: the store is visited less
+     * often meanwhile (see [MailboxVisits]).
+     */
+    public suspend fun inBackground(value: Boolean) {
+        val visits = mutex.withLock {
+            background = value
+            visits
+        }
+        visits?.inBackground(value)
+    }
+
+    /** A visit to the store now, before the application goes to the background: what waits for the devices offline is left. */
+    public suspend fun beforeBackground() {
+        mutex.withLock { visits }?.beforeBackground()
+    }
+
+    /** What the visits to the store found of the item [itemId] (see [SyncEngine.mailboxOf]). */
+    internal suspend fun mailboxOf(itemId: String): MailboxStatus? = engine.mailboxOf(itemId)
+
+    /** Whether a store of the changes kept for the devices offline is in use. */
+    internal suspend fun usesStore(): Boolean = mutex.withLock { visits != null }
 
     /** Whether some documents are shared with other devices already. */
     internal suspend fun hasSharedDocuments(): Boolean = store.sharingSecrets().isNotEmpty() || library?.spaces()?.isNotEmpty() == true
@@ -463,6 +497,8 @@ public class Collaboration(
             lan = null
             internetNetwork?.stop()
             internetNetwork = null
+            visits?.stop()
+            visits = null
             online.value = false
         }
     }
@@ -478,6 +514,8 @@ public class Collaboration(
         mutex.withLock {
             internetNetwork?.stop()
             internetNetwork = null
+            visits?.stop()
+            visits = null
         }
         // Over the internet once some documents are shared (or when the user shares or joins one)
         if (online.value || store.sharingSecrets().isNotEmpty()) startInternet()
@@ -496,6 +534,16 @@ public class Collaboration(
             network.start()
         } catch (_: SyncException) {
             mutex.withLock { if (internetNetwork === network) internetNetwork = null }
+            return
+        }
+        // The store beside the relay, if the settings name one: visited as MailboxVisits decides
+        val mailboxes = internet.mailboxStore(scope, settings.relay, settings.token, settings.store) ?: return
+        mutex.withLock {
+            if (visits != null || internetNetwork !== network) return
+            visits = MailboxVisits(engine, mailboxes, scope, changes = store.documents).also {
+                it.inBackground(background)
+                it.start()
+            }
         }
     }
 
@@ -543,8 +591,17 @@ public fun CollaborationAccess(collaboration: Collaboration) {
     }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(collaboration) {
-        scope.launch { collaboration.refresh() }
-        onPauseOrDispose {}
+        scope.launch {
+            collaboration.inBackground(false)
+            collaboration.refresh()
+        }
+        // What waits for the devices offline left before the system may suspend the application
+        onPauseOrDispose {
+            collaboration.scope.launch {
+                collaboration.inBackground(true)
+                collaboration.beforeBackground()
+            }
+        }
     }
 }
 

@@ -582,9 +582,9 @@ Not changed:
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | done |
 | 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | done |
 | 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | done |
-| 8. Applications | `InternetSettings.store` (format 2, format 1 read), the store in the settings, the sharing dialog (`mailboxOf`), the visits in the background service of Android and before the background on iOS; the strings in the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | to do |
-| 9. The machine | `tools/relay`: `install.sh` installs the store beside `iroh-relay` (a release checked by its SHA-256, its key made once, the same token), its unit, the guide; checked in a container of Ubuntu 24.04 | to do (the machine: the maintainer) |
-| 10. Real devices | The MacBook and the iPhone never online together; a member removed while the phone is off; a shared folder with a third device; measures: what the store holds a day, its traffic, the time to catch up | to do (the maintainer) |
+| 8. Applications | `InternetSettings.store` (format 2, format 1 read), the store in the settings, the sharing dialog (`mailboxOf`), the visits in the background service of Android and before the background on iOS; the strings in the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | done |
+| 9. The machine | `tools/relay`: `install.sh` installs the store beside `iroh-relay` (a release checked by its SHA-256, its key made once, the same token), its unit, the guide; checked in a container of Ubuntu 24.04 | prepared; to check and run (the machine: the maintainer) |
+| 10. Real devices | The MacBook and the iPhone never online together; a member removed while the phone is off; a shared folder with a third device; measures: what the store holds a day, its traffic, the time to catch up | prepared; to do (the maintainer) |
 
 **Tests of phase 3** (devices through their engines, the store in memory):
 
@@ -876,6 +876,46 @@ records padded, one copy per access.
   the iOS simulator, the same through a store in memory served over iroh, a wrong token, no store,
   an endpoint that is not a store; `MailboxVisits` in virtual time.
 
+### Phase 8 results
+
+* `InternetSettings.store` (`pageboard-sync-ui`), format 2 in the `SecureStore`: a value of format
+  1 reads as before, without a store (a `store` it might hold is not taken), and is written in
+  format 2 at the next change; a value of a newer format is never written over. Tested both ways.
+* `Collaboration`: the engine keeps its cursors with the preferences of the store
+  (`PreferenceMailboxCursors`, `pageboard.sync.mailboxes`); once the internet starts with a store
+  in the settings, `MailboxVisits` runs, given the changes of the library; `refresh` (the
+  foreground, a change of network) visits soon; `inBackground` and `beforeBackground`, called by
+  `CollaborationAccess` when the window is paused (a visit to leave what waits) and resumed.
+* The sharing dialog: the field of the store under the relay and its token (a relay of one's own
+  only, the public relays have none), with "Changes are kept for the devices offline for 30 days"
+  or "A device gets the changes while it is online with another one"; the notices of `mailboxOf`:
+  changes left for the devices offline, a new key waiting, changes older than 30 days missed, the
+  relay full. In the 7 languages.
+* **Revertible:** PencilNotes has no background service on Android (the plan assumed one): the
+  visits run while the application runs, every 30 minutes once its window is paused, and one
+  visit when it is paused; on iOS the same, the system suspending it soon after. A service of its
+  own (WorkManager) is left for later.
+* Screenshots: `share-internet` with the store, `share-store` (the four notices), recorded with
+  `tools/screenshots/run.sh record`.
+
+### Phases 9 and 10: prepared for the maintainer
+
+Nothing is deployed. What is ready:
+
+* `tools/relay/install.sh` installs the store beside the relay when given `STORE_BINARY` and
+  `STORE_SHA256` (built for the machine with `cargo build --release --locked --features
+  mailbox-store --bin mailbox_store`; no release of it is published yet): its user, its directory,
+  the token of the relay in a file of its own, `mailbox-store.service` (hardened as the relay's,
+  512 MB at most), its identifier printed for the settings. `tools/relay/README.md` says how to
+  build, install and keep it.
+* To check (phase 9): `install.sh` with a store in a container of Ubuntu 24.04 (amd64 and arm64),
+  the unit under systemd, the store reaching its relay, a device reaching the store.
+* To do on real devices (phase 10): the MacBook and the iPhone never online together (a change on
+  each, the other offline); a member removed while the phone is off (the notice of the new key,
+  then the key on a connection); a shared folder with a third device (a document brought in while
+  the others are off); the measures: what the store holds a day (`curl 127.0.0.1:9091`), the
+  traffic of the machine, the time a device takes to catch up after a day and after a week.
+
 ## Left for later
 
 * **A key through the store.** A device offline during a removal needs a connection for the new
@@ -898,6 +938,12 @@ records padded, one copy per access.
 * **A replica bound to its device key** ([shared-access.md](shared-access.md), "Left for later",
   planned apart): nothing here changes, since replicas never reach the store in clear.
 * The presence (cursors, ink being drawn) never goes through the store: it is of the moment.
+* **A background service on Android** visiting the store while the application is closed
+  (WorkManager), and the background refresh of iOS.
+* **The limits per network address** at the store: the bridge would have to give the address of a
+  connection.
+* **A release of `mailbox_store`** built by the CI for Linux x86_64 and aarch64, with its SHA-256,
+  for `install.sh` to download as it does `iroh-relay`.
 
 ## Risks
 

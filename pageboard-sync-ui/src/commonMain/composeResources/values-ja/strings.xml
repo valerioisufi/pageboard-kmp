@@ -56,6 +56,13 @@
     <string name="sync_relay_public">空欄：n0 の公開リレー（制限あり、お試し用）</string>
     <string name="sync_relay_token">アクセストークン</string>
     <string name="sync_relay_use">このリレーを使う</string>
+    <string name="sync_store">変更の保管先（その識別子）</string>
+    <string name="sync_store_none">デバイスは他のデバイスと同時にオンラインのときに変更を受け取ります</string>
+    <string name="sync_store_hint">オフラインのデバイスのために変更が30日間保管されます</string>
+    <string name="sync_store_left">オフラインのデバイスのために変更を預けました：アプリを開くと受け取ります。</string>
+    <string name="sync_store_new_key">新しい鍵が待機中です：所有者のデバイスでアプリを開いてください。</string>
+    <string name="sync_store_missed">30日より古い変更は、他のデバイスがオンラインのときに届きます。</string>
+    <string name="sync_store_full">リレーがいっぱいです：デバイス同士がつながるまで変更は待機します。</string>
     <string name="sync_route_local">ローカルネットワーク</string>
     <string name="sync_route_direct">インターネット（直接）</string>
     <string name="sync_route_relayed">インターネット（リレー経由）</string>

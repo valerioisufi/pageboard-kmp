@@ -93,3 +93,37 @@ read its terms.
 
 These checks ran on this Mac: the certificate of Let's Encrypt, port 443 and the QUIC address
 discovery are checked on the machine (phase 7 of the plan).
+
+## The store of the changes kept for the devices offline
+
+Beside the relay, the machine may run the store of `docs/plans/store-and-forward-relay.md`: a
+device offline when another one changes a note gets the change from it when it comes back. It
+keeps sealed records it cannot read, 30 days at most, 64 MiB per mailbox; the token of the relay
+lets the applications in.
+
+* **Build it** for the machine (Linux, on the machine itself or on a computer of the same
+  architecture), from the checkout:
+
+  ```bash
+  cargo build --release --locked --manifest-path native/iroh-bridge/Cargo.toml --features mailbox-store --bin mailbox_store
+  sha256sum native/iroh-bridge/target/release/mailbox_store
+  ```
+
+* **Install it** with the relay (the store has a user, a key made once and a database of its own
+  in `/var/lib/pageboard-mailbox`, the token of the relay in `/etc/pageboard-mailbox/token`):
+
+  ```bash
+  sudo STORE_BINARY=./mailbox_store STORE_SHA256=<its sha-256> ./install.sh <hostname> <contact email>
+  ```
+
+  It prints the identifier of the store: the third setting of the applications ("Store of the
+  changes"), beside the address of the relay and its token. The store reaches its relay itself:
+  no port is opened for it.
+* **Keeping it.** Its log: `journalctl -u mailbox-store -f`; what it holds and does:
+  `curl -s http://127.0.0.1:9091/` (mailboxes, records, bytes, sessions). Its database may hold the
+  only copy of a change in flight: back up `/var/lib/pageboard-mailbox` with the machine. A new
+  version migrates the database at its start; a database of a newer version is left as it is and
+  the store does not start.
+* **Not checked yet** (phase 9 of the plan, the maintainer): `install.sh` with a store in a
+  container of Ubuntu 24.04, the unit under systemd, the store on the machine reached by the
+  applications.

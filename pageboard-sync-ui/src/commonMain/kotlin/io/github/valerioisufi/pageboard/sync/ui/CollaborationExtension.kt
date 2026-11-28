@@ -276,6 +276,8 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
     // The changes of the others waiting here, or refused, and why
     var waiting by remember { mutableStateOf<List<WaitingChanges>>(emptyList()) }
     var refusals by remember { mutableStateOf<List<RefusedChanges>>(emptyList()) }
+    // What the store of the changes kept for the devices offline does for it
+    var mailbox by remember { mutableStateOf<SharingMailbox?>(null) }
     // The folders this device only reads that do not get from it what changed here, named
     var notPassedOn by remember { mutableStateOf<List<String?>>(emptyList()) }
     // For a folder: what keeps a sharing of its own inside it, said before ending or leaving it
@@ -298,6 +300,9 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
             }.toMap()
             waiting = if (documentId.isEmpty()) emptyList() else collaboration.waitingOf(documentId)
             refusals = if (documentId.isEmpty()) emptyList() else collaboration.refusedOf(documentId)
+            mailbox = if (documentId.isEmpty() || !collaboration.usesStore()) null else collaboration.mailboxOf(documentId)?.let {
+                SharingMailbox(it.leftFor.size, it.newKeyMissing, it.missed, it.full)
+            }
             delay(ROUTES_MS)
         }
     }
@@ -349,6 +354,7 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
             SharingRefusal(changes.reason, changes.device?.let { device -> access?.members?.firstOrNull { it.device == device }?.name })
         },
         notPassedOn = notPassedOn,
+        mailbox = mailbox,
         editorsShareInside = if (folder != null && isOwner && shareId != null) collaboration.editorsShareInside(documentId) else null,
         refusedBy = refusedBy?.getOrNull(),
         refusedByOwner = refusedBy != null,

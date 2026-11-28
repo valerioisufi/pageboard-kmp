@@ -98,6 +98,14 @@ internal data class SharingSource(
 internal data class SharingWaiting(val reason: WaitingChanges.Reason, val name: String? = null)
 
 /**
+ * What the store of the changes kept for the devices offline does for the item (see
+ * `SyncEngine.mailboxOf`): changes left for members not connected ([leftFor] of them), a new key
+ * learned from the store and waiting for a connection, records dropped before they were read, the
+ * store refusing what this device left.
+ */
+internal data class SharingMailbox(val leftFor: Int = 0, val newKeyMissing: Boolean = false, val missed: Boolean = false, val full: Boolean = false)
+
+/**
  * Changes of another device refused here, and why (see `SyncEngine.refusedOf`): [name] is the
  * device that made them, when known.
  */
@@ -155,7 +163,9 @@ internal class SharingState(
      * The shared folders this device only reads, which do not get from it what changed here or in
      * a folder inside them (see `SpaceLibrary.notPassedOn`), named (`null` for the library).
      */
-    val notPassedOn: List<String?> = emptyList()
+    val notPassedOn: List<String?> = emptyList(),
+    /** What the store of the changes kept for the devices offline does for it, `null` without a store. */
+    val mailbox: SharingMailbox? = null
 ) {
     /** Whether the invitation is shown: to the owner, or before sharing. */
     val invites: Boolean get() = !shared || isOwner
@@ -335,6 +345,12 @@ private fun Notices(state: SharingState, actions: SharingActions) {
             RefusedChanges.Reason.CLOCK_AHEAD_THERE -> stringResource(Res.string.sync_refused_clock_there, name)
         }
         Notice(PageboardIcons.TriangleAlert, text)
+    }
+    state.mailbox?.let { mailbox ->
+        if (mailbox.full) Notice(PageboardIcons.TriangleAlert, stringResource(Res.string.sync_store_full))
+        if (mailbox.newKeyMissing) Notice(PageboardIcons.Info, stringResource(Res.string.sync_store_new_key))
+        if (mailbox.missed) Notice(PageboardIcons.Info, stringResource(Res.string.sync_store_missed))
+        if (mailbox.leftFor > 0 && !mailbox.full) Notice(PageboardIcons.Info, stringResource(Res.string.sync_store_left))
     }
     for (folder in state.notPassedOn.distinct()) {
         Notice(PageboardIcons.Info, stringResource(Res.string.sync_not_passed_on, folder ?: stringResource(Res.string.sync_the_library)))
@@ -544,6 +560,7 @@ private fun People(
 private fun InternetSection(settings: InternetSettings, onChange: (InternetSettings) -> Unit) {
     var relay by remember(settings) { mutableStateOf(settings.relay) }
     var token by remember(settings) { mutableStateOf(settings.token) }
+    var store by remember(settings) { mutableStateOf(settings.store) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier
@@ -586,8 +603,20 @@ private fun InternetSection(settings: InternetSettings, onChange: (InternetSetti
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
-        if (relay != settings.relay || token != settings.token) {
-            TonalButton(onClick = { onChange(settings.copy(relay = relay, token = token)) }, modifier = Modifier.align(Alignment.End)) {
+        // The store beside a relay of one's own (the public relays have none)
+        if (relay.isNotBlank()) {
+            OutlinedTextField(
+                value = store,
+                onValueChange = { store = it.trim() },
+                label = { Text(stringResource(Res.string.sync_store)) },
+                singleLine = true,
+                supportingText = { Text(stringResource(if (store.isBlank()) Res.string.sync_store_none else Res.string.sync_store_hint)) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (relay != settings.relay || token != settings.token || store != settings.store) {
+            TonalButton(onClick = { onChange(settings.copy(relay = relay, token = token, store = if (relay.isBlank()) "" else store)) }, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(Res.string.sync_relay_use))
             }
         }

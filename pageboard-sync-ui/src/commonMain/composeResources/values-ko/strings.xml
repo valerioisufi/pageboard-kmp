@@ -56,6 +56,13 @@
     <string name="sync_relay_public">비워 두면: n0의 공개 릴레이(제한 있음, 시험용)</string>
     <string name="sync_relay_token">액세스 토큰</string>
     <string name="sync_relay_use">이 릴레이 사용</string>
+    <string name="sync_store">변경 사항 보관소 (식별자)</string>
+    <string name="sync_store_none">기기는 다른 기기와 함께 온라인일 때 변경 사항을 받습니다</string>
+    <string name="sync_store_hint">오프라인 기기를 위해 변경 사항이 30일 동안 보관됩니다</string>
+    <string name="sync_store_left">오프라인 기기를 위해 변경 사항을 남겼습니다: 앱을 열면 받습니다.</string>
+    <string name="sync_store_new_key">새 키가 대기 중입니다: 소유자의 기기에서 앱을 여세요.</string>
+    <string name="sync_store_missed">30일보다 오래된 변경 사항은 다른 기기가 온라인일 때 받습니다.</string>
+    <string name="sync_store_full">릴레이가 가득 찼습니다: 기기들이 연결될 때까지 변경 사항이 대기합니다.</string>
     <string name="sync_route_local">로컬 네트워크</string>
     <string name="sync_route_direct">인터넷(직접)</string>
     <string name="sync_route_relayed">인터넷(릴레이 경유)</string>

@@ -37,6 +37,8 @@ final class io.github.valerioisufi.pageboard.sync.ui/Collaboration { // io.githu
     final fun answer(io.github.valerioisufi.pageboard.sync/JoinRequest, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.answer|answer(io.github.valerioisufi.pageboard.sync.JoinRequest;kotlin.Boolean){}[0]
     final fun editorsShareInside(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/Collaboration.editorsShareInside|editorsShareInside(kotlin.String){}[0]
     final suspend fun accessOf(kotlin/String): io.github.valerioisufi.pageboard.sync/ItemAccess? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.accessOf|accessOf(kotlin.String){}[0]
+    final suspend fun beforeBackground() // io.github.valerioisufi.pageboard.sync.ui/Collaboration.beforeBackground|beforeBackground(){}[0]
+    final suspend fun inBackground(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.inBackground|inBackground(kotlin.Boolean){}[0]
     final suspend fun invitationsOf(kotlin/String, kotlin/String): kotlin.collections/List<kotlin/Pair<io.github.valerioisufi.pageboard.sync/InvitationGrant, io.github.valerioisufi.pageboard.sync.protocol/Invitation>> // io.github.valerioisufi.pageboard.sync.ui/Collaboration.invitationsOf|invitationsOf(kotlin.String;kotlin.String){}[0]
     final suspend fun join(kotlin/String, io.github.valerioisufi.pageboard.sync/SpaceRoot = ...): io.github.valerioisufi.pageboard.sync.protocol/Invitation? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.join|join(kotlin.String;io.github.valerioisufi.pageboard.sync.SpaceRoot){}[0]
     final suspend fun nearbyHosts(kotlin/Long = ...): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync.ui/Collaboration.nearbyHosts|nearbyHosts(kotlin.Long){}[0]
@@ -58,19 +60,22 @@ final class io.github.valerioisufi.pageboard.sync.ui/Collaboration { // io.githu
 }
 
 final class io.github.valerioisufi.pageboard.sync.ui/InternetSettings { // io.github.valerioisufi.pageboard.sync.ui/InternetSettings|null[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ...) // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.<init>|<init>(kotlin.Boolean;kotlin.String;kotlin.String){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...) // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.<init>|<init>(kotlin.Boolean;kotlin.String;kotlin.String;kotlin.String){}[0]
 
     final val enabled // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val relay // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.relay|{}relay[0]
         final fun <get-relay>(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.relay.<get-relay>|<get-relay>(){}[0]
+    final val store // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.store|{}store[0]
+        final fun <get-store>(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.store.<get-store>|<get-store>(){}[0]
     final val token // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.token|{}token[0]
         final fun <get-token>(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.token.<get-token>|<get-token>(){}[0]
 
     final fun component1(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.component1|component1(){}[0]
     final fun component2(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.component2|component2(){}[0]
     final fun component3(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.component3|component3(){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ...): io.github.valerioisufi.pageboard.sync.ui/InternetSettings // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.copy|copy(kotlin.Boolean;kotlin.String;kotlin.String){}[0]
+    final fun component4(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): io.github.valerioisufi.pageboard.sync.ui/InternetSettings // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.copy|copy(kotlin.Boolean;kotlin.String;kotlin.String;kotlin.String){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.ui/InternetSettings.toString|toString(){}[0]

@@ -8,17 +8,19 @@ import kotlinx.serialization.json.Json
 /**
  * Whether this device works with the others over the internet ([enabled]), and through which
  * relay: its address ([relay]; empty: the public relays of the engine, rate-limited, for trying)
- * and its access [token].
+ * and its access [token]; [store]: the identifier of the store of the changes kept for the devices
+ * offline beside the relay (empty: none, see `docs/plans/store-and-forward-relay.md`).
  */
-public data class InternetSettings(val enabled: Boolean = false, val relay: String = "", val token: String = "") {
+public data class InternetSettings(val enabled: Boolean = false, val relay: String = "", val token: String = "", val store: String = "") {
     /** Without the token, a secret (logs). */
-    override fun toString(): String = "InternetSettings(enabled=$enabled, relay=$relay, token=${if (token.isEmpty()) "none" else "hidden"})"
+    override fun toString(): String = "InternetSettings(enabled=$enabled, relay=$relay, token=${if (token.isEmpty()) "none" else "hidden"}, store=$store)"
 }
 
 /**
  * The [InternetSettings] of this device, kept in the [SecureStore] (the token is a secret) as one
- * JSON value with the version of its format. A value this version cannot read (written by a newer
- * application, or damaged) is never written over: the settings then stay in memory.
+ * JSON value with the version of its format: 2 (1, without the store, is read as before). A value
+ * this version cannot read (written by a newer application, or damaged) is never written over: the
+ * settings then stay in memory.
  */
 internal class InternetSettingsStore(
     private val read: () -> String? = { SecureStore.read(SECRET_NAME) },
@@ -27,7 +29,7 @@ internal class InternetSettingsStore(
     private var readOnly = false
 
     @Serializable
-    internal class Stored(val version: Int, val enabled: Boolean = false, val relay: String = "", val token: String = "")
+    internal class Stored(val version: Int, val enabled: Boolean = false, val relay: String = "", val token: String = "", val store: String = "")
 
     fun load(): InternetSettings {
         val text = read() ?: return InternetSettings()
@@ -36,7 +38,8 @@ internal class InternetSettingsStore(
             readOnly = true
             return InternetSettings()
         }
-        return InternetSettings(stored.enabled, stored.relay, stored.token)
+        // Format 1 has no store: none
+        return InternetSettings(stored.enabled, stored.relay, stored.token, if (stored.version >= 2) stored.store else "")
     }
 
     fun save(settings: InternetSettings) {
@@ -46,13 +49,13 @@ internal class InternetSettingsStore(
     internal companion object {
         const val SECRET_NAME = "pageboard-sync-internet"
 
-        /** The version of the format written. */
-        const val VERSION = 1
+        /** The version of the format written: 2 adds the store. */
+        const val VERSION = 2
 
         private val json = Json { ignoreUnknownKeys = true }
 
         fun encode(settings: InternetSettings): String =
-            json.encodeToString(Stored.serializer(), Stored(VERSION, settings.enabled, settings.relay, settings.token))
+            json.encodeToString(Stored.serializer(), Stored(VERSION, settings.enabled, settings.relay, settings.token, settings.store))
 
         fun decode(text: String): Stored? = try {
             json.decodeFromString(Stored.serializer(), text)
