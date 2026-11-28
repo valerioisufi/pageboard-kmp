@@ -246,6 +246,9 @@ final class io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore : io.gith
     final var dishonesty // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty|{}dishonesty[0]
         final fun <get-dishonesty>(): kotlin.collections/Set<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty.<get-dishonesty>|<get-dishonesty>(){}[0]
         final fun <set-dishonesty>(kotlin.collections/Set<io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.Dishonesty>) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dishonesty.<set-dishonesty>|<set-dishonesty>(kotlin.collections.Set<io.github.valerioisufi.pageboard.sync.InMemoryMailboxStore.Dishonesty>){}[0]
+    final var maxRecords // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.maxRecords|{}maxRecords[0]
+        final fun <get-maxRecords>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.maxRecords.<get-maxRecords>|<get-maxRecords>(){}[0]
+        final fun <set-maxRecords>(kotlin/Int) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.maxRecords.<set-maxRecords>|<set-maxRecords>(kotlin.Int){}[0]
     final var reachable // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable|{}reachable[0]
         final fun <get-reachable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable.<get-reachable>|<get-reachable>(){}[0]
         final fun <set-reachable>(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.reachable.<set-reachable>|<set-reachable>(kotlin.Boolean){}[0]
@@ -255,6 +258,7 @@ final class io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore : io.gith
         final fun <get-sessions>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.sessions.<get-sessions>|<get-sessions>(){}[0]
 
     final suspend fun dropLogs() // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.dropLogs|dropLogs(){}[0]
+    final suspend fun logRecordCount(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.logRecordCount|logRecordCount(){}[0]
     final suspend fun mailboxIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.mailboxIds|mailboxIds(){}[0]
     final suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.open|open(){}[0]
     final suspend fun recordCount(): kotlin/Int // io.github.valerioisufi.pageboard.sync/InMemoryMailboxStore.recordCount|recordCount(){}[0]

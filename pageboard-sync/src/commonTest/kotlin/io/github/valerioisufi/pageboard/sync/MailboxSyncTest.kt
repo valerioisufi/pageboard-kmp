@@ -487,16 +487,21 @@ class MailboxSyncTest {
     fun aMailboxFullKeepsTheChangesForALaterVisit() = syncTest { work ->
         val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
         val (ada, bob) = devices
-        val store = InMemoryMailboxStore(maxRecords = 2)
+        val store = InMemoryMailboxStore()
+        // Bob a reader of the mailbox, so that nothing is dropped before he takes it
+        visit(bob, store)
+        visit(bob, store)
         ada.rename(notes, "Waves")
         visit(ada, store)
+        // The mailbox holds what it may now
+        store.maxRecords = store.recordCount()
         ada.rename(notes, "Optics")
         visit(ada, store)
         assertTrue(assertNotNull(ada.engine.mailboxOf(notes)).full)
         visit(bob, store)
         assertEquals("Waves", bob.title(notes))
         // Room again: left at the next visit
-        store.dropLogs()
+        store.maxRecords = 20_000
         visit(ada, store)
         assertFalse(assertNotNull(ada.engine.mailboxOf(notes)).full)
         visit(bob, store)
@@ -561,6 +566,134 @@ class MailboxSyncTest {
         }
         val record = MailboxRecord(listOf(OperationsEntry("doc", listOf(SealedOperation("r", 1, byteArrayOf(1), byteArrayOf(2)))), CatalogEntry(emptyList())))
         assertEquals(2, MailboxCodec.decode(MailboxCodec.encode(record)).entries.size)
+    }
+
+    // --- Phase 4: acknowledged and compacted ---
+
+    private suspend fun Device.compacted(documentId: String): Map<String, Long> {
+        val open = assertNotNull(documents.open(documentId))
+        return open.compactedOperations().also { documents.close(open) }
+    }
+
+    @Test
+    fun twoDevicesNeverOnlineTogetherCompactTheirLogsFromWhatEachSaysItHas() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        ada.rename(notes, "Waves")
+        val adaReplica = ada.replica()
+        val before = ada.compacted(notes)[adaReplica] ?: 0L
+        visit(ada, store)
+        visit(bob, store)
+        assertEquals("Waves", bob.title(notes))
+        bob.rename(notes, "Optics")
+        visit(bob, store)
+        visit(ada, store)
+        assertTrue((ada.compacted(notes)[adaReplica] ?: 0L) > before, "Ada compacted from what Bob said through the store")
+        visit(bob, store)
+        assertTrue((bob.compacted(notes)[adaReplica] ?: 0L) > before, "and Bob from what Ada said")
+    }
+
+    @Test
+    fun versionsSignedByAnotherDeviceAreRefusedAndOldOnesChangeNothing() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR, "carl" to Role.EDITOR)
+        val (ada, bob, carl) = devices
+        val store = InMemoryMailboxStore()
+        val key = assertNotNull(ada.shared.stateOf(notes)?.key).mailbox()
+        val seal = RecordSeal(key)
+        suspend fun putVersions(slotOf: String, signed: io.github.valerioisufi.pageboard.sync.protocol.SignedVersions) {
+            val slot = key.slot(versionsSlot(slotOf))
+            val session = store.open()
+            session.put(key.capability, slot, listOf(seal.seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(VersionsEntry(signed)))))))
+            session.close()
+        }
+        val adaReplica = ada.replica()
+        ada.rename(notes, "Waves")
+        // Carl says Bob has everything: in Bob's slot, or signed by Carl as Bob's
+        val all = mapOf(notes to mapOf(adaReplica to 1_000L))
+        putVersions(bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(carl.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, carl.device, all)))
+        val visit = visit(ada, store)
+        assertTrue(visit.refused >= 1)
+        assertNull(ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica)?.takeIf { it >= 1_000L }, "not taken for Bob")
+        // Bob's own, then an older one of his replayed: the largest kept
+        val bobs = io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(bob.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, bob.device, mapOf(notes to mapOf(adaReplica to 3L))))
+        putVersions(bob.device, bobs)
+        visit(ada, store)
+        assertEquals(3L, ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica))
+        putVersions(bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(bob.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, bob.device, mapOf(notes to mapOf(adaReplica to 1L)))))
+        visit(ada, store)
+        assertEquals(3L, ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica))
+    }
+
+    @Test
+    fun theStoreDropsWhatEveryReaderTookAndNothingBefore() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (notes, devices) = shareNotes(work, network, "bob" to Role.EDITOR, "carl" to Role.EDITOR)
+        val (ada, bob, carl) = devices
+        var now = 1_000_000L
+        val day = 24 * 60 * 60 * 1000L
+        val store = InMemoryMailboxStore(clock = { now })
+        // Every member reads once: three readers
+        listOf(ada, bob, carl).forEach { visit(it, store) }
+        ada.rename(notes, "Waves")
+        visit(ada, store)
+        val left = store.logRecordCount()
+        visit(bob, store)
+        assertEquals(left, store.logRecordCount(), "Carl has not taken it yet")
+        visit(carl, store)
+        visit(ada, store)
+        assertTrue(store.logRecordCount() < left, "taken by every reader: dropped")
+
+        // Carl silent: what Ada leaves later waits for him, until he is forgotten
+        now += 20 * day
+        ada.rename(notes, "Optics")
+        visit(ada, store)
+        visit(bob, store)
+        visit(ada, store)
+        val held = store.logRecordCount()
+        assertEquals("Optics", bob.title(notes))
+        now += 11 * day
+        visit(bob, store)
+        visit(ada, store)
+        assertTrue(store.logRecordCount() < held, "Carl silent for the retention, forgotten: dropped")
+    }
+
+    @Test
+    fun aRecordWaitingOnADeviceHoldsItsAcknowledgmentBack() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (notes, devices) = shareNotes(work, network, "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        listOf(ada, bob).forEach { visit(it, store) }
+        // A device Bob does not know leaves a change (as Dan, admitted while Bob is away)
+        val dan = Device("dan", work, this, network)
+        dan.library.start()
+        dan.join(assertNotNull(ada.engine.invite(notes, "Notes", Role.EDITOR, addresses = mapOf(MEMORY to "ada"))))
+        advanceUntilIdle()
+        exchange(ada, dan)
+        ada.offline()
+        dan.offline()
+        advanceUntilIdle()
+        val key = assertNotNull(bob.shared.stateOf(notes)?.key).mailbox()
+        val older = assertNotNull(bob.shared.stateOf(notes)?.membership)
+        dan.rename(notes, "Dan's")
+        visit(dan, store)
+        val slot = key.slot(MEMBERSHIP_SLOT)
+        val session = store.open()
+        session.put(key.capability, slot, listOf(RecordSeal(key).seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(MembershipEntry(older)))))))
+        session.close()
+        visit(bob, store)
+        visit(ada, store)
+        assertEquals("Dan's", ada.title(notes))
+        val waiting = store.logRecordCount()
+        visit(dan, store)
+        visit(bob, store)
+        // Bob takes it now (Ada left the membership again): acknowledged, dropped
+        assertEquals("Dan's", bob.title(notes))
+        visit(ada, store)
+        visit(dan, store)
+        visit(bob, store)
+        assertTrue(store.logRecordCount() < waiting)
     }
 
     private companion object {

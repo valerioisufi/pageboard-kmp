@@ -233,6 +233,15 @@ public class SyncEngine(
 
         override suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean =
             this@SyncEngine.isAnchored(documentId, via, membership, owner, placement)
+
+        override suspend fun compact(documentId: String) {
+            val sync = acquire(documentId) ?: return
+            try {
+                compact(documentId, sync)
+            } finally {
+                release(sync)
+            }
+        }
     }, mailboxCursors)
 
     /**

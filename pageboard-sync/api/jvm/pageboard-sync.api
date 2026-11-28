@@ -115,14 +115,17 @@ public final class io/github/valerioisufi/pageboard/sync/InMemoryMailboxStore : 
 	public synthetic fun <init> (JIJILkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun dropLogs (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getDishonesty ()Ljava/util/Set;
+	public final fun getMaxRecords ()I
 	public final fun getReachable ()Z
 	public final fun getRecordsPut ()I
 	public final fun getSessions ()I
+	public final fun logRecordCount (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun mailboxIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun recordCount (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun release (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setDishonesty (Ljava/util/Set;)V
+	public final fun setMaxRecords (I)V
 	public final fun setReachable (Z)V
 }
 

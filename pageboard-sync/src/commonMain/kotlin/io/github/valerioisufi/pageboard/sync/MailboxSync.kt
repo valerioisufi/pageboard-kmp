@@ -20,6 +20,8 @@ import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.RecordPlace
 import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
+import io.github.valerioisufi.pageboard.sync.protocol.SignedVersions
+import io.github.valerioisufi.pageboard.sync.protocol.Versions
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import io.github.valerioisufi.pageboard.sync.protocol.mailbox
 import kotlin.coroutines.cancellation.CancellationException
@@ -67,6 +69,9 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         suspend fun connectedDevices(sharingId: String, space: Boolean): Set<String>
 
         suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean
+
+        /** Removes from the log of [documentId] the operations every member has, as they said (a connection's `compact`). */
+        suspend fun compact(documentId: String)
     }
 
     /** A document open to receive the operations of a visit: [apply] applies the ones that follow and gives back the others; [release] closes it. */
@@ -255,6 +260,15 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         }
     }
 
+    /** The reader of [box] (16 bytes), `null` when the one kept is not one (made again then). */
+    private fun readerOf(box: Box): ByteArray? {
+        val hex = cursorOf(box).reader
+        val bytes = hex.takeIf { it.length == READER_SIZE * 2 }?.chunked(2)?.map { it.toIntOrNull(16)?.toByte() ?: return null }?.toByteArray()
+        if (bytes != null) return bytes
+        update(box) { it.copy(reader = randomReader()) }
+        return readerOf(box)
+    }
+
     private fun cursorOf(box: Box): MailboxCursor = working[box.id] ?: MailboxCursor(reader = randomReader()).also { working[box.id] = it }
 
     private fun update(box: Box, transform: (MailboxCursor) -> MailboxCursor) {
@@ -304,6 +318,13 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         // What waits is read again at the next visit (kept now: a visit ending early loses nothing)
         val again = rereadsOf(box, waiting)
         update(box) { it.copy(read = maxOf(it.read, after), rereads = again) }
+        // To the store: taken up to the record before the first that waits (said every visit, so
+        // that this reader is not forgotten as silent)
+        val upTo = if (again.isEmpty()) cursorOf(box).read else again.first() - 1
+        readerOf(box)?.let { reader ->
+            session.ack(box.capability, reader, upTo)
+            update(box) { it.copy(acknowledged = upTo) }
+        }
         return Fetched(read, refused, taken, missed)
     }
 
@@ -347,7 +368,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             is MembershipEntry -> if (slot != box.mailbox.slot(MEMBERSHIP_SLOT)) Outcome.REFUSED else takeMembership(box, entry)
             is AccessMembershipEntry -> if (slot == null) Outcome.REFUSED else takeAccessMembership(box, slot, entry)
             // Taken in later phases (docs/plans/store-and-forward-relay.md): left as they are
-            is VersionsEntry -> Outcome.NOTHING
+            is VersionsEntry -> if (slot == null) Outcome.REFUSED else takeVersions(box, slot, entry)
             is SnapshotEntry -> Outcome.NOTHING
             is PartEntry -> Outcome.NOTHING
         }
@@ -456,6 +477,28 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         return Outcome(taken = 1)
     }
 
+    /**
+     * What a member says it has of the documents of the access, signed by it: taken for that device
+     * only (in the slot of that device, of this access), merged with what was known (the largest),
+     * then the logs compacted from it, as from the `KnownVersions` of a connection.
+     */
+    private suspend fun takeVersions(box: Box, slot: String, entry: VersionsEntry): Outcome {
+        val access = box.access
+        val versions = entry.versions.open(access.sharingId) ?: return Outcome.REFUSED
+        if (slot != box.mailbox.slot(versionsSlot(versions.device))) return Outcome.REFUSED
+        if (versions.device == device || access.membership.memberOf(versions.device) == null) return Outcome.NOTHING
+        val via = if (access.space) access.sharingId else null
+        val documentIds = documentsOf(access).toSet()
+        var taken = 0
+        for ((documentId, vector) in versions.versions) {
+            if (documentId !in documentIds || host.sharing.stateOf(documentId, via) == null) continue
+            host.sharing.recordVersions(documentId, via, mapOf(versions.device to vector))
+            host.compact(documentId)
+            taken++
+        }
+        return Outcome(taken = if (taken > 0) 1 else 0)
+    }
+
     /** The mailbox of [box] has the operations [ids] of [documentId]. */
     private fun noteOperations(box: Box, documentId: String, ids: List<OperationId>) = update(box) { cursor ->
         cursor.copy(operations = cursor.operations + (documentId to merge(cursor.operations[documentId].orEmpty(), ids)))
@@ -516,6 +559,23 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                     is PutResult.Stored -> {
                         left++
                         update(box) { it.copy(slots = it.slots + (name to membership.version)) }
+                    }
+                }
+            }
+        }
+        // What this device has, for the others to compact their logs (the vectors only grow: their sum says whether they changed)
+        val vectors = host.documents.store.versionVectors(documentIds).filterValues { it.isNotEmpty() }
+        val sum = vectors.values.sumOf { it.values.sum() }
+        val name = versionsSlot(device)
+        if (vectors.isNotEmpty() && sum > (cursorOf(box).slots[name] ?: 0L)) {
+            val signed = SignedVersions.sign(host.identity, Versions(access.sharingId, device, vectors))
+            if (signed.bytes.size < RECORD_BUDGET) {
+                when (putSlot(session, box, name, VersionsEntry(signed))) {
+                    PutResult.Full -> return Left(left, offline, true)
+                    is PutResult.Refused -> return Left(left, offline, false)
+                    is PutResult.Stored -> {
+                        left++
+                        update(box) { it.copy(slots = it.slots + (name to sum)) }
                     }
                 }
             }

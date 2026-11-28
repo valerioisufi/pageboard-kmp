@@ -578,7 +578,7 @@ Not changed:
 | 1. Keys and records | `DocumentKey.mailbox()` / `MailboxKey`, `RecordSeal` (padding; the mailbox, the place and the version authenticated), `SignedVersions`, `SignedSnapshot`; no change of behaviour. Tests: the derivations fixed from a known key and none of them derived from the tag; a record of another mailbox, place or version refused; bytes changed refused; the padding; random bytes to `open` and to the decoders | done |
 | 2. One intake | `Intake` out of `SyncEngine` (operations, catalog changes, memberships, memberships of other accesses, snapshots), each source keeping its reaction; no change of behaviour. Tests: every test of the sync modules as before, on the JVM and the iOS simulator | done |
 | 3. Mailboxes in the engine | `MailboxRecord` / `MailboxEntry`, `MailboxStore`, `InMemoryMailboxStore`, `MailboxCursors` (format 1), `SyncEngine.visit(store)` and `mailboxOf`: leaving the operations and the catalog changes, the relay between accesses, the slots of the memberships, the fetch, what waits and is read again, the epoch before; `PROTOCOL_VERSION` as decided, `ProtocolFormatTest` re-recorded. Tests listed below | done |
-| 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | to do |
+| 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | done |
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | to do |
 | 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | to do |
 | 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | to do |
@@ -780,6 +780,22 @@ records padded, one copy per access.
   `pageboard.sync.mailboxes`; the reader and the acknowledged position already in it for phase 4);
   `MailboxStatus` and `MailboxVisit`.
 * `MailboxSyncTest`: the tests listed for this phase. Every test of the sync modules as before.
+
+### Phase 4 results
+
+* After reading a mailbox the device acknowledges to the store up to the record before the first
+  that waits, with its reader (16 random bytes kept in the cursor), at every visit: a reader that
+  visits is never forgotten as silent. `InMemoryMailboxStore` drops a record of a log once every
+  reader acknowledged it, and forgets a reader silent for the retention; a member that never read
+  the mailbox holds nothing back.
+* The `versions|<device>` slot of each device: `SignedVersions` of what it has of the documents of
+  the access, left when it changed (the vectors only grow: their sum says it). Taken signed by the
+  device of that slot, a member of the access, for the documents of the access only, merged (the
+  largest) and the logs compacted from it as from `KnownVersions`.
+* `MailboxSyncTest`: two devices never online together compact their logs; versions in another
+  device's slot or signed by another device refused, older ones change nothing; the store drops
+  what every reader took and nothing before, a silent reader forgotten; a record waiting holds the
+  acknowledgment back.
 
 ## Left for later
 

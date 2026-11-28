@@ -16,14 +16,13 @@ import kotlinx.coroutines.sync.withLock
  * acknowledgments.
  *
  * @param retentionMs how long a record of a log is kept at most, and a mailbox not written.
- * @param maxRecords the records a mailbox holds at most (its log and its slots).
  * @param maxBytes the bytes a mailbox holds at most.
  * @param maxReaders the readers of a mailbox at most: a new one beyond is not kept.
  */
 @ExperimentalSyncApi
 public class InMemoryMailboxStore(
     private val retentionMs: Long = 30L * 24 * 60 * 60 * 1000,
-    private val maxRecords: Int = 20_000,
+    maxRecords: Int = 20_000,
     private val maxBytes: Long = 64L * 1024 * 1024,
     private val maxReaders: Int = 64,
     private val clock: () -> Long = ::currentTimeMillis
@@ -45,6 +44,9 @@ public class InMemoryMailboxStore(
         /** Random bytes and records of other mailboxes are given among the others. */
         INVENTING
     }
+
+    /** The records a mailbox holds at most (its log and its slots). */
+    public var maxRecords: Int = maxRecords
 
     /** What this store does that an honest one does not. */
     public var dishonesty: Set<Dishonesty> = emptySet()
@@ -79,6 +81,12 @@ public class InMemoryMailboxStore(
     public suspend fun recordCount(): Int = mutex.withLock {
         expire()
         mailboxes.values.sumOf { it.records.size }
+    }
+
+    /** The records of the logs the store holds now, in every mailbox (the slots aside). */
+    public suspend fun logRecordCount(): Int = mutex.withLock {
+        expire()
+        mailboxes.values.sumOf { box -> box.records.count { it.slot == null } }
     }
 
     /** The mailboxes the store holds now (their identifiers). */
