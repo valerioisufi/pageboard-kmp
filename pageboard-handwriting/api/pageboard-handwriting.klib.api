@@ -76,10 +76,12 @@ final class io.github.valerioisufi.pageboard.handwriting/InkLanguageModel { // i
 }
 
 final class io.github.valerioisufi.pageboard.handwriting/InkLayout { // io.github.valerioisufi.pageboard.handwriting/InkLayout|null[0]
-    constructor <init>(kotlin.collections/List<io.github.valerioisufi.pageboard.handwriting/InkSample>, io.github.valerioisufi.pageboard.handwriting/InkSample) // io.github.valerioisufi.pageboard.handwriting/InkLayout.<init>|<init>(kotlin.collections.List<io.github.valerioisufi.pageboard.handwriting.InkSample>;io.github.valerioisufi.pageboard.handwriting.InkSample){}[0]
+    constructor <init>(kotlin.collections/List<io.github.valerioisufi.pageboard.handwriting/InkSample>, io.github.valerioisufi.pageboard.handwriting/InkSample, kotlin.collections/List<kotlin.collections/List<kotlin/Int>> = ...) // io.github.valerioisufi.pageboard.handwriting/InkLayout.<init>|<init>(kotlin.collections.List<io.github.valerioisufi.pageboard.handwriting.InkSample>;io.github.valerioisufi.pageboard.handwriting.InkSample;kotlin.collections.List<kotlin.collections.List<kotlin.Int>>){}[0]
 
     final val drawing // io.github.valerioisufi.pageboard.handwriting/InkLayout.drawing|{}drawing[0]
         final fun <get-drawing>(): io.github.valerioisufi.pageboard.handwriting/InkSample // io.github.valerioisufi.pageboard.handwriting/InkLayout.drawing.<get-drawing>|<get-drawing>(){}[0]
+    final val lineStrokes // io.github.valerioisufi.pageboard.handwriting/InkLayout.lineStrokes|{}lineStrokes[0]
+        final fun <get-lineStrokes>(): kotlin.collections/List<kotlin.collections/List<kotlin/Int>> // io.github.valerioisufi.pageboard.handwriting/InkLayout.lineStrokes.<get-lineStrokes>|<get-lineStrokes>(){}[0]
     final val lines // io.github.valerioisufi.pageboard.handwriting/InkLayout.lines|{}lines[0]
         final fun <get-lines>(): kotlin.collections/List<io.github.valerioisufi.pageboard.handwriting/InkSample> // io.github.valerioisufi.pageboard.handwriting/InkLayout.lines.<get-lines>|<get-lines>(){}[0]
 }

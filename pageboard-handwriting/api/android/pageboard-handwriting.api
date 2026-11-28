@@ -47,8 +47,10 @@ public final class io/github/valerioisufi/pageboard/handwriting/InkLanguageModel
 }
 
 public final class io/github/valerioisufi/pageboard/handwriting/InkLayout {
-	public fun <init> (Ljava/util/List;Lio/github/valerioisufi/pageboard/handwriting/InkSample;)V
+	public fun <init> (Ljava/util/List;Lio/github/valerioisufi/pageboard/handwriting/InkSample;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Lio/github/valerioisufi/pageboard/handwriting/InkSample;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getDrawing ()Lio/github/valerioisufi/pageboard/handwriting/InkSample;
+	public final fun getLineStrokes ()Ljava/util/List;
 	public final fun getLines ()Ljava/util/List;
 }
 

@@ -59,4 +59,21 @@ class HandwritingSearchTest {
         assertNull(decodeEnabled("{\"v\":1}"))
         assertNull(decodeEnabled("off"))
     }
+
+    @Test
+    fun readingWhileWritingIsOffUntilTurnedOnAndKept() = runTest {
+        val preferences = MemoryPreferences()
+        // The preferences of before it existed: the switch of the search alone
+        preferences.values[ENABLED_KEY] = encodeEnabled(true)
+        val first = search(preferences)
+        first.restore()
+        assertFalse(first.liveReading.value, "off by default")
+        first.setLiveReading(true)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (LIVE_READING_KEY !in preferences.values) delay(10) } }
+
+        val next = search(preferences)
+        next.restore()
+        assertTrue(next.liveReading.value)
+        assertTrue(next.isEnabled.value, "the other switch as it was")
+    }
 }

@@ -6,4 +6,5 @@
     <string name="handwriting_nothing_read">Rien n’a été lu : écris le texte.</string>
     <string name="handwriting_action_convert">Convertir</string>
     <string name="handwriting_action_cancel">Annuler</string>
+    <string name="handwriting_live_convert">Convertir en texte : %1$s</string>
 </resources>

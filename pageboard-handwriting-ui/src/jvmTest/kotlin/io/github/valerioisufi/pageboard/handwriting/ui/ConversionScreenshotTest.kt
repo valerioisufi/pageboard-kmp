@@ -3,6 +3,8 @@ package io.github.valerioisufi.pageboard.handwriting.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -70,4 +72,22 @@ class ConversionScreenshotTest {
 
     @Test
     fun nothingRead() = capture("convert-to-text-nothing-read", null)
+
+    /** The chip of the reading while writing (see `docs/plans/live-handwriting.md`), on the desk. */
+    @Test
+    fun theChipOfTheLineJustWritten() {
+        for (dark in listOf(false, true)) {
+            runDesktopComposeUiTest(width = 360, height = 80) {
+                setContent {
+                    PageboardTheme(darkTheme = dark, dynamicColor = false) {
+                        Box(modifier = Modifier.fillMaxSize().background(LocalCanvasColors.current.desk).padding(16.dp)) {
+                            LiveChip(InkReading("the derivative of x squared", listOf("the derivative of x squarer")), onAccept = {})
+                        }
+                    }
+                }
+                waitForIdle()
+                captureToImage().captureRoboImage("screenshots/live-reading-chip-${if (dark) "dark" else "light"}.png")
+            }
+        }
+    }
 }

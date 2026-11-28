@@ -37,6 +37,8 @@
     <string name="search_handwriting_title">Scrittura a mano</string>
     <string name="search_handwriting_read">Leggi la scrittura a mano degli appunti</string>
     <string name="search_handwriting_description">La tua scrittura viene letta su questo dispositivo, una volta per blocco, perché la ricerca la trovi. Non viene inviato nulla.</string>
+    <string name="search_handwriting_live">Mostra la mia scrittura come testo mentre scrivo</string>
+    <string name="search_handwriting_live_hint">Dopo una pausa, la riga appena scritta viene letta e proposta accanto: toccala per trasformarla in testo.</string>
     <string name="search_handwriting_model">Modello della scrittura in %1$s</string>
     <string name="search_handwriting_model_hint">Circa %1$s, scaricato da Google; la lettura resta su questo dispositivo.</string>
     <string name="search_handwriting_no_reader">Questo dispositivo non legge la scrittura a mano in %1$s.</string>

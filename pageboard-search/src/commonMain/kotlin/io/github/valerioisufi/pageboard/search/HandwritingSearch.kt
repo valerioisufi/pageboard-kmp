@@ -48,6 +48,23 @@ public class HandwritingSearch(
     /** Whether the handwriting is read. */
     public val isEnabled: StateFlow<Boolean> = enabledState.asStateFlow()
 
+    private val liveReadingState = MutableStateFlow(false)
+
+    /**
+     * Whether the line just written is read and offered as text beside it, while writing (see
+     * `docs/plans/live-handwriting.md`): off by default.
+     */
+    public val liveReading: StateFlow<Boolean> = liveReadingState.asStateFlow()
+
+    /** Reads the line just written while writing or not, kept in the [preferences] when there are some. */
+    public fun setLiveReading(enabled: Boolean) {
+        if (liveReadingState.value == enabled) return
+        liveReadingState.value = enabled
+        val store = preferences ?: return
+        val text = encodeEnabled(enabled)
+        writes.launch { store.setPreference(LIVE_READING_KEY, text) }
+    }
+
     /** Reads the handwriting or not, kept in the [preferences] when there are some. */
     public fun setEnabled(enabled: Boolean) {
         if (enabledState.value == enabled) return
@@ -59,11 +76,14 @@ public class HandwritingSearch(
 
     /**
      * Takes whether the handwriting is read as kept in the [preferences] (as given to the
-     * constructor when nothing is kept, or a value not understood): before the search starts.
+     * constructor when nothing is kept, or a value not understood), and whether it is read while
+     * writing (off when nothing is kept): before the search starts.
      */
     public suspend fun restore() {
-        val kept = preferences?.preference(ENABLED_KEY)?.let(::decodeEnabled) ?: return
-        enabledState.value = kept
+        val store = preferences ?: return
+        store.preference(ENABLED_KEY)?.let(::decodeEnabled)?.let { enabledState.value = it }
+        // Absent (kept before it existed) or not understood: off
+        store.preference(LIVE_READING_KEY)?.let(::decodeEnabled)?.let { liveReadingState.value = it }
     }
 
     public fun setLanguage(language: String) {
@@ -103,6 +123,9 @@ public class HandwritingSearch(
 
 /** The key of the switch of the handwriting in a [PreferenceStore]. */
 internal const val ENABLED_KEY: String = "pageboard.search.handwriting"
+
+/** The key of the switch of the reading while writing in a [PreferenceStore], the format of [encodeEnabled]. */
+internal const val LIVE_READING_KEY: String = "pageboard.search.handwriting.live"
 
 /** The version of the format of the switch ([encodeEnabled]). */
 private const val ENABLED_FORMAT_VERSION = 1

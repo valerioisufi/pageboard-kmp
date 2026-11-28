@@ -9,8 +9,8 @@ public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingCo
 }
 
 public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingEditorUiKt {
-	public static final fun handwritingEditorExtension (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
-	public static synthetic fun handwritingEditorExtension$default (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
+	public static final fun handwritingEditorExtension (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;Lio/github/valerioisufi/pageboard/handwriting/ui/LiveReading;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
+	public static synthetic fun handwritingEditorExtension$default (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;Lio/github/valerioisufi/pageboard/handwriting/ui/LiveReading;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
 }
 
 public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource : io/github/valerioisufi/pageboard/canvas/controller/FindSource {
@@ -18,5 +18,32 @@ public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingFi
 	public fun <init> (Lkotlin/jvm/functions/Function2;Lio/github/valerioisufi/pageboard/handwriting/InkLines;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lio/github/valerioisufi/pageboard/handwriting/InkLines;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun matches (Lio/github/valerioisufi/pageboard/model/Document;Lio/github/valerioisufi/pageboard/model/Page;ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/LiveReading {
+	public static final field $stable I
+	public static final field Companion Lio/github/valerioisufi/pageboard/handwriting/ui/LiveReading$Companion;
+	public static final field PAUSE_MS J
+	public static final field SHOWN_MS J
+	public fun <init> (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/handwriting/InkLines;J)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/handwriting/InkLines;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun accept (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/model/TextElement;
+	public static synthetic fun accept$default (Lio/github/valerioisufi/pageboard/handwriting/ui/LiveReading;Ljava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/model/TextElement;
+	public final fun attach (Lio/github/valerioisufi/pageboard/canvas/port/EditorDocument;Lkotlinx/coroutines/CoroutineScope;)V
+	public final fun detach ()V
+	public final fun dismiss ()V
+	public final fun getSuggestion ()Lio/github/valerioisufi/pageboard/handwriting/ui/LiveReading$Suggestion;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/LiveReading$Companion {
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/LiveReading$Suggestion {
+	public static final field $stable I
+	public final fun getBounds ()Lio/github/valerioisufi/pageboard/model/geometry/Rect;
+	public final fun getPageId ()Ljava/lang/String;
+	public final fun getPageIndex ()I
+	public final fun getReading ()Lio/github/valerioisufi/pageboard/handwriting/InkReading;
+	public final fun getStrokes ()Ljava/util/List;
 }
 

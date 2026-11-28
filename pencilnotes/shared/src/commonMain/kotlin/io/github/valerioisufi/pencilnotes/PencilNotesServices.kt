@@ -28,6 +28,7 @@ import io.github.valerioisufi.pageboard.handwriting.HandwritingEngines
 import io.github.valerioisufi.pageboard.handwriting.ui.HandwritingConversion
 import io.github.valerioisufi.pageboard.handwriting.ui.handwritingEditorExtension
 import io.github.valerioisufi.pageboard.handwriting.ui.HandwritingFindSource
+import io.github.valerioisufi.pageboard.handwriting.ui.LiveReading
 import io.github.valerioisufi.pageboard.handwriting.InkReading
 import io.github.valerioisufi.pageboard.handwriting.HandwritingReading
 import io.github.valerioisufi.pageboard.search.HandwritingSearch
@@ -189,7 +190,10 @@ object PencilNotesServices {
             val found = HandwritingFindSource(readings = { documentId ->
                 reading.readings(documentId).mapValues { (_, stored) -> InkReading(stored.text, searchText = stored.searchText) }
             })
-            base + handwritingEditorExtension(HandwritingConversion(reading.reading) { reading.language.value }, found)
+            val conversion = HandwritingConversion(reading.reading) { reading.language.value }
+            // The line just written read while writing, when the student turned it on
+            val live = LiveReading(conversion, isEnabled = { reading.liveReading.value })
+            base + handwritingEditorExtension(conversion, found, live)
         } ?: base
         return agents?.let { extension + it.editorExtension } ?: extension
     }

@@ -40,6 +40,8 @@ import io.github.valerioisufi.pageboard.handwriting.InkLanguageModel
 import io.github.valerioisufi.pageboard.ui.adaptive.AdaptiveDialog
 import io.github.valerioisufi.pageboard.ui.components.SwitchRow
 import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_description
+import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_live
+import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_live_hint
 import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_model
 import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_model_hint
 import io.github.valerioisufi.pageboard.search.ui.generated.resources.search_handwriting_no_reader
@@ -223,6 +225,16 @@ private fun HandwritingSection(handwriting: HandwritingSearch) {
             checked = enabled,
             onCheckedChange = handwriting::setEnabled
         )
+        // Read while writing: where the device reads the language (see docs/plans/live-handwriting.md)
+        if (readsLanguage == true) {
+            val live by handwriting.liveReading.collectAsState()
+            SwitchRow(
+                text = stringResource(Res.string.search_handwriting_live),
+                hint = stringResource(Res.string.search_handwriting_live_hint),
+                checked = live,
+                onCheckedChange = handwriting::setLiveReading
+            )
+        }
         val current = model
         if (current != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {

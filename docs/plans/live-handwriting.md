@@ -97,7 +97,7 @@ On `feat/live-handwriting`, one commit a phase.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | **Scribble to erase.** `Scribble`, `ScribbleEraser`, its switch in `EditorPreferences` (the fixture of today's preferences) and in the settings of the editor, the message with Undo, the strings in the seven languages; tests (`ScribbleTest`: a zigzag, a "w", a circle, a tremor; `ScribbleEraserTest`: the strokes covered erased in one undo, a scribble over nothing added as a stroke, a highlighter never erasing, a read-only document unchanged, the switch off); the ABI of `pageboard-model` and `pageboard-canvas` recorded on purpose; the screenshots of the settings | Done |
-| 2 | **Read while writing.** `LiveReading`, `LiveReadingChip`, the switch of `HandwritingSearch` and its row in the settings; tests (`LiveReadingTest` with a reader of the tests: the last line read after the pause, once; a new stroke cancelling; strokes of another device and undo not read; the tap converting in one change; the switch off by default and kept); the ABI of `pageboard-search` and `pageboard-handwriting-ui` recorded on purpose; the screenshots of the chip; tried by hand on the desktop on Windows (the ink of Windows) or an emulator with Google Play services, on a scratch data directory | Planned |
+| 2 | **Read while writing.** `LiveReading`, `LiveReadingChip`, the switch of `HandwritingSearch` and its row in the settings; tests (`LiveReadingTest` with a reader of the tests: the last line read after the pause, once; a new stroke cancelling; strokes of another device and undo not read; the tap converting in one change; the switch off by default and kept); the ABI of `pageboard-search` and `pageboard-handwriting-ui` recorded on purpose; the screenshots of the chip; tried by hand on the desktop on Windows (the ink of Windows) or an emulator with Google Play services, on a scratch data directory | Done, not tried by hand |
 
 ### Phase 1 results
 
@@ -117,6 +117,30 @@ On `feat/live-handwriting`, one commit a phase.
   dot), `ScribbleEraserTest` (a word erased and the other kept, one undo, put back; over nothing or
   half a stroke; a highlighter, the switch off, a read-only document), `EditorPreferencesTest` (the
   preferences of before read with it on).
+
+### Phase 2 results
+
+* `LiveReading` (`pageboard-handwriting-ui`): follows the changes of the document of the editor
+  (`attach`, `detach`); a change of this device adding strokes of writing starts the pause (0.8 s),
+  any other change (an undo, another device, a text) takes the suggestion away; after the pause the
+  line of the last stroke (`InkLayout.lineStrokes`, new: the indexes of the strokes of each line) is
+  read once with `HandwritingConversion`; the suggestion stays 8 s. `accept(text)` converts the line
+  as "Convert to text" does, in one change.
+* `LiveReadingChip`: under the line, in the colors of the theme (`secondaryContainer`), its arrow
+  showing up to three other readings; it goes when the page moves under it or a selection is shown.
+  `LiveChip` is the chip alone (its screenshots `live-reading-chip`, light and dark).
+* `HandwritingSearch.liveReading` and `setLiveReading`, kept at the key
+  `pageboard.search.handwriting.live` in the format of the other switch, off when absent; the row
+  "Show my handwriting as text while I write" in the settings of the handwriting, where the device
+  reads the language (English and Italian, the languages of those settings).
+  `handwritingEditorExtension(conversion, findSource, liveReading)`; PencilNotes gives it.
+* Not done: Escape taking the chip away (the keys go to the canvas, which has no hook for it); the
+  completion of the word being written (left for later).
+* Tests: `LiveReadingTest` (the last line read once after the pause and gone after a while; writing
+  again waits; an undo not read; a tap converting in one change; off), `HandwritingSearchTest` (off by
+  default with the preferences of before, kept).
+* Not tried by hand: no reader runs here for `gradlew run` (PencilKit reads for the packaged
+  application only).
 
 ## Decisions
 

@@ -10,7 +10,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,9 +42,14 @@ import org.jetbrains.compose.resources.stringResource
  * selection of strokes, offered when the device reads the language of the notes, and the sheet
  * that shows the reading, editable, with the other readings, before the strokes are replaced by the
  * text box as one change to undo ([HandwritingConversion]); with [findSource], the places of the
- * handwriting read found by the search of the document.
+ * handwriting read found by the search of the document; with [liveReading], the line just written
+ * read and offered as text under it ([LiveReadingChip]).
  */
-public fun handwritingEditorExtension(conversion: HandwritingConversion, findSource: HandwritingFindSource? = null): EditorExtension {
+public fun handwritingEditorExtension(
+    conversion: HandwritingConversion,
+    findSource: HandwritingFindSource? = null,
+    liveReading: LiveReading? = null
+): EditorExtension {
     val state = ConversionState()
     return EditorExtension {
         if (findSource != null) findSources { listOf(findSource) }
@@ -62,6 +69,14 @@ public fun handwritingEditorExtension(conversion: HandwritingConversion, findSou
             // Checked again at each selection: a reader may read only at times (PencilKit, in the foreground)
             LaunchedEffect(conversion, context.edits.selection?.strokeIds) { state.readsText = conversion.readsText() }
             ConversionSheet(state, conversion, context)
+            if (liveReading != null) {
+                val scope = rememberCoroutineScope()
+                DisposableEffect(liveReading, context) {
+                    liveReading.attach(context.document, scope)
+                    onDispose { liveReading.detach() }
+                }
+                LiveReadingChip(liveReading, context)
+            }
         }
     }
 }

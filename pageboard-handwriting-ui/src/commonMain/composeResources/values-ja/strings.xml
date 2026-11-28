@@ -6,4 +6,5 @@
     <string name="handwriting_nothing_read">読み取れませんでした。テキストを入力してください。</string>
     <string name="handwriting_action_convert">変換</string>
     <string name="handwriting_action_cancel">キャンセル</string>
+    <string name="handwriting_live_convert">テキストに変換: %1$s</string>
 </resources>

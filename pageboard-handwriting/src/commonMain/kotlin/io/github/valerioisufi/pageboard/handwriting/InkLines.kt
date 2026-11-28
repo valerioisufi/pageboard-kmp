@@ -10,8 +10,13 @@ import kotlin.math.min
  *
  * @param lines each line with its strokes in the order of the block.
  * @param drawing the strokes that look like a drawing (a diagram, a large arrow): not read.
+ * @param lineStrokes the indexes, in the block, of the strokes of each line (as [lines]).
  */
-public class InkLayout(public val lines: List<InkSample>, public val drawing: InkSample)
+public class InkLayout(
+    public val lines: List<InkSample>,
+    public val drawing: InkSample,
+    public val lineStrokes: List<List<Int>> = emptyList()
+)
 
 /**
  * Splits a block of handwriting into lines by the vertical overlap of its strokes, and leaves out
@@ -88,7 +93,7 @@ public class InkLines(
             }
         }
         val order = bands.indices.sortedBy { l -> lines[l].map { bounds[it].centerY }.let(::median) }
-        return InkLayout(order.map { l -> ink.subset(lines[l].sorted()) }, ink.subset(drawing))
+        return InkLayout(order.map { l -> ink.subset(lines[l].sorted()) }, ink.subset(drawing), order.map { l -> lines[l].sorted() })
     }
 
     /** Whether stroke [i] has writing beside it on its line (a letter next to a drawing stays a letter). */
