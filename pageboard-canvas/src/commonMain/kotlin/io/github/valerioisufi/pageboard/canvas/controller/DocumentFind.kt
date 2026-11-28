@@ -15,6 +15,7 @@ import io.github.valerioisufi.pageboard.model.pdfPointsToPageMm
 import io.github.valerioisufi.pageboard.model.change.ChangeObserver
 import io.github.valerioisufi.pageboard.model.change.UpdateTexts
 import io.github.valerioisufi.pageboard.model.change.toData
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,6 +96,12 @@ public class DocumentFind internal constructor(private val controller: Pageboard
         /** Whether replacing it changes the text it is in. */
         public val isReplaceable: Boolean get() = sourceRange != null
     }
+
+    /**
+     * The sources of places the editor cannot find itself (e.g. the handwriting), given by the
+     * extensions: their places follow those of the texts and the PDF of each page.
+     */
+    public var sources: List<FindSource> = emptyList()
 
     /** Whether the bar of the search is open. */
     public var isOpen: Boolean by mutableStateOf(false)
@@ -321,12 +328,22 @@ public class DocumentFind internal constructor(private val controller: Pageboard
     }
 
     /** The places of [wanted] (folded) on [page], at [pageIndex]: its texts, then its PDF pages. */
-    private fun matchesOn(page: Page, pageIndex: Int, wanted: String): List<Match> {
+    private suspend fun matchesOn(page: Page, pageIndex: Int, wanted: String): List<Match> {
         val found = ArrayList<Match>(textMatchesOn(page, pageIndex, wanted))
         for (pdf in page.pdfs) {
             val layout = controller.textMarkupManager.layoutOf(pdf) ?: continue
             if (!layout.hasText) continue
             found += pdfMatches(page, pageIndex, pdf.id, layout, wanted)
+        }
+        for (source in sources) {
+            // A source failing finds nothing, the search goes on
+            found += try {
+                source.matches(controller.document, page, pageIndex, wanted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
         return found
     }

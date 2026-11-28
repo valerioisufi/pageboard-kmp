@@ -244,6 +244,7 @@ public final class io/github/valerioisufi/pageboard/canvas/controller/DocumentFi
 	public final fun getCurrent ()I
 	public final fun getMatches ()Ljava/util/List;
 	public final fun getQuery ()Ljava/lang/String;
+	public final fun getSources ()Ljava/util/List;
 	public final fun isOpen ()Z
 	public final fun isReplaceShown ()Z
 	public final fun isSearching ()Z
@@ -255,6 +256,7 @@ public final class io/github/valerioisufi/pageboard/canvas/controller/DocumentFi
 	public final fun replace (Ljava/lang/String;)V
 	public final fun replaceAll (Ljava/lang/String;)I
 	public final fun search (Ljava/lang/String;)V
+	public final fun setSources (Ljava/util/List;)V
 	public final fun show (I)V
 	public final fun showReplace (Z)V
 }
@@ -400,6 +402,16 @@ public final synthetic class io/github/valerioisufi/pageboard/canvas/controller/
 public final class io/github/valerioisufi/pageboard/canvas/controller/EditorPreferences$Companion {
 	public final fun decode (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/canvas/controller/EditorPreferences;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class io/github/valerioisufi/pageboard/canvas/controller/FindSource {
+	public static final field Companion Lio/github/valerioisufi/pageboard/canvas/controller/FindSource$Companion;
+	public abstract fun matches (Lio/github/valerioisufi/pageboard/model/Document;Lio/github/valerioisufi/pageboard/model/Page;ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/valerioisufi/pageboard/canvas/controller/FindSource$Companion {
+	public final fun fold (Ljava/lang/String;)Ljava/lang/String;
+	public final fun occurrences (Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 }
 
 public final class io/github/valerioisufi/pageboard/canvas/controller/GeometryGuidesManager {

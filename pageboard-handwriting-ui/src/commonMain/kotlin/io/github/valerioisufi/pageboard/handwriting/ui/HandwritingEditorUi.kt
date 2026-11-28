@@ -39,11 +39,13 @@ import org.jetbrains.compose.resources.stringResource
  * The conversion of handwriting in the editor: "Convert to text" in the context menu of a
  * selection of strokes, offered when the device reads the language of the notes, and the sheet
  * that shows the reading, editable, with the other readings, before the strokes are replaced by the
- * text box as one change to undo ([HandwritingConversion]).
+ * text box as one change to undo ([HandwritingConversion]); with [findSource], the places of the
+ * handwriting read found by the search of the document.
  */
-public fun handwritingEditorExtension(conversion: HandwritingConversion): EditorExtension {
+public fun handwritingEditorExtension(conversion: HandwritingConversion, findSource: HandwritingFindSource? = null): EditorExtension {
     val state = ConversionState()
     return EditorExtension {
+        if (findSource != null) findSources { listOf(findSource) }
         selectionActions { context ->
             listOf(
                 Command(

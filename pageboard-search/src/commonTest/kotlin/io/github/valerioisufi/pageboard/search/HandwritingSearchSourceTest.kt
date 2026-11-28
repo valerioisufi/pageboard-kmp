@@ -99,6 +99,35 @@ class HandwritingSearchSourceTest {
     }
 
     @Test
+    fun theReadingsKeptAreGivenWithoutReadingByTheReaderOfNow() = runTest {
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope)
+        val document = store.createDocument("Appunti")
+        val page = document.pages.single()
+        val first = word(10f, 20f, 3)
+        first.forEach { page.add(it) }
+        store.saveStrokes(page, first)
+        store.flush()
+        val index = SearchIndex(SearchIndex.MEMORY_PATH)
+        val reader = Reader()
+        var enabled = true
+        val source = HandwritingSearchSource(store, index, HandwritingReading(HandwritingEngines(listOf(reader))), language = { "it" }, isEnabled = { enabled })
+        val summary = store.documents.first().single()
+
+        assertTrue(source.readings(summary.id).isEmpty(), "nothing read yet, nothing read for it")
+        assertEquals(0, reader.reads)
+        index.replaceChunks(summary.id, source.id, "v", source.chunks(summary))
+        assertEquals(listOf("riga 3"), source.readings(summary.id).values.map { it.text })
+        assertEquals(1, reader.reads)
+        // Another reader: what the first one read is not given
+        reader.version0 = "fake 2"
+        assertTrue(source.readings(summary.id).isEmpty())
+        reader.version0 = "fake 1"
+        enabled = false
+        assertTrue(source.readings(summary.id).isEmpty(), "turned off")
+        index.close()
+    }
+
+    @Test
     fun aBlockMissedWhenTheReaderStopsReadingIsReadWhenItComesBack() = runTest {
         val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope)
         val document = store.createDocument("Appunti")

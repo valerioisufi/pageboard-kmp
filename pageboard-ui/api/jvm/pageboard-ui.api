@@ -396,6 +396,7 @@ public abstract class io/github/valerioisufi/pageboard/ui/extension/EditorExtens
 	public fun <init> ()V
 	public fun getCanvasOverlay ()Lkotlin/jvm/functions/Function4;
 	public fun getCommands ()Lkotlin/jvm/functions/Function1;
+	public fun getFindSources ()Lkotlin/jvm/functions/Function1;
 	public fun getPageGridActions ()Lkotlin/jvm/functions/Function1;
 	public fun getPanels ()Lkotlin/jvm/functions/Function1;
 	public fun getReadOnlyNote ()Lkotlin/jvm/functions/Function3;
@@ -409,6 +410,7 @@ public final class io/github/valerioisufi/pageboard/ui/extension/EditorExtension
 	public static final field $stable I
 	public final fun canvasOverlay (Lkotlin/jvm/functions/Function4;)V
 	public final fun commands (Lkotlin/jvm/functions/Function1;)V
+	public final fun findSources (Lkotlin/jvm/functions/Function1;)V
 	public final fun pageGridActions (Lkotlin/jvm/functions/Function1;)V
 	public final fun panels (Lkotlin/jvm/functions/Function1;)V
 	public final fun readOnlyNote (Lkotlin/jvm/functions/Function3;)V

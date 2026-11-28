@@ -92,6 +92,13 @@ public class HandwritingSearch(
 
     /** The handwriting of a page, through the last [source] made (see [HandwritingSearchSource.pageText]). */
     public suspend fun pageText(documentId: String, pageId: String): String? = lastSource?.pageText(documentId, pageId)
+
+    /**
+     * The readings of the blocks of [documentId] kept by the index, through the last [source] made
+     * (see [HandwritingSearchSource.readings]): what the search of the document finds in the
+     * handwriting, nothing read for it.
+     */
+    public suspend fun readings(documentId: String): Map<String, StoredHandwriting> = lastSource?.readings(documentId).orEmpty()
 }
 
 /** The key of the switch of the handwriting in a [PreferenceStore]. */

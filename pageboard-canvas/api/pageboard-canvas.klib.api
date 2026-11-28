@@ -82,6 +82,15 @@ final enum class io.github.valerioisufi.pageboard.canvas.tool/Tool : kotlin/Enum
     final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.canvas.tool/Tool> // io.github.valerioisufi.pageboard.canvas.tool/Tool.values|values#static(){}[0]
 }
 
+abstract fun interface io.github.valerioisufi.pageboard.canvas.controller/FindSource { // io.github.valerioisufi.pageboard.canvas.controller/FindSource|null[0]
+    abstract suspend fun matches(io.github.valerioisufi.pageboard.model/Document, io.github.valerioisufi.pageboard.model/Page, kotlin/Int, kotlin/String): kotlin.collections/List<io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match> // io.github.valerioisufi.pageboard.canvas.controller/FindSource.matches|matches(io.github.valerioisufi.pageboard.model.Document;io.github.valerioisufi.pageboard.model.Page;kotlin.Int;kotlin.String){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.canvas.controller/FindSource.Companion|null[0]
+        final fun fold(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/FindSource.Companion.fold|fold(kotlin.String){}[0]
+        final fun occurrences(kotlin/String, kotlin/String): kotlin.collections/List<kotlin/Pair<kotlin/Int, kotlin/Int>> // io.github.valerioisufi.pageboard.canvas.controller/FindSource.Companion.occurrences|occurrences(kotlin.String;kotlin.String){}[0]
+    }
+}
+
 abstract fun interface io.github.valerioisufi.pageboard.canvas.controller/PageTopics { // io.github.valerioisufi.pageboard.canvas.controller/PageTopics|null[0]
     abstract suspend fun pagesAbout(kotlin/String, kotlin/String): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.canvas.controller/PageTopics.pagesAbout|pagesAbout(kotlin.String;kotlin.String){}[0]
 }
@@ -605,6 +614,9 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
         final fun <get-matches>(): kotlin.collections/List<io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.Match> // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.matches.<get-matches>|<get-matches>(){}[0]
     final var query // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.query|{}query[0]
         final fun <get-query>(): kotlin/String // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.query.<get-query>|<get-query>(){}[0]
+    final var sources // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.sources|{}sources[0]
+        final fun <get-sources>(): kotlin.collections/List<io.github.valerioisufi.pageboard.canvas.controller/FindSource> // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.sources.<get-sources>|<get-sources>(){}[0]
+        final fun <set-sources>(kotlin.collections/List<io.github.valerioisufi.pageboard.canvas.controller/FindSource>) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.sources.<set-sources>|<set-sources>(kotlin.collections.List<io.github.valerioisufi.pageboard.canvas.controller.FindSource>){}[0]
 
     final fun close() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.close|close(){}[0]
     final fun next() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.next|next(){}[0]

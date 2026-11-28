@@ -61,6 +61,11 @@ public fun EditorScreen(
             val extensionPanels = remember(extension, context) { extension?.panels?.invoke(context).orEmpty() }
             val extensionPageGridActions = remember(extension, context) { extension?.pageGridActions?.invoke(context).orEmpty() }
             val extensionSelectionActions = remember(extension, context) { extension?.selectionActions?.invoke(context).orEmpty() }
+            // The places the extensions find, given to the search of the document while it is shown
+            DisposableEffect(extension, context) {
+                controller.find.sources = extension?.findSources?.invoke(context).orEmpty()
+                onDispose { controller.find.sources = emptyList() }
+            }
             val suggester = extension?.textSuggestions
             val suggestions = remember(suggester, context) { suggester?.let { TextSuggestions(it, context) } }
             CompositionLocalProvider(LocalTextSuggestions provides suggestions) {

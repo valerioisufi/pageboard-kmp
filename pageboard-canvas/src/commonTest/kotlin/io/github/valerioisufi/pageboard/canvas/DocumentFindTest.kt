@@ -2,6 +2,8 @@ package io.github.valerioisufi.pageboard.canvas
 
 import androidx.compose.ui.graphics.Canvas
 import io.github.valerioisufi.pageboard.canvas.controller.DocumentFind
+import io.github.valerioisufi.pageboard.canvas.controller.FindSource
+import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.canvas.controller.PageboardController
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextBlockLayout
 import io.github.valerioisufi.pageboard.canvas.render.tile.TextFace
@@ -314,6 +316,25 @@ class DocumentFindTest {
         assertEquals(0, find.replaceAll("due"))
         find.replace("due")
         assertEquals(listOf("uno"), controller.texts())
+        find.close()
+    }
+
+    @Test
+    fun thePlacesOfTheSourcesFollowThoseOfTheTextsAndAFailingSourceFindsNothing() = runTest(UnconfinedTestDispatcher()) {
+        val controller = controller(listOf("una nota"))
+        val find = controller.find
+        find.sources = listOf(
+            FindSource { _, page, index, query ->
+                if (query == "nota") listOf(DocumentFind.Match(page.id, index, "block", DocumentFind.Source.HANDWRITING, 0, 4, listOf(Rect(0f, 0f, 10f, 10f))))
+                else emptyList()
+            },
+            FindSource { _, _, _, _ -> error("broken") }
+        )
+        find.open()
+        find.search("NOTA")
+        advanceUntilIdle()
+        assertEquals(listOf(DocumentFind.Source.TEXT, DocumentFind.Source.HANDWRITING), find.matches.map { it.source })
+        assertEquals(1, find.replaceAll("pagina"), "the handwriting is not replaced")
         find.close()
     }
 }

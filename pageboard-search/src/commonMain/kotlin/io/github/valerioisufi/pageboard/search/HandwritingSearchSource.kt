@@ -112,6 +112,18 @@ public class HandwritingSearchSource(
     }
 
     /**
+     * The readings of the blocks of [documentId] kept by the index, by key of block, made by the
+     * reader of the language now (a block not read yet, or read by another reader, is not there):
+     * nothing is read. Empty when the handwriting is not read.
+     */
+    public suspend fun readings(documentId: String): Map<String, StoredHandwriting> {
+        if (!isEnabled()) return emptyMap()
+        val language = language()
+        val reader = reading.version(language) ?: return emptyMap()
+        return index.handwriting(documentId).filterValues { it.reader == reader && it.language == language && it.text.isNotBlank() }
+    }
+
+    /**
      * The reading of a block, `null` when the reader stopped reading the language while it read it
      * (PencilKit, when the application leaves the foreground): such a block is not kept, and is read
      * when the reader comes back.

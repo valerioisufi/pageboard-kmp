@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import io.github.valerioisufi.pageboard.ui.command.Command
+import io.github.valerioisufi.pageboard.canvas.controller.FindSource
 
 /**
  * Content contributed to the editor by the application (e.g. an assistant), composed with the
@@ -63,6 +64,12 @@ public abstract class EditorExtension {
     public open val textSuggestions: TextSuggester? get() = null
 
     /**
+     * The places the search of the document finds through the extension, beside those of the
+     * texts and the PDF (e.g. in the handwriting read by the device, see `docs/plans/find-replace.md`).
+     */
+    public open val findSources: (context: EditorContext) -> List<FindSource> get() = { emptyList() }
+
+    /**
      * The contributions of this extension followed by those of [other]: toolbar actions, commands,
      * panels, actions of the page grid and of the selection in this order, [other]'s overlay drawn over this one, the
      * note of the read only documents of this one if it has one, the suggestion of this one if it
@@ -88,6 +95,7 @@ public class EditorExtensionBuilder internal constructor() {
     private var pageGridActions: ((EditorContext) -> List<Command>)? = null
     private var selectionActions: ((EditorContext) -> List<Command>)? = null
     private var textSuggestions: TextSuggester? = null
+    private var findSources: ((EditorContext) -> List<FindSource>)? = null
 
     /** See [EditorExtension.toolbarActions]. */
     public fun toolbarActions(content: @Composable RowScope.(context: EditorContext) -> Unit) {
@@ -129,6 +137,11 @@ public class EditorExtensionBuilder internal constructor() {
         textSuggestions = suggester
     }
 
+    /** See [EditorExtension.findSources]. */
+    public fun findSources(of: (context: EditorContext) -> List<FindSource>) {
+        findSources = of
+    }
+
     internal fun build(): EditorExtension {
         val toolbar = toolbarActions
         val overlay = canvasOverlay
@@ -138,6 +151,7 @@ public class EditorExtensionBuilder internal constructor() {
         val gridActions = pageGridActions
         val onSelection = selectionActions
         val suggester = textSuggestions
+        val sourcesOf = findSources
         return object : EditorExtension() {
             override val toolbarActions get() = toolbar ?: super.toolbarActions
             override val canvasOverlay get() = overlay ?: super.canvasOverlay
@@ -147,6 +161,7 @@ public class EditorExtensionBuilder internal constructor() {
             override val pageGridActions get() = gridActions ?: super.pageGridActions
             override val selectionActions get() = onSelection ?: super.selectionActions
             override val textSuggestions get() = suggester
+            override val findSources get() = sourcesOf ?: super.findSources
         }
     }
 }
@@ -166,6 +181,7 @@ private class CombinedExtension(private val first: EditorExtension, private val 
     override val readOnlyNote: @Composable (EditorContext) -> String? = { context -> first.readOnlyNote(context) ?: second.readOnlyNote(context) }
     override val pageGridActions: (EditorContext) -> List<Command> = { context -> first.pageGridActions(context) + second.pageGridActions(context) }
     override val selectionActions: (EditorContext) -> List<Command> = { context -> first.selectionActions(context) + second.selectionActions(context) }
+    override val findSources: (EditorContext) -> List<FindSource> = { context -> first.findSources(context) + second.findSources(context) }
 
     // The suggestion of the first extension, else of the second
     override val textSuggestions: TextSuggester? = when {

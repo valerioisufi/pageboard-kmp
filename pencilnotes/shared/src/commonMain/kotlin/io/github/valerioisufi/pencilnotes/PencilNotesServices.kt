@@ -27,6 +27,8 @@ import io.github.valerioisufi.pageboard.search.MutableIndexingConditions
 import io.github.valerioisufi.pageboard.handwriting.HandwritingEngines
 import io.github.valerioisufi.pageboard.handwriting.ui.HandwritingConversion
 import io.github.valerioisufi.pageboard.handwriting.ui.handwritingEditorExtension
+import io.github.valerioisufi.pageboard.handwriting.ui.HandwritingFindSource
+import io.github.valerioisufi.pageboard.handwriting.InkReading
 import io.github.valerioisufi.pageboard.handwriting.HandwritingReading
 import io.github.valerioisufi.pageboard.search.HandwritingSearch
 import io.github.valerioisufi.pageboard.search.ui.ContentSearch
@@ -183,7 +185,11 @@ object PencilNotesServices {
         val base = search.editorExtension + lectureAssistant.editorExtension() + collaboration.editorExtension() + export.editorExtension
         // "Convert to text" on a selection of strokes, with the readers of the search
         val extension = handwriting?.let { reading ->
-            base + handwritingEditorExtension(HandwritingConversion(reading.reading) { reading.language.value })
+            // The search of the document finds the handwriting the search of the library read
+            val found = HandwritingFindSource(readings = { documentId ->
+                reading.readings(documentId).mapValues { (_, stored) -> InkReading(stored.text, searchText = stored.searchText) }
+            })
+            base + handwritingEditorExtension(HandwritingConversion(reading.reading) { reading.language.value }, found)
         } ?: base
         return agents?.let { extension + it.editorExtension } ?: extension
     }

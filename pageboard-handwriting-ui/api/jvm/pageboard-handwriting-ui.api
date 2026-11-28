@@ -9,6 +9,14 @@ public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingCo
 }
 
 public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingEditorUiKt {
-	public static final fun handwritingEditorExtension (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
+	public static final fun handwritingEditorExtension (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
+	public static synthetic fun handwritingEditorExtension$default (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/ui/extension/EditorExtension;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingFindSource : io/github/valerioisufi/pageboard/canvas/controller/FindSource {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function2;Lio/github/valerioisufi/pageboard/handwriting/InkLines;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function2;Lio/github/valerioisufi/pageboard/handwriting/InkLines;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun matches (Lio/github/valerioisufi/pageboard/model/Document;Lio/github/valerioisufi/pageboard/model/Page;ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

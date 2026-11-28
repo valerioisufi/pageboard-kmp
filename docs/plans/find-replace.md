@@ -68,7 +68,7 @@ Variations).
 | Places found by others, by page | `FindSource` (`pageboard-canvas`, `controller.find.sources`): a port giving the places of a page for a query | Polymorphism, Protected Variations, Indirection |
 | The sources of the extensions given to the editor | `EditorExtension.findSources` (`pageboard-ui`, a new open member, default none), set on `controller.find` by `DocumentScreen` | Indirection, Low Coupling |
 | The places of the handwriting of a page: the blocks of its strokes, their readings from the index, the lines of a block where the words are | `HandwritingFindSource` (`pageboard-handwriting-ui`), given the readings by the application | Polymorphism, Information Expert |
-| The readings of the blocks of a page | `HandwritingSearch.pageReadings(documentId, pageId)` (`pageboard-search`), from the table `handwriting` | Information Expert |
+| The readings of the blocks of a document | `HandwritingSearch.readings(documentId)` (`pageboard-search`), from the table `handwriting` | Information Expert |
 | The context of a place | `Match.context` (`DocumentFind.Context`: before, found, after) | Information Expert |
 | Replacing: the current place, every place, as `UpdateTexts` in one group, the places found again after | `DocumentFind.replace(text)`, `replaceAll(text)` | Controller, Creator (it makes the change) |
 | The bar, the field of the replacement, the list | `FindBar`, `FindResultsList` (`pageboard-ui`), `EditorCommands.findReplace` | Controller, High Cohesion |
@@ -114,7 +114,7 @@ public fun replaceAll(replacement: String): Int
   `group`. Then the places are found again without moving the view (`refresh(jump = false)`), as
   after any change.
 * **The handwriting.** `HandwritingFindSource` groups the strokes of writing of the page
-  (`groupStrokes`), keys the blocks (`blockKey`), takes their readings (`pageReadings`, a block not
+  (`groupStrokes`), keys the blocks (`blockKey`), takes their readings (`readings`, a block not
   read yet is not found: the bar never reads), and finds the query in the folded `searchText`. The
   line of the block holding it (the line of the reading, `\n`) is the line of `InkLines.split` of the
   samples when their numbers agree, else the whole block. A place whose word is among the other
@@ -131,7 +131,7 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
 | 1 | **Sources and formulas.** `TextWord.sourceStart`, `TextFormula.sourceStart`/`sourceEnd` from `ComposeTextTileAdapter`; `ShownWords` mapped to the source; `Source.FORMULA`; `Match.sourceRange`, `Match.context`; tests (`DocumentFindTest`: a formula found by its source, a place across the notation not replaceable, a place over two lines replaceable, the context); the ABI of `pageboard-canvas` recorded on purpose | Done |
 | 2 | **Replace.** `DocumentFind.replace`, `replaceAll`; the field of the replacement in `FindBar`, ⌥⌘F / Ctrl+Alt+F, Replace and Replace all, hidden in a document that may only be read; the strings in the seven languages; tests (one place, all of them in one undo, the places after a replacement, nothing replaced in a PDF, a text being written finished first, a read-only document unchanged); the screenshots of the bar recorded in the Docker image | Done |
 | 3 | **The list.** `FindResultsList` beside the bar: page, kind, context; a tap shows the place; tests of the context and the screenshots | Done |
-| 4 | **The handwriting.** `FindSource`, `EditorExtension.findSources`; `HandwritingSearch.pageReadings`; `HandwritingFindSource` in `pageboard-handwriting-ui`, added by PencilNotes with the readings of the search; tests (`HandwritingFindSourceTest`: a block read found on its line, a word among the candidates found as "maybe", a block not read not found, the lines not agreeing give the block); the ABI of `pageboard-canvas`, `-ui`, `-search`, `-handwriting-ui` recorded on purpose | Planned |
+| 4 | **The handwriting.** `FindSource`, `EditorExtension.findSources`; `HandwritingSearch.readings`; `HandwritingFindSource` in `pageboard-handwriting-ui`, added by PencilNotes with the readings of the search; tests (`HandwritingFindSourceTest`: a block read found on its line, a word among the candidates found as "maybe", a block not read not found, the lines not agreeing give the block); the ABI of `pageboard-canvas`, `-ui`, `-search`, `-handwriting-ui` recorded on purpose | Done |
 
 ### Phase 1 results
 
@@ -179,6 +179,24 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
 * The screenshots `editor-find-results` (desktop and phone); the context tested in phase 1. The
   references of `editor-find-replace` (phase 2) and `editor-find-results` recorded here, in the Docker
   image, the bar having the button of the list from this phase.
+
+### Phase 4 results
+
+* `FindSource` (`pageboard-canvas`, a `fun interface`; `FindSource.fold` and `occurrences` for the
+  sources of others), `DocumentFind.sources`: their places after those of the texts and the PDF of
+  each page; a source failing finds nothing. `EditorExtension.findSources`, set on the search by
+  `EditorScreen` while the editor is shown.
+* `HandwritingSearchSource.readings` and `HandwritingSearch.readings(documentId)`: the readings of
+  the index made by the reader and in the language of now, nothing read.
+* `HandwritingFindSource`: the blocks of the page from the strokes in memory (the same groups and
+  keys as the search of the library), the line of the reading marked when its lines are as many as
+  those of `InkLines`, else the block; a word among the other readings only found once a block, as
+  "maybe" (`isCandidate`). `handwritingEditorExtension(conversion, findSource)`; PencilNotes gives it
+  the readings of its `HandwritingSearch`.
+* Tests: `HandwritingFindSourceTest`, `HandwritingSearchSourceTest` (the readings kept given without
+  reading, by the reader of now only, none when turned off), `DocumentFindTest` (the places of the
+  sources after the texts, a failing source, the handwriting never replaced).
+* Not tried by hand: a reader of the device in PencilNotes (the ink of Windows, ML Kit, PencilKit).
 
 ## Decisions
 
