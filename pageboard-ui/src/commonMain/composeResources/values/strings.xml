@@ -353,6 +353,8 @@
     <string name="layers_empty_hint">No layers yet on this page. Create layers to organize, hide, or lock elements.</string>
     <string name="command_scroll_axis_lock">Scroll axis lock</string>
     <string name="command_quick_pan">Quick Pan</string>
+    <string name="command_focus_mode">Focus mode</string>
+    <string name="focus_show_bars">Show the bars</string>
     <string name="quick_pan_active_hint">Quick Pan · Tap to exit</string>
     <string name="text_open_link">Open link</string>
     <string name="text_font_family">Font</string>

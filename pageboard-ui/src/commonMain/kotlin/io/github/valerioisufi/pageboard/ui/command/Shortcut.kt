@@ -75,6 +75,7 @@ internal fun keyName(key: Key, apple: Boolean): String {
         Key.Comma -> ","
         Key.LeftBracket -> "["
         Key.RightBracket -> "]"
+        Key.Backslash -> "\\"
         Key.DirectionUp -> "↑"
         Key.DirectionDown -> "↓"
         Key.DirectionLeft -> "←"

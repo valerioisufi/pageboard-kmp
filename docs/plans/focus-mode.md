@@ -62,7 +62,7 @@ On `feat/focus-mode`, one commit a phase.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `EditorPreferences.isFocusModeEnabled` (the fixture of today's preferences read with it off), `FocusMode` told by the gestures, what keeps the bars; tests (`FocusModeTest`: a stroke sends the bars away, the end of the last one brings them back after the delay, `showBars`, off, the search and a text being written keeping them; `EditorPreferencesTest`); the ABI of `pageboard-canvas` recorded on purpose | Done |
-| 2 | The bars over the canvas in focus mode, the handle, the command and its shortcut, the strings in the seven languages; tests (the canvas keeps its size, the command); the screenshots (the editor in focus mode with the bars and without, a phone and a tablet) recorded in the Docker image; the desktop application run on a scratch data directory | Planned |
+| 2 | The bars over the canvas in focus mode, the handle, the command and its shortcut, the strings in the seven languages; tests (the canvas keeps its size, the command); the screenshots (the editor in focus mode with the bars and without, a phone and a tablet) recorded in the Docker image; the desktop application run on a scratch data directory | Done |
 
 ### Phase 1 results
 
@@ -74,6 +74,21 @@ On `feat/focus-mode`, one commit a phase.
   gesture, or for a long press); the finger in stylus-only mode pans, so it never starts one.
 * Tests: `FocusModeTest`, `EditorPreferencesTest` (every preference of before away from its default
   read the same, focus mode off; on, kept).
+
+### Phase 2 results
+
+* `DocumentScreen`: out of focus mode the layout is as before; in focus mode the column of the top
+  bars is drawn over the canvas (which takes the whole height), sliding up and fading while the bars
+  are away; the floating tools of a phone and the page indicator go with them. `FocusHandle`: a strip
+  20 dp high at the top with a handle, a tap or the pointer coming over it brings the bars back
+  (`showBars`); its description "Show the bars" for the readers of the screen.
+* The command `focusMode` (View, ⌘\ / Ctrl+\, the icon `Focus` of Lucide), checked when on, in the
+  menu bar, the palette and the menu "more" of the editor; `keyName` names `\`.
+* Not done: "Reduce motion" (the bars slide as the other bars of the editor do), a menu opened
+  bringing the bars back (a menu opens from the bars, which are back by then).
+* Tests: `AdaptiveScreenshotTest.editorFocusMode` (the screenshots `editor-focus` and
+  `editor-focus-writing`, phone and tablet; the pen down sends the bars away and the canvas keeps
+  its height), `CommandTest` (the command turns focus mode on and off, kept with the preferences).
 
 ## Decisions
 

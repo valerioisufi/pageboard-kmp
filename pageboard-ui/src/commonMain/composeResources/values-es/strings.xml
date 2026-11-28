@@ -352,6 +352,8 @@
     <string name="layers_empty_hint">Aún no hay capas en esta página. Crea capas para organizar, ocultar o bloquear elementos.</string>
     <string name="command_scroll_axis_lock">Bloqueo de eje al desplazar</string>
     <string name="command_quick_pan">Desplazamiento rápido</string>
+    <string name="command_focus_mode">Modo concentración</string>
+    <string name="focus_show_bars">Mostrar las barras</string>
     <string name="quick_pan_active_hint">Desplazamiento rápido · Toca para salir</string>
     <string name="text_open_link">Abrir enlace</string>
     <string name="text_font_family">Fuente</string>

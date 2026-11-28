@@ -352,6 +352,8 @@
     <string name="layers_empty_hint">Aucun calque sur cette page. Créez des calques pour organiser, masquer ou verrouiller les éléments.</string>
     <string name="command_scroll_axis_lock">Verrouillage d’axe</string>
     <string name="command_quick_pan">Déplacement rapide</string>
+    <string name="command_focus_mode">Mode concentration</string>
+    <string name="focus_show_bars">Afficher les barres</string>
     <string name="quick_pan_active_hint">Déplacement rapide · Toucher pour quitter</string>
     <string name="text_open_link">Ouvrir le lien</string>
     <string name="text_font_family">Police</string>

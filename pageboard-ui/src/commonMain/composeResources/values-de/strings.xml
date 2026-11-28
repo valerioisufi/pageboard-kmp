@@ -352,6 +352,8 @@
     <string name="layers_empty_hint">Noch keine Ebenen auf dieser Seite. Erstelle Ebenen, um Elemente zu ordnen, auszublenden oder zu sperren.</string>
     <string name="command_scroll_axis_lock">Scroll-Achse sperren</string>
     <string name="command_quick_pan">Schnelles Schwenken</string>
+    <string name="command_focus_mode">Fokusmodus</string>
+    <string name="focus_show_bars">Leisten anzeigen</string>
     <string name="quick_pan_active_hint">Schnelles Schwenken · Zum Beenden tippen</string>
     <string name="text_open_link">Link öffnen</string>
     <string name="text_font_family">Schriftart</string>

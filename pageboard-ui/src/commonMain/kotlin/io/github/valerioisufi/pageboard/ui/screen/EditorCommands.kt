@@ -116,6 +116,7 @@ import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_actio
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_heading_n
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_normal_text
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_find
+import io.github.valerioisufi.pageboard.ui.generated.resources.command_focus_mode
 import io.github.valerioisufi.pageboard.ui.generated.resources.command_find_replace
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_italic
 import io.github.valerioisufi.pageboard.ui.generated.resources.text_editor_action_code_first_line
@@ -477,6 +478,14 @@ internal class EditorCommands internal constructor(
     ) { controller.updateScrollAxisLockEnabled(!controller.isScrollAxisLockEnabled) }
 
     /** Toggles session-scoped one-finger Quick Pan mode (touch pans while stylus still draws). */
+    /** Focus mode: the bars away while writing (see `docs/plans/focus-mode.md`), ⌘\\ (Ctrl+\\). */
+    val focusMode = Command(
+        "focus-mode", label(Res.string.command_focus_mode), CommandGroup.VIEW, section = 2,
+        icon = { rememberVectorPainter(PageboardIcons.Focus) },
+        shortcuts = listOf(primary(Key.Backslash)),
+        isChecked = { controller.focusMode.isEnabled }
+    ) { controller.focusMode.updateEnabled(!controller.focusMode.isEnabled) }
+
     val quickPan = Command(
         "quick-pan", label(Res.string.command_quick_pan), CommandGroup.VIEW, section = 2,
         icon = { rememberVectorPainter(PageboardIcons.Pan) },
@@ -902,7 +911,7 @@ internal class EditorCommands internal constructor(
     val all: List<Command> = listOfNotNull(
         close, rename,
         undo, redo, cut, copy, copyCode, paste, pastePlain, delete, find, findReplace,
-        zoomIn, zoomOut, fitWidth, previousPage, nextPage, pageGrid, viewSource, stylusOnly, quickPan, scrollAxisLock, snapping, shapes, ruler, protractor, layers, textSuggestions,
+        zoomIn, zoomOut, fitWidth, previousPage, nextPage, pageGrid, viewSource, stylusOnly, focusMode, quickPan, scrollAxisLock, snapping, shapes, ruler, protractor, layers, textSuggestions,
         addPage, importPdf, importImage, importText, insertShape,
         documentBackground,
         bringToFront, bringForward, sendBackward, sendToBack, lockSelection,

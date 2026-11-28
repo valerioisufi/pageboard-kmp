@@ -179,6 +179,19 @@ class CommandTest {
     }
 
     @Test
+    fun focusModeIsACommandOfTheViewTurnedOnAndOff() {
+        val controller = PageboardController(document = Document(), coroutineScope = CoroutineScope(Dispatchers.Unconfined))
+        val commands = editorCommands(controller, FakeClipboard())
+        assertEquals(CommandGroup.VIEW, commands.focusMode.group)
+        assertEquals(false, commands.focusMode.isChecked?.invoke())
+        commands.focusMode.perform()
+        assertTrue(controller.focusMode.isEnabled)
+        assertTrue(controller.preferences.value.isFocusModeEnabled, "kept with the preferences")
+        commands.focusMode.perform()
+        assertEquals(false, controller.focusMode.isEnabled)
+    }
+
+    @Test
     fun pagesCutArePastedInAnotherDocumentOverAnOlderText() {
         val shared = EditorClipboard()
         val clipboard = FakeClipboard()

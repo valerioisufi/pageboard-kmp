@@ -8,6 +8,14 @@ import io.github.valerioisufi.pageboard.canvas.controller.TextImport
 import io.github.valerioisufi.pageboard.ui.platform.LocalHiddenSystemBars
 import io.github.valerioisufi.pageboard.ui.platform.PickedFile
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -313,7 +321,11 @@ private fun DocumentScreenContent(
                 val toolsMaxWidth = (maxWidth - ToolbarLayout.topWidth(button, barExtensionsWidth, decorWidth = decorWidth)).coerceAtLeast(0.dp)
                 val titleMaxWidth = ToolbarLayout.titleMaxWidth(maxWidth, button, barExtensionsWidth, toolCount, groups = 3, decorWidth, toolButton)
 
-                Column(modifier = Modifier.fillMaxSize()) {
+                // Focus mode: the bars over the canvas, away while writing (see docs/plans/focus-mode.md)
+                val focus = controller.focusMode
+                val focusing = focus.isEnabled && !isLoading
+                val barsAway = focusing && focus.areBarsAway
+                val topBars: @Composable () -> Unit = {
                     Column(
                         modifier = Modifier
                             .zIndex(1f)
@@ -353,6 +365,10 @@ private fun DocumentScreenContent(
                         }
                     }
 
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (!focusing) topBars()
                     // A PDF or an image dragged from the files of the computer is imported
                     Box(
                         modifier = Modifier
@@ -417,7 +433,7 @@ private fun DocumentScreenContent(
                         // The tools floating at the bottom, above the panels rising from there
                         // (while a text is written its formatting bar takes their place)
                         val floating = arrangement == ToolbarArrangement.FLOATING_TOOLS && controller.isDrawingMode && !isLoading &&
-                            !controller.textEditorManager.isEditing
+                            !controller.textEditorManager.isEditing && !barsAway
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -427,7 +443,7 @@ private fun DocumentScreenContent(
                                 .windowInsetsPadding(editorInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                                 .padding(start = 8.dp, end = 8.dp, bottom = if (floating) 8.dp else 18.dp)
                         ) {
-                            if (!isLoading && bottomInset == 0.dp && !controller.textEditorManager.isEditing) {
+                            if (!isLoading && bottomInset == 0.dp && !controller.textEditorManager.isEditing && !barsAway) {
                                 PageIndicator(controller, withZoom = arrangement != ToolbarArrangement.FLOATING_TOOLS)
                             }
                             if (controller.isQuickPanEnabled && !isLoading && !controller.textEditorManager.isEditing) {
@@ -456,6 +472,18 @@ private fun DocumentScreenContent(
                                 .padding(16.dp)
                         )
                     }
+                }
+                if (focusing) {
+                    AnimatedVisibility(
+                        visible = !barsAway,
+                        enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+                        exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
+                        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    ) {
+                        topBars()
+                    }
+                    if (barsAway) FocusHandle(onShow = focus::showBars, modifier = Modifier.align(Alignment.TopCenter))
+                }
                 }
             }
         }
@@ -607,5 +635,38 @@ private fun QuickPanActivePill(onExit: () -> Unit) {
                 maxLines = 1
             )
         }
+    }
+}
+
+/**
+ * Where the bars went in focus mode (see `docs/plans/focus-mode.md`): a small handle at the top of the
+ * editor, its strip as wide as the editor; a tap on it, or the pointer coming over it, brings the
+ * bars back.
+ */
+@Composable
+private fun FocusHandle(onShow: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(Res.string.focus_show_bars)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(20.dp)
+            .windowInsetsPadding(editorInsets().only(WindowInsetsSides.Top))
+            .pointerInput(onShow) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Enter || event.type == PointerEventType.Press) onShow()
+                    }
+                }
+            }
+            .semantics { contentDescription = label; role = Role.Button; onClick { onShow(); true } },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 36.dp, height = 4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+        )
     }
 }

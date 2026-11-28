@@ -35,6 +35,9 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import androidx.compose.ui.test.onRoot
 
 /**
  * Screenshots of the library and of the editor in the reference windows ([ReferenceWindow]), with
@@ -201,6 +204,38 @@ class AdaptiveScreenshotTest {
             onNodeWithContentDescription("Show results").performClick()
             mainClock.advanceTimeBy(1_000)
             waitForIdle()
+        }
+    }
+
+    /**
+     * Focus mode (see `docs/plans/focus-mode.md`): the bars over the canvas, then away while the pen
+     * is down, the handle at the top; the canvas keeps its size.
+     */
+    @Test
+    fun editorFocusMode() = listOf(ReferenceWindow.PHONE, ReferenceWindow.TABLET_LANDSCAPE).forEach { window ->
+        capture("editor-focus", window, dark = false) { viewModels ->
+            openNote(viewModels)
+            runOnIdle { viewModels.controller().focusMode.updateEnabled(true) }
+            mainClock.advanceTimeBy(1_000)
+        }
+        capture("editor-focus-writing", window, dark = false) { viewModels ->
+            openNote(viewModels)
+            val controller = viewModels.controller()
+            runOnIdle { controller.focusMode.updateEnabled(true) }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            val height = runOnIdle { controller.viewport.height }
+            // The pen down on the page, a stroke going on
+            onRoot().performMouseInput {
+                moveTo(Offset(centerX, centerY))
+                press()
+                moveBy(Offset(40f, 10f))
+                moveBy(Offset(40f, -10f))
+            }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            assertTrue(runOnIdle { controller.focusMode.areBarsAway }, "the bars away while writing")
+            assertEquals(height, runOnIdle { controller.viewport.height }, "the canvas keeps its size")
         }
     }
 
