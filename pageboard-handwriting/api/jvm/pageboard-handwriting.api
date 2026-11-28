@@ -124,6 +124,13 @@ public abstract interface class io/github/valerioisufi/pageboard/handwriting/Mat
 	public abstract fun recognize (Lio/github/valerioisufi/pageboard/handwriting/InkSample;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/github/valerioisufi/pageboard/handwriting/ReadingOrder {
+	public static final field COLUMN_SHARE F
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/handwriting/ReadingOrder;
+	public static final field ROW_OVERLAP F
+	public final fun of (Ljava/util/List;)Ljava/util/List;
+}
+
 public abstract interface class io/github/valerioisufi/pageboard/handwriting/TextInkRecognizer {
 	public fun getReadsBlocks ()Z
 	public abstract fun getVersion ()Ljava/lang/String;

@@ -1,3 +1,23 @@
+public final class io/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;Lio/github/valerioisufi/pageboard/handwriting/InkReading;Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;Lio/github/valerioisufi/pageboard/handwriting/InkReading;)V
+	public synthetic fun <init> (Ljava/util/List;Lio/github/valerioisufi/pageboard/handwriting/InkReading;Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;Lio/github/valerioisufi/pageboard/handwriting/InkReading;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBounds ()Lio/github/valerioisufi/pageboard/model/geometry/Rect;
+	public final fun getFormula ()Lio/github/valerioisufi/pageboard/handwriting/InkReading;
+	public final fun getKind ()Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+	public final fun getReading ()Lio/github/valerioisufi/pageboard/handwriting/InkReading;
+	public final fun getStrokes ()Ljava/util/List;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind : java/lang/Enum {
+	public static final field FORMULA Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+	public static final field INK Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+	public static final field TEXT Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+	public static fun values ()[Lio/github/valerioisufi/pageboard/handwriting/ui/ConvertedBlock$Kind;
+}
+
 public final class io/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion {
 	public static final field $stable I
 	public fun <init> (Lio/github/valerioisufi/pageboard/handwriting/HandwritingReading;Lkotlin/jvm/functions/Function0;)V
@@ -45,5 +65,23 @@ public final class io/github/valerioisufi/pageboard/handwriting/ui/LiveReading$S
 	public final fun getPageIndex ()I
 	public final fun getReading ()Lio/github/valerioisufi/pageboard/handwriting/InkReading;
 	public final fun getStrokes ()Ljava/util/List;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/PageConversion {
+	public static final field $stable I
+	public static final field Companion Lio/github/valerioisufi/pageboard/handwriting/ui/PageConversion$Companion;
+	public static final field MIN_WIDTH_SHARE F
+	public fun <init> (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/InkLines;)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;Lio/github/valerioisufi/pageboard/handwriting/InkLines;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConversion ()Lio/github/valerioisufi/pageboard/handwriting/ui/HandwritingConversion;
+	public final fun hasWriting (Lio/github/valerioisufi/pageboard/model/Document;I)Z
+	public final fun read (Lio/github/valerioisufi/pageboard/model/Document;ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun read$default (Lio/github/valerioisufi/pageboard/handwriting/ui/PageConversion;Lio/github/valerioisufi/pageboard/model/Document;ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun readsText (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun replace (Lio/github/valerioisufi/pageboard/canvas/port/EditorDocument;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lio/github/valerioisufi/pageboard/model/TextElement;
+	public final fun textOf (Ljava/util/List;Ljava/util/List;)Ljava/lang/String;
+}
+
+public final class io/github/valerioisufi/pageboard/handwriting/ui/PageConversion$Companion {
 }
 

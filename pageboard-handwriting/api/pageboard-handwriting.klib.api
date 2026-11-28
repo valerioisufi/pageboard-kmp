@@ -167,3 +167,12 @@ final object io.github.valerioisufi.pageboard.handwriting/InkWords { // io.githu
     final fun split(io.github.valerioisufi.pageboard.handwriting/InkSample, kotlin/Int): kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect>? // io.github.valerioisufi.pageboard.handwriting/InkWords.split|split(io.github.valerioisufi.pageboard.handwriting.InkSample;kotlin.Int){}[0]
     final fun wordsOf(kotlin/String): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.valerioisufi.pageboard.handwriting/InkWords.wordsOf|wordsOf(kotlin.String){}[0]
 }
+
+final object io.github.valerioisufi.pageboard.handwriting/ReadingOrder { // io.github.valerioisufi.pageboard.handwriting/ReadingOrder|null[0]
+    final const val COLUMN_SHARE // io.github.valerioisufi.pageboard.handwriting/ReadingOrder.COLUMN_SHARE|{}COLUMN_SHARE[0]
+        final fun <get-COLUMN_SHARE>(): kotlin/Float // io.github.valerioisufi.pageboard.handwriting/ReadingOrder.COLUMN_SHARE.<get-COLUMN_SHARE>|<get-COLUMN_SHARE>(){}[0]
+    final const val ROW_OVERLAP // io.github.valerioisufi.pageboard.handwriting/ReadingOrder.ROW_OVERLAP|{}ROW_OVERLAP[0]
+        final fun <get-ROW_OVERLAP>(): kotlin/Float // io.github.valerioisufi.pageboard.handwriting/ReadingOrder.ROW_OVERLAP.<get-ROW_OVERLAP>|<get-ROW_OVERLAP>(){}[0]
+
+    final fun of(kotlin.collections/List<io.github.valerioisufi.pageboard.model.geometry/Rect>): kotlin.collections/List<kotlin/Int> // io.github.valerioisufi.pageboard.handwriting/ReadingOrder.of|of(kotlin.collections.List<io.github.valerioisufi.pageboard.model.geometry.Rect>){}[0]
+}
