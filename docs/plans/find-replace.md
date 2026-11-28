@@ -130,7 +130,7 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
 |---|---|---|
 | 1 | **Sources and formulas.** `TextWord.sourceStart`, `TextFormula.sourceStart`/`sourceEnd` from `ComposeTextTileAdapter`; `ShownWords` mapped to the source; `Source.FORMULA`; `Match.sourceRange`, `Match.context`; tests (`DocumentFindTest`: a formula found by its source, a place across the notation not replaceable, a place over two lines replaceable, the context); the ABI of `pageboard-canvas` recorded on purpose | Done |
 | 2 | **Replace.** `DocumentFind.replace`, `replaceAll`; the field of the replacement in `FindBar`, ⌥⌘F / Ctrl+Alt+F, Replace and Replace all, hidden in a document that may only be read; the strings in the seven languages; tests (one place, all of them in one undo, the places after a replacement, nothing replaced in a PDF, a text being written finished first, a read-only document unchanged); the screenshots of the bar recorded in the Docker image | Done |
-| 3 | **The list.** `FindResultsList` beside the bar: page, kind, context; a tap shows the place; tests of the context and the screenshots | Planned |
+| 3 | **The list.** `FindResultsList` beside the bar: page, kind, context; a tap shows the place; tests of the context and the screenshots | Done |
 | 4 | **The handwriting.** `FindSource`, `EditorExtension.findSources`; `HandwritingSearch.pageReadings`; `HandwritingFindSource` in `pageboard-handwriting-ui`, added by PencilNotes with the readings of the search; tests (`HandwritingFindSourceTest`: a block read found on its line, a word among the candidates found as "maybe", a block not read not found, the lines not agreeing give the block); the ABI of `pageboard-canvas`, `-ui`, `-search`, `-handwriting-ui` recorded on purpose | Planned |
 
 ### Phase 1 results
@@ -167,6 +167,18 @@ On `feat/find-replace`, one commit a phase, the status here in the same commit.
   `editor-find-replace` (desktop and phone, `AdaptiveScreenshotTest`).
 * Not done: on a phone the place shown may be under the bars (the camera centers it in the whole
   canvas, as before this plan).
+
+### Phase 3 results
+
+* `FindResultsList` (`pageboard-ui`): under the bars, opened by the button with the icon `List`; a
+  row a place (at most 1,000): its page and kind ("p. 3 · Formula", "maybe" for a candidate of the
+  handwriting, "can't be replaced" while the field of the replacement shows) and its context, the
+  words found in bold; a tap shows the place; the current one selected and scrolled to. 360 dp wide,
+  the width of the window in a compact one, 320 dp high at most.
+* The context of a text is of what the page shows: a formula is not in it (it has a row of its own).
+* The screenshots `editor-find-results` (desktop and phone); the context tested in phase 1. The
+  references of `editor-find-replace` (phase 2) and `editor-find-results` recorded here, in the Docker
+  image, the bar having the button of the list from this phase.
 
 ## Decisions
 

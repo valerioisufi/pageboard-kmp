@@ -293,6 +293,15 @@
     <string name="find_replace">置換</string>
     <string name="find_replace_all">すべて置換</string>
     <string name="find_show_replace">置換を表示</string>
+    <string name="find_show_list">結果を表示</string>
+    <string name="find_kind_text">テキスト</string>
+    <string name="find_kind_formula">数式</string>
+    <string name="find_kind_pdf">PDF</string>
+    <string name="find_kind_handwriting">手書き</string>
+    <string name="find_kind_other">その他</string>
+    <string name="find_page">%1$d ページ</string>
+    <string name="find_maybe">候補</string>
+    <string name="find_not_replaceable">置換不可</string>
     <plurals name="find_replaced_count">
         <item quantity="other">%1$d 件置換しました</item>
     </plurals>

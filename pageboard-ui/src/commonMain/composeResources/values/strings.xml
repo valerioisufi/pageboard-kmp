@@ -299,6 +299,15 @@
     <string name="find_replace">Replace</string>
     <string name="find_replace_all">Replace all</string>
     <string name="find_show_replace">Show replace</string>
+    <string name="find_show_list">Show results</string>
+    <string name="find_kind_text">Text</string>
+    <string name="find_kind_formula">Formula</string>
+    <string name="find_kind_pdf">PDF</string>
+    <string name="find_kind_handwriting">Handwriting</string>
+    <string name="find_kind_other">Other</string>
+    <string name="find_page">p. %1$d</string>
+    <string name="find_maybe">maybe</string>
+    <string name="find_not_replaceable">can’t be replaced</string>
     <plurals name="find_replaced_count">
         <item quantity="one">%1$d replaced</item>
         <item quantity="other">%1$d replaced</item>

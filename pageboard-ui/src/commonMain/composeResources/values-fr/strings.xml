@@ -298,6 +298,15 @@
     <string name="find_replace">Remplacer</string>
     <string name="find_replace_all">Tout remplacer</string>
     <string name="find_show_replace">Afficher le remplacement</string>
+    <string name="find_show_list">Afficher les résultats</string>
+    <string name="find_kind_text">Texte</string>
+    <string name="find_kind_formula">Formule</string>
+    <string name="find_kind_pdf">PDF</string>
+    <string name="find_kind_handwriting">Écriture manuscrite</string>
+    <string name="find_kind_other">Autre</string>
+    <string name="find_page">p. %1$d</string>
+    <string name="find_maybe">peut-être</string>
+    <string name="find_not_replaceable">non remplaçable</string>
     <plurals name="find_replaced_count">
         <item quantity="one">%1$d remplacé</item>
         <item quantity="other">%1$d remplacés</item>

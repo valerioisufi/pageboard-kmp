@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -51,6 +52,7 @@ import io.github.valerioisufi.pageboard.ui.generated.resources.find_replace
 import io.github.valerioisufi.pageboard.ui.generated.resources.find_replace_all
 import io.github.valerioisufi.pageboard.ui.generated.resources.find_replace_placeholder
 import io.github.valerioisufi.pageboard.ui.generated.resources.find_replaced_count
+import io.github.valerioisufi.pageboard.ui.generated.resources.find_show_list
 import io.github.valerioisufi.pageboard.ui.generated.resources.find_show_replace
 import io.github.valerioisufi.pageboard.ui.theme.PageboardIcons
 import org.jetbrains.compose.resources.pluralStringResource
@@ -61,7 +63,8 @@ import org.jetbrains.compose.resources.stringResource
  * were found and which one is shown, the previous and the next (Shift+Enter and Enter), Close
  * (Escape). It takes the focus when it opens, with its text selected.
  *
- * Under it, when shown (its button, or ⌥⌘F), the field of the replacement with Replace (Enter) and
+ * Under it, when shown (its button), the list of the places with their context
+ * ([FindResultsList]); when shown (its button, or ⌥⌘F), the field of the replacement with Replace (Enter) and
  * Replace all; never in a document that may only be read (see `docs/plans/find-replace.md`).
  */
 @Composable
@@ -75,6 +78,8 @@ internal fun FindBar(controller: PageboardController, modifier: Modifier = Modif
     var replacement by remember { mutableStateOf(TextFieldValue("")) }
     // How many places the last Replace all changed, shown until the search changes
     var replaced by remember { mutableStateOf<Int?>(null) }
+    // The list of the places, under the bars
+    var listShown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(find.isReplaceShown) { if (find.isReplaceShown) replaceFocus.requestFocus() }
     fun closeOnEscape(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
@@ -134,6 +139,10 @@ internal fun FindBar(controller: PageboardController, modifier: Modifier = Modif
             Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, modifier = Modifier.widthIn(min = if (compact) 0.dp else 56.dp).padding(horizontal = 4.dp))
             DesignIconButton(PageboardIcons.ChevronUp, stringResource(Res.string.find_previous), { find.previous() }, enabled = count > 0, tint = colors.onSurface)
             DesignIconButton(PageboardIcons.ChevronDown, stringResource(Res.string.find_next), { find.next() }, enabled = count > 0, tint = colors.onSurface)
+            DesignIconButton(
+                PageboardIcons.List, stringResource(Res.string.find_show_list), { listShown = !listShown },
+                enabled = count > 0 || listShown, tint = if (listShown) colors.primary else colors.onSurface
+            )
             if (find.canReplace) {
                 DesignIconButton(
                     PageboardIcons.Replace, stringResource(Res.string.find_show_replace), { find.showReplace(!find.isReplaceShown) },
@@ -186,6 +195,13 @@ internal fun FindBar(controller: PageboardController, modifier: Modifier = Modif
                     Text(stringResource(Res.string.find_replace_all), maxLines = 1)
                 }
             }
+        }
+        if (listShown && find.matches.isNotEmpty()) {
+            FindResultsList(
+                find = find,
+                showsReplaceable = find.isReplaceShown && find.canReplace,
+                modifier = if (compact) Modifier.fillMaxWidth() else Modifier.width(360.dp)
+            )
         }
     }
 }

@@ -293,6 +293,15 @@
     <string name="find_replace">바꾸기</string>
     <string name="find_replace_all">모두 바꾸기</string>
     <string name="find_show_replace">바꾸기 표시</string>
+    <string name="find_show_list">결과 보기</string>
+    <string name="find_kind_text">텍스트</string>
+    <string name="find_kind_formula">수식</string>
+    <string name="find_kind_pdf">PDF</string>
+    <string name="find_kind_handwriting">손글씨</string>
+    <string name="find_kind_other">기타</string>
+    <string name="find_page">%1$d쪽</string>
+    <string name="find_maybe">추정</string>
+    <string name="find_not_replaceable">바꿀 수 없음</string>
     <plurals name="find_replaced_count">
         <item quantity="other">%1$d개 바꿈</item>
     </plurals>

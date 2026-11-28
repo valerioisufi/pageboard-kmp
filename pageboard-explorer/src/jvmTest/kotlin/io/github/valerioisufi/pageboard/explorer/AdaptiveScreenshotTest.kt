@@ -179,6 +179,31 @@ class AdaptiveScreenshotTest {
         }
     }
 
+    /** The list of the places found, with their context, under the bar (see `docs/plans/find-replace.md`). */
+    @Test
+    fun editorFindResults() = listOf(ReferenceWindow.DESKTOP, ReferenceWindow.PHONE).forEach { window ->
+        capture("editor-find-results", window, dark = false) { viewModels ->
+            openNote(viewModels)
+            runOnIdle {
+                val controller = viewModels.controller()
+                val page = controller.document.pages[0]
+                val texts = listOf(
+                    "The limit of a function at a point: the value it approaches.",
+                    "A limit at infinity, and ${'$'}\\lim_{x \\to 0} f(x)${'$'} as a formula."
+                ).mapIndexed { k, content ->
+                    TextElement().apply { text = content; x = 20f; y = 30f + 30f * k; width = 150f; fontSize = 16f }
+                }
+                controller.session.submit(AddElements.of(page, texts))
+                controller.find.open()
+                controller.find.search("lim")
+            }
+            mainClock.advanceTimeBy(1_000)
+            onNodeWithContentDescription("Show results").performClick()
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+        }
+    }
+
     /** The grid of the pages: the one looked at ringed, adding a page. */
     @Test
     fun editorPageGrid() = listOf(ReferenceWindow.TABLET_LANDSCAPE, ReferenceWindow.PHONE).forEach { window ->
