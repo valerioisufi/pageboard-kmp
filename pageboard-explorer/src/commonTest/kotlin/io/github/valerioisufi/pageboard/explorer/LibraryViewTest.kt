@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import io.github.valerioisufi.pageboard.explorer.FileExplorerViewModel.FileType
 import io.github.valerioisufi.pageboard.explorer.FileExplorerViewModel.Section
+import io.github.valerioisufi.pageboard.explorer.FileExplorerViewModel.SortOption
 import io.github.valerioisufi.pageboard.model.PageBackground
 import io.github.valerioisufi.pageboard.store.InMemoryKeyValueStorage
 import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
@@ -125,6 +126,27 @@ class LibraryViewTest {
         viewModel.showFolder(analysis.id)
         assertEquals(listOf("Analysis"), viewModel.currentPath.map { it.name })
         assertEquals("Analysis", viewModel.folderName(viewModel.shownFiles.first().folderId))
+    }
+
+    @Test
+    fun sortsTheRecentNotesInTheChosenOrder() = runTest {
+        var now = 1_000L
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope, clock = { now })
+        val viewModel = FileExplorerViewModel(OpenDocuments(store))
+        val beta = store.createDocument("Beta")
+        val alpha = store.createDocument("Alpha")
+        store.createDocument("Never opened")
+        now = 2_000L
+        store.updateLastOpened(alpha.id)
+        now = 3_000L
+        store.updateLastOpened(beta.id)
+
+        viewModel.showSection(Section.RECENT)
+        assertEquals(listOf("Alpha", "Beta"), viewModel.shownNames)
+        viewModel.selectSortOption(SortOption.LAST_OPENED)
+        assertEquals(listOf("Beta", "Alpha"), viewModel.shownNames)
+        viewModel.toggleSortDirection()
+        assertEquals(listOf("Alpha", "Beta"), viewModel.shownNames)
     }
 
     @Test

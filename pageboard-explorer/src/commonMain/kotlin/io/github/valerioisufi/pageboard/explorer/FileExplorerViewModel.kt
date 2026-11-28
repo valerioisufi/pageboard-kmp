@@ -257,8 +257,9 @@ internal class FileExplorerViewModel(private val openDocuments: OpenDocuments) :
 
     /**
      * What the library shows, in the chosen order: the content of the current folder (the folders
-     * stay under a filter, the notes in them can be reached), the notes opened last or the shared
-     * ones, the items whose name or content holds the text searched; only the notes of the filter.
+     * stay under a filter, the notes in them can be reached), the notes opened last (the last
+     * [RECENT_SECTION_LIMIT] opened) or the shared ones, the items whose name or content holds the
+     * text searched; only the notes of the filter.
      */
     val shownFiles: List<FileItem> by derivedStateOf {
         val query = searchQuery.trim()
@@ -266,7 +267,7 @@ internal class FileExplorerViewModel(private val openDocuments: OpenDocuments) :
             // The trash shows its own items (see shownTrash)
             section == Section.TRASH -> emptyList()
             query.isNotEmpty() -> searchResults(query).filterBy(filter)
-            section == Section.RECENT -> recentDocuments.filterBy(filter)
+            section == Section.RECENT -> sorted(recentDocuments.filterBy(filter))
             section == Section.SHARED -> sorted(documents.filter { it.isShared }.map { it.toFileItem() }.filterBy(filter))
             else -> sorted(currentDirectoryFiles.filterBy(filter, keepFolders = true))
         }
