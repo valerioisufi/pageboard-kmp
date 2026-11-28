@@ -44,6 +44,22 @@ val buildIrohDevRelay = tasks.register<Exec>("buildIrohDevRelay") {
     commandLine(cargo, "build", "--release", "--locked", "--features", "dev-relay", "--bin", "dev_relay")
 }
 
+// The store of the changes kept for the devices offline, started by the tests of the JVM
+val mailboxStore = rustTargetDirectory.resolve("release/mailbox_store" + if (System.getProperty("os.name").lowercase().startsWith("windows")) ".exe" else "")
+val buildMailboxStore = tasks.register<Exec>("buildMailboxStore") {
+    group = "native"
+    description = "Builds the store of the changes kept for the devices offline (the tests)"
+    inputs.files(bridgeSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("appleToolchain", appleToolchainVersion())
+    outputs.file(mailboxStore)
+    outputs.cacheIf { true }
+    val cargo = cargoExecutable()
+    workingDir(irohBridge)
+    environment("PATH", cargoSearchPath(cargo))
+    environment("CARGO_TARGET_DIR", rustTargetDirectory.absolutePath)
+    commandLine(cargo, "build", "--release", "--locked", "--features", "mailbox-store", "--bin", "mailbox_store")
+}
+
 kotlin {
     listOf(iosArm64() to "iphoneos", iosSimulatorArm64() to "iphonesimulator").forEach { (iosTarget, sdk) ->
         val interop = iosTarget.compilations.getByName("main").cinterops.create("irohbridge") {
@@ -76,8 +92,9 @@ kotlin {
 }
 
 tasks.named<Test>("jvmTest") {
-    dependsOn(buildIrohDevRelay)
+    dependsOn(buildIrohDevRelay, buildMailboxStore)
     systemProperty("pageboard.iroh.devRelay", devRelay.absolutePath)
+    systemProperty("pageboard.iroh.mailboxStore", mailboxStore.absolutePath)
 }
 
 // The notices of the Rust crates inside the libraries of the module

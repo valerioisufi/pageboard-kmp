@@ -9,3 +9,8 @@ does nothing, and the devices synchronize on the local network only.
 An application uses it through `IrohInternet` (given to `createCollaboration` of
 `pageboard-sync-ui`), or directly: `IrohTransport` (a `SyncTransport`) and `IrohSync`, which
 connects the members of the shared documents at the addresses they give each other.
+
+`IrohMailboxStore` reaches the store of the changes kept for the devices offline
+(`RelayConfig.store`, see `docs/plans/store-and-forward-relay.md`) through the same relays and
+token, with an endpoint of its own for each visit (`pageboard/mailbox/1`); `IrohInternet.mailboxStore`
+gives it to the applications, and `MailboxVisits` of `pageboard-sync` decides when to visit it.

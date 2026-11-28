@@ -243,7 +243,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                 }
             }
         }
-        MailboxVisit(boxesRead.size, read, left, refused, taken, waiting.size)
+        MailboxVisit(boxesRead.size, read, left, refused, taken, waiting.size, touched.values.flatMapTo(HashSet()) { it.leftFor }.size)
     }
 
     /** What the visits found of the document or the shared folder [itemId] (with the folders around a document), `null` before any. */

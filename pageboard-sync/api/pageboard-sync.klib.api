@@ -29,6 +29,7 @@ abstract interface io.github.valerioisufi.pageboard.sync/InternetSync { // io.gi
         abstract fun <get-isAvailable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/InternetSync.isAvailable.<get-isAvailable>|<get-isAvailable>(){}[0]
 
     abstract fun network(io.github.valerioisufi.pageboard.sync/SyncEngine, kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/SyncNetwork // io.github.valerioisufi.pageboard.sync/InternetSync.network|network(io.github.valerioisufi.pageboard.sync.SyncEngine;kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String){}[0]
+    open fun mailboxStore(kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/MailboxStore? // io.github.valerioisufi.pageboard.sync/InternetSync.mailboxStore|mailboxStore(kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String;kotlin.String){}[0]
 }
 
 abstract interface io.github.valerioisufi.pageboard.sync/MailboxCursors { // io.github.valerioisufi.pageboard.sync/MailboxCursors|null[0]
@@ -144,6 +145,10 @@ final class io.github.valerioisufi.pageboard.sync/ChannelMailboxStore : io.githu
     constructor <init>(kotlin/String, kotlin/Long = ..., kotlin.coroutines/SuspendFunction0<io.github.valerioisufi.pageboard.sync.protocol/SyncChannel>) // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.<init>|<init>(kotlin.String;kotlin.Long;kotlin.coroutines.SuspendFunction0<io.github.valerioisufi.pageboard.sync.protocol.SyncChannel>){}[0]
 
     final suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.open|open(){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.Companion|null[0]
+        final suspend fun serve(io.github.valerioisufi.pageboard.sync/MailboxStore, io.github.valerioisufi.pageboard.sync.protocol/SyncChannel, kotlin/String) // io.github.valerioisufi.pageboard.sync/ChannelMailboxStore.Companion.serve|serve(io.github.valerioisufi.pageboard.sync.MailboxStore;io.github.valerioisufi.pageboard.sync.protocol.SyncChannel;kotlin.String){}[0]
+    }
 }
 
 final class io.github.valerioisufi.pageboard.sync/ConnectionAccess { // io.github.valerioisufi.pageboard.sync/ConnectionAccess|null[0]
@@ -420,6 +425,8 @@ final class io.github.valerioisufi.pageboard.sync/MailboxVisit { // io.github.va
         final fun <get-left>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.left.<get-left>|<get-left>(){}[0]
     final val mailboxes // io.github.valerioisufi.pageboard.sync/MailboxVisit.mailboxes|{}mailboxes[0]
         final fun <get-mailboxes>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.mailboxes.<get-mailboxes>|<get-mailboxes>(){}[0]
+    final val offline // io.github.valerioisufi.pageboard.sync/MailboxVisit.offline|{}offline[0]
+        final fun <get-offline>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.offline.<get-offline>|<get-offline>(){}[0]
     final val read // io.github.valerioisufi.pageboard.sync/MailboxVisit.read|{}read[0]
         final fun <get-read>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.read.<get-read>|<get-read>(){}[0]
     final val refused // io.github.valerioisufi.pageboard.sync/MailboxVisit.refused|{}refused[0]
@@ -430,6 +437,24 @@ final class io.github.valerioisufi.pageboard.sync/MailboxVisit { // io.github.va
         final fun <get-waiting>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/MailboxVisit.waiting.<get-waiting>|<get-waiting>(){}[0]
 
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxVisit.toString|toString(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync/MailboxVisits { // io.github.valerioisufi.pageboard.sync/MailboxVisits|null[0]
+    constructor <init>(io.github.valerioisufi.pageboard.sync/SyncEngine, io.github.valerioisufi.pageboard.sync/MailboxStore, kotlinx.coroutines/CoroutineScope, kotlinx.coroutines.flow/Flow<kotlin/Any?> = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...) // io.github.valerioisufi.pageboard.sync/MailboxVisits.<init>|<init>(io.github.valerioisufi.pageboard.sync.SyncEngine;io.github.valerioisufi.pageboard.sync.MailboxStore;kotlinx.coroutines.CoroutineScope;kotlinx.coroutines.flow.Flow<kotlin.Any?>;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+
+    final val failure // io.github.valerioisufi.pageboard.sync/MailboxVisits.failure|{}failure[0]
+        final fun <get-failure>(): kotlinx.coroutines.flow/StateFlow<kotlin/String?> // io.github.valerioisufi.pageboard.sync/MailboxVisits.failure.<get-failure>|<get-failure>(){}[0]
+    final val last // io.github.valerioisufi.pageboard.sync/MailboxVisits.last|{}last[0]
+        final fun <get-last>(): kotlinx.coroutines.flow/StateFlow<io.github.valerioisufi.pageboard.sync/MailboxVisit?> // io.github.valerioisufi.pageboard.sync/MailboxVisits.last.<get-last>|<get-last>(){}[0]
+    final val visitedAt // io.github.valerioisufi.pageboard.sync/MailboxVisits.visitedAt|{}visitedAt[0]
+        final fun <get-visitedAt>(): kotlinx.coroutines.flow/StateFlow<kotlin/Long> // io.github.valerioisufi.pageboard.sync/MailboxVisits.visitedAt.<get-visitedAt>|<get-visitedAt>(){}[0]
+
+    final fun inBackground(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync/MailboxVisits.inBackground|inBackground(kotlin.Boolean){}[0]
+    final fun start() // io.github.valerioisufi.pageboard.sync/MailboxVisits.start|start(){}[0]
+    final fun stop() // io.github.valerioisufi.pageboard.sync/MailboxVisits.stop|stop(){}[0]
+    final fun visitSoon() // io.github.valerioisufi.pageboard.sync/MailboxVisits.visitSoon|visitSoon(){}[0]
+    final suspend fun beforeBackground(): io.github.valerioisufi.pageboard.sync/MailboxVisit? // io.github.valerioisufi.pageboard.sync/MailboxVisits.beforeBackground|beforeBackground(){}[0]
+    final suspend fun visit(): io.github.valerioisufi.pageboard.sync/MailboxVisit? // io.github.valerioisufi.pageboard.sync/MailboxVisits.visit|visit(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.sync/NetworkReport { // io.github.valerioisufi.pageboard.sync/NetworkReport|null[0]

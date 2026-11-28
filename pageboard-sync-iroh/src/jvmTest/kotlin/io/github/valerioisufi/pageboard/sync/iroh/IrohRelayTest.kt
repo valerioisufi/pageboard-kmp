@@ -98,6 +98,29 @@ class IrohRelayTest {
         }
     }
 
+    /** The store (`mailbox_store --dev`) beside [relay] with [token] while [body] runs, given its address. */
+    private fun withStore(relay: String, token: String, body: (address: String) -> Unit) {
+        val binary = assertNotNull(System.getProperty("pageboard.iroh.mailboxStore"), "the store of the tests")
+        val process = ProcessBuilder(binary, "--dev", relay, token).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        try {
+            body(assertNotNull(process.inputStream.bufferedReader().readLine(), "the address of the store"))
+        } finally {
+            process.outputStream.close()
+            process.destroy()
+        }
+    }
+
+    @Test
+    fun devicesNeverOnlineTogetherMeetThroughTheStoreBesideTheRelay() = withRelay(token = "secret of the relay") { relay ->
+        withStore(relay, "secret of the relay") { address ->
+            irohSyncTest { scope ->
+                // What the applications are given: the identifier of the store; its relay is theirs
+                val store = address.substringBefore(' ')
+                devicesNeverOnlineTogetherMeetThroughTheStore(scope, RelayConfig(listOf(relay), "secret of the relay"), store)
+            }
+        }
+    }
+
     private companion object {
         const val ALPN = "pageboard/test"
     }

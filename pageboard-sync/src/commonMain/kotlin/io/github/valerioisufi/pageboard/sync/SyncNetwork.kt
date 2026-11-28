@@ -43,6 +43,13 @@ public interface InternetSync {
      * an empty [relay]: the public relays of the authors of the engine, for trying it.
      */
     public fun network(engine: SyncEngine, scope: CoroutineScope, relay: String, token: String): SyncNetwork
+
+    /**
+     * The store of the changes kept for the devices offline [store] (its identifier, see
+     * `docs/plans/store-and-forward-relay.md`) reached through the relay [relay] with [token];
+     * `null` when this synchronization has no store, or [store] is empty.
+     */
+    public fun mailboxStore(scope: CoroutineScope, relay: String, token: String, store: String): MailboxStore? = null
 }
 
 /**

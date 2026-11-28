@@ -140,8 +140,54 @@ public class ChannelMailboxStore(
         }
     }
 
-    private companion object {
+    public companion object {
         /** The answers but records at most. */
-        const val ANSWER_SIZE = 64 * 1024
+        private const val ANSWER_SIZE = 64 * 1024
+
+        /** A frame of a device past its token at most: a put of 4 MiB of records, with their framing. */
+        private const val REQUEST_SIZE = 4 * 1024 * 1024 + 64 * 1024
+
+        /**
+         * Serves [store] to the device at the other end of [channel], as the store service does
+         * (the token [token] first, then its frames answered one by one): an application bringing
+         * a store of its own, and the tests. A frame not of the protocol ends the session.
+         */
+        public suspend fun serve(store: MailboxStore, channel: SyncChannel, token: String) {
+            try {
+                val open = channel.receive(1024)?.let { StoreFrame.decode(it) } ?: return
+                if (open.t != "open" || open.token != token) {
+                    channel.send(StoreFrame("refused", reason = "token").encode())
+                    return
+                }
+                val session = store.open()
+                try {
+                    channel.send(StoreFrame("done").encode())
+                    while (true) {
+                        val frame = channel.receive(REQUEST_SIZE)?.let { StoreFrame.decode(it) } ?: return
+                        val reply = when (frame.t) {
+                            "put" -> when (val result = session.put(frame.cap ?: return, frame.slot, frame.records?.map { it.b } ?: return)) {
+                                is PutResult.Stored -> StoreFrame("stored", positions = result.positions)
+                                PutResult.Full -> StoreFrame("full")
+                                is PutResult.Refused -> StoreFrame("refused", reason = result.reason)
+                            }
+                            "fetch" -> session.fetch(frame.cap ?: return, frame.after ?: return, (frame.max ?: return).coerceIn(0, 4L * 1024 * 1024).toInt()).let {
+                                StoreFrame("records", records = it.records.map { r -> StoreFrameRecord(r.bytes, r.position, r.slot) }, oldest = it.oldest, latest = it.latest)
+                            }
+                            "ack" -> StoreFrame("done").also { session.ack(frame.cap ?: return, frame.reader ?: return, frame.position ?: return) }
+                            else -> return
+                        }
+                        channel.send(reply.encode())
+                    }
+                } finally {
+                    session.close()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // What the device sent ends its session only
+            } finally {
+                channel.close()
+            }
+        }
     }
 }

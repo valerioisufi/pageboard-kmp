@@ -581,7 +581,7 @@ Not changed:
 | 4. Acknowledged and compacted | `ack` with the reader of each mailbox, the store dropping what every reader took and forgetting a silent reader (in `InMemoryMailboxStore`); the `versions` slots and `compact` from them. Tests listed below | done |
 | 5. Documents new to a device | The snapshot of a document brought into a shared folder, left once by its giver, signed, in parts beyond a record; taken from a device that `mayGive` it only. Tests listed below | done |
 | 6. The store | The service (as decided), the protocol `pageboard/mailbox/1`, SQLite with its version, the retention, the quotas, the rates, the token; `ChannelMailboxStore`; `StoreFormatTest` and its fixtures read on both sides. Tests: the store's own (capabilities, slots, positions, acknowledgments, retention, quotas, rates, migrations); the client against the store started as a process; random bytes both ways | done |
-| 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | to do |
+| 7. Over iroh | `IrohMailboxStore` (an endpoint per visit), `RelayConfig.store`, `MailboxVisits`, the store given through `InternetSync`. Tests: on the JVM, two devices never online together through the dev relay and the store; on the iOS simulator, the client and its codec with the store in memory | done |
 | 8. Applications | `InternetSettings.store` (format 2, format 1 read), the store in the settings, the sharing dialog (`mailboxOf`), the visits in the background service of Android and before the background on iOS; the strings in the 7 languages; the screenshots recorded in the Docker image; the desktop on a scratch data directory | to do |
 | 9. The machine | `tools/relay`: `install.sh` installs the store beside `iroh-relay` (a release checked by its SHA-256, its key made once, the same token), its unit, the guide; checked in a container of Ubuntu 24.04 | to do (the machine: the maintainer) |
 | 10. Real devices | The MacBook and the iPhone never online together; a member removed while the phone is off; a shared folder with a third device; measures: what the store holds a day, its traffic, the time to catch up | to do (the maintainer) |
@@ -853,6 +853,28 @@ records padded, one copy per access.
   `ChannelMailboxStore` against a store over an in-memory channel, and a store answering random
   bytes, another kind, positions not asked for or more than asked: the visit ends, the engine goes
   on. The client against the store started as a process is phase 7 (over iroh).
+
+### Phase 7 results
+
+* `RelayConfig.store`: the endpoint identifier of the store (an address of iroh may follow it, for
+  a store reached directly, the tests). `IrohTransport` binds with another ALPN through an internal
+  constructor; `IrohMailboxStore` makes an endpoint with a new key for each session
+  (`pageboard/mailbox/1`, the relays and the token of the synchronization), opens a
+  `ChannelMailboxStore` session on it and closes the endpoint with the session.
+* `InternetSync.mailboxStore(scope, relay, token, store)`, `null` by default; `IrohInternet` gives an
+  `IrohMailboxStore`, none with the public relays of n0.
+* `MailboxVisits` (`pageboard-sync`): a visit after the first round of connections (5 s), when the
+  application asks (`visitSoon`: the foreground, a change of network), every 5 minutes in the
+  foreground and 30 in the background (`inBackground`, the wait counted again when it changes) while
+  a member was not connected at the last visit (`MailboxVisit.offline`), when the changes of the
+  application settle (2 s) while a member is away, and `beforeBackground`. A failure is said
+  (`failure`) and the next trigger visits again.
+* `ChannelMailboxStore.serve`: a `MailboxStore` served on a channel as the service does (an
+  application bringing a store of its own; the tests).
+* Tests: on the JVM, two devices never online together through the relay of the tests and the
+  store (`mailbox_store --dev`, built by `buildMailboxStore`) started as processes; on the JVM and
+  the iOS simulator, the same through a store in memory served over iroh, a wrong token, no store,
+  an endpoint that is not a store; `MailboxVisits` in virtual time.
 
 ## Left for later
 

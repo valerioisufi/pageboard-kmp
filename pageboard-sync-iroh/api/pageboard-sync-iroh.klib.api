@@ -6,6 +6,17 @@
 // - Show declarations: true
 
 // Library unique name: <pageboard-kmp:pageboard-sync-iroh>
+final class io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore : io.github.valerioisufi.pageboard.sync/MailboxStore { // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore|null[0]
+    constructor <init>(kotlinx.coroutines/CoroutineScope, io.github.valerioisufi.pageboard.sync.iroh/RelayConfig, kotlin/Long = ...) // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore.<init>|<init>(kotlinx.coroutines.CoroutineScope;io.github.valerioisufi.pageboard.sync.iroh.RelayConfig;kotlin.Long){}[0]
+
+    final suspend fun open(): io.github.valerioisufi.pageboard.sync/MailboxSession // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore.open|open(){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore.Companion|null[0]
+        final const val ALPN // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore.Companion.ALPN|{}ALPN[0]
+            final fun <get-ALPN>(): kotlin/String // io.github.valerioisufi.pageboard.sync.iroh/IrohMailboxStore.Companion.ALPN.<get-ALPN>|<get-ALPN>(){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync.iroh/IrohSecret { // io.github.valerioisufi.pageboard.sync.iroh/IrohSecret|null[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.iroh/IrohSecret.toString|toString(){}[0]
 
@@ -55,8 +66,10 @@ final class io.github.valerioisufi.pageboard.sync.iroh/IrohTransport : io.github
 }
 
 final class io.github.valerioisufi.pageboard.sync.iroh/RelayConfig { // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig|null[0]
-    constructor <init>(kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ...) // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.String?){}[0]
+    constructor <init>(kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...) // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
 
+    final val store // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.store|{}store[0]
+        final fun <get-store>(): kotlin/String? // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.store.<get-store>|<get-store>(){}[0]
     final val token // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.token|{}token[0]
         final fun <get-token>(): kotlin/String? // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.token.<get-token>|<get-token>(){}[0]
     final val urls // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.urls|{}urls[0]
@@ -64,7 +77,8 @@ final class io.github.valerioisufi.pageboard.sync.iroh/RelayConfig { // io.githu
 
     final fun component1(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.component1|component1(){}[0]
     final fun component2(): kotlin/String? // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.component2|component2(){}[0]
-    final fun copy(kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ...): io.github.valerioisufi.pageboard.sync.iroh/RelayConfig // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.copy|copy(kotlin.collections.List<kotlin.String>;kotlin.String?){}[0]
+    final fun component3(): kotlin/String? // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.component3|component3(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...): io.github.valerioisufi.pageboard.sync.iroh/RelayConfig // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.copy|copy(kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.toString|toString(){}[0]
@@ -81,5 +95,6 @@ final object io.github.valerioisufi.pageboard.sync.iroh/IrohInternet : io.github
     final val isAvailable // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.isAvailable|{}isAvailable[0]
         final fun <get-isAvailable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.isAvailable.<get-isAvailable>|<get-isAvailable>(){}[0]
 
+    final fun mailboxStore(kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/MailboxStore? // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.mailboxStore|mailboxStore(kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String;kotlin.String){}[0]
     final fun network(io.github.valerioisufi.pageboard.sync/SyncEngine, kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/SyncNetwork // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.network|network(io.github.valerioisufi.pageboard.sync.SyncEngine;kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String){}[0]
 }

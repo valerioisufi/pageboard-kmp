@@ -40,7 +40,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -885,6 +887,61 @@ class MailboxSyncTest {
         // The engine goes on
         visit(bob, ChannelMailboxStore("secret", connect = work.serve(memory, "secret")))
         assertEquals("Waves", bob.title(notes))
+    }
+
+    // --- Phase 7: when the visits are made ---
+
+    @Test
+    fun theVisitsAreMadeAtTheStartPeriodicallyWhileAMemberIsAwayAndWhenAsked() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, _) = devices
+        val store = InMemoryMailboxStore()
+        val changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+        val visits = MailboxVisits(ada.engine, store, work, changes, firstDelayMs = 1_000, foregroundPeriodMs = 60_000, backgroundPeriodMs = 600_000, quietMs = 2_000)
+        visits.start()
+        runCurrent()
+        assertEquals(0, store.sessions)
+        advanceTimeBy(1_500)
+        assertEquals(1, store.sessions, "after the first round of connections")
+        assertEquals(1, assertNotNull(visits.last.value).offline, "Bob is away")
+        advanceTimeBy(60_500)
+        assertEquals(2, store.sessions, "every period while a member is away")
+        // A change settled: a visit
+        ada.rename(notes, "Waves")
+        changes.value = 1
+        advanceTimeBy(2_500)
+        assertEquals(3, store.sessions)
+        // The foreground; then the background, less often
+        visits.visitSoon()
+        advanceTimeBy(100)
+        assertEquals(4, store.sessions)
+        visits.inBackground(true)
+        advanceTimeBy(120_000)
+        assertEquals(4, store.sessions, "the period of the background")
+        // The store not reachable: said, and the engine goes on
+        store.reachable = false
+        assertNull(visits.beforeBackground())
+        assertNotNull(visits.failure.value)
+        store.reachable = true
+        assertNotNull(visits.beforeBackground())
+        assertNull(visits.failure.value)
+        visits.stop()
+    }
+
+    @Test
+    fun withEveryMemberConnectedTheVisitsAreNotPeriodic() = syncTest { work ->
+        val (_, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        exchange(ada, bob)
+        val store = InMemoryMailboxStore()
+        val visits = MailboxVisits(ada.engine, store, work, firstDelayMs = 1_000, foregroundPeriodMs = 60_000)
+        visits.start()
+        advanceTimeBy(1_500)
+        assertEquals(1, store.sessions)
+        assertEquals(0, assertNotNull(visits.last.value).offline)
+        advanceTimeBy(600_000)
+        assertEquals(1, store.sessions)
+        visits.stop()
     }
 
     private companion object {

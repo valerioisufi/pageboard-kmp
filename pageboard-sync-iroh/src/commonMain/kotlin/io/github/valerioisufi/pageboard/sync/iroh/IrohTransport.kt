@@ -30,12 +30,17 @@ import kotlinx.coroutines.withContext
  *
  * Without the iroh bridge on this platform ([isAvailable]), [start] fails.
  */
-public class IrohTransport(
+public class IrohTransport internal constructor(
     private val scope: CoroutineScope,
     private val secret: IrohSecret,
     private val relays: RelayConfig,
-    private val connectTimeoutMs: Long = 15_000
+    private val connectTimeoutMs: Long,
+    /** The protocol the endpoint answers and connects with: the synchronization's, or a store's ([IrohMailboxStore]). */
+    private val alpn: String
 ) : SyncTransport {
+    public constructor(scope: CoroutineScope, secret: IrohSecret, relays: RelayConfig, connectTimeoutMs: Long = 15_000) :
+        this(scope, secret, relays, connectTimeoutMs, ALPN)
+
     private val accepted = Channel<SyncChannel>(Channel.UNLIMITED)
     private val lock = SynchronizedObject()
     private val connections = mutableMapOf<String, Opened>()
@@ -73,7 +78,7 @@ public class IrohTransport(
         val bridge = bridge()
         address?.takeIf { endpoint() > 0 }?.let { return it }
         val number = withContext(IrohDispatcher) {
-            bridge.bind(secret.bytes, relays.bridgeRelays, relays.token.orEmpty(), ALPN).also {
+            bridge.bind(secret.bytes, relays.bridgeRelays, relays.token.orEmpty(), alpn).also {
                 if (it <= 0) throw SyncException("iroh: ${bridge.lastError()}")
             }
         }

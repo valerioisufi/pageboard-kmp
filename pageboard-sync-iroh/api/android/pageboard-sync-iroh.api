@@ -1,7 +1,19 @@
 public final class io/github/valerioisufi/pageboard/sync/iroh/IrohInternet : io/github/valerioisufi/pageboard/sync/InternetSync {
 	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/iroh/IrohInternet;
 	public fun isAvailable ()Z
+	public fun mailboxStore (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/MailboxStore;
 	public fun network (Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/SyncNetwork;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore : io/github/valerioisufi/pageboard/sync/MailboxStore {
+	public static final field ALPN Ljava/lang/String;
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore$Companion;
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;J)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore$Companion {
 }
 
 public final class io/github/valerioisufi/pageboard/sync/iroh/IrohSecret {
@@ -49,13 +61,15 @@ public final class io/github/valerioisufi/pageboard/sync/iroh/IrohTransport$Comp
 public final class io/github/valerioisufi/pageboard/sync/iroh/RelayConfig {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/util/List;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;
-	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStore ()Ljava/lang/String;
 	public final fun getToken ()Ljava/lang/String;
 	public final fun getUrls ()Ljava/util/List;
 	public fun hashCode ()I

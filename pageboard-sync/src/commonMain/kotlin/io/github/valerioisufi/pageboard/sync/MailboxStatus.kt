@@ -29,7 +29,7 @@ public class MailboxStatus internal constructor(
 
 /**
  * What a visit to the store did (see [SyncEngine.visit]): the mailboxes read, the records read,
- * left and refused, the entries taken and the ones waiting at its end.
+ * left and refused, the entries taken and the ones waiting at its end, the members not connected.
  */
 public class MailboxVisit internal constructor(
     public val mailboxes: Int,
@@ -37,7 +37,9 @@ public class MailboxVisit internal constructor(
     public val left: Int,
     public val refused: Int,
     public val taken: Int,
-    public val waiting: Int
+    public val waiting: Int,
+    /** The member devices of the accesses not connected to this one at the end of the visit (each once). */
+    public val offline: Int
 ) {
-    override fun toString(): String = "MailboxVisit(mailboxes=$mailboxes, read=$read, left=$left, refused=$refused, taken=$taken, waiting=$waiting)"
+    override fun toString(): String = "MailboxVisit(mailboxes=$mailboxes, read=$read, left=$left, refused=$refused, taken=$taken, waiting=$waiting, offline=$offline)"
 }
