@@ -621,6 +621,7 @@ final class io.github.valerioisufi.pageboard.canvas.controller/DocumentFind { //
     final fun close() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.close|close(){}[0]
     final fun next() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.next|next(){}[0]
     final fun open() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.open|open(){}[0]
+    final fun openWith(kotlin/String, kotlin/String? = ..., io.github.valerioisufi.pageboard.model.geometry/Rect? = ..., kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.openWith|openWith(kotlin.String;kotlin.String?;io.github.valerioisufi.pageboard.model.geometry.Rect?;kotlin.Boolean){}[0]
     final fun previous() // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.previous|previous(){}[0]
     final fun refresh(kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.refresh|refresh(kotlin.Boolean){}[0]
     final fun replace(kotlin/String) // io.github.valerioisufi.pageboard.canvas.controller/DocumentFind.replace|replace(kotlin.String){}[0]

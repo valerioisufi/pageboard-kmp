@@ -338,12 +338,19 @@ public class ContentSearch(
         }
         when (anchor) {
             is SearchAnchor.Document -> openDocument.open(anchor.documentId)
-            is SearchAnchor.Page -> openDocument.open(anchor.documentId) { controller ->
-                controller.pageManager.jumpToPage(
-                    pageId = anchor.pageId,
-                    pageNumber = anchor.pageNumber,
-                    bounds = anchor.bounds
-                )
+            is SearchAnchor.Page -> {
+                val query = queryFlow.value.trim()
+                openDocument.open(anchor.documentId) { controller ->
+                    controller.pageManager.jumpToPage(
+                        pageId = anchor.pageId,
+                        pageNumber = anchor.pageNumber,
+                        bounds = anchor.bounds
+                    )
+                    // The words looked for marked where the note holds them, the place nearest to the
+                    // result shown; a result found by its meaning only opens as above
+                    // (see docs/plans/handwriting-highlight.md)
+                    if (query.isNotEmpty()) controller.find.openWith(query, anchor.pageId, anchor.bounds)
+                }
             }
             is SearchAnchor.Lecture -> {
                 openDocument.open(anchor.documentId)

@@ -73,7 +73,7 @@ On `feat/handwriting-highlight`, cut from `feat/find-replace`, one commit a phas
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `InkWords`; `HandwritingFindSource` marking the words; tests (`InkWordsTest`: words drawn from shapes with gaps, a dotted i and a crossed t one word, too few groups, gaps not standing out; the source marking a word, a candidate on its line); the ABI of `pageboard-handwriting` recorded on purpose | Done |
-| 2 | `DocumentFind.openWith`; `ContentSearch.openAnchor` opening the bar; tests (`DocumentFindTest`: the nearest place current; `ContentSearchTest`: a literal query opens the bar, a query by meaning does not); the ABI of `pageboard-canvas` recorded on purpose; tried by hand in PencilNotes desktop (the ink of Windows) and on an emulator with Google Play services (ML Kit) on a scratch data directory | Planned |
+| 2 | `DocumentFind.openWith`; `ContentSearch.openAnchor` opening the bar; tests (`DocumentFindTest`: the nearest place current; `ContentSearchTest`: a literal query opens the bar, a query by meaning does not); the ABI of `pageboard-canvas` recorded on purpose; tried by hand in PencilNotes desktop (the ink of Windows) and on an emulator with Google Play services (ML Kit) on a scratch data directory | Done, not tried by hand |
 
 ### Phase 1 results
 
@@ -88,6 +88,17 @@ On `feat/handwriting-highlight`, cut from `feat/find-replace`, one commit a phas
 * Tests: `InkWordsTest` (two words, a dotted i and a crossed t one word, too few groups, gaps that
   do not stand out, one word, the words of a reading), `HandwritingFindSourceTest` (a word and a
   place over two words marked on their strokes).
+
+### Phase 2 results
+
+* `DocumentFind.openWith(text, pageId, near, closeIfNone)`: the bar opened on the text, the place of
+  the page nearest to `near` (by their centers) shown, else the first one; nothing found closes the
+  bar again.
+* `ContentSearch.openAnchor`: a result on a page opens the note at its place, as before, then the
+  bar on the query of the library; a result found by its meaning only leaves no bar.
+* Tests: `ContentSearchTest` (the bar open on the nearest place; a query by meaning closes it).
+* Not tried by hand: no reader runs for a `gradlew run` on the Mac (PencilKit reads for the packaged
+  application only), and no Windows or emulator with Google Play services here.
 
 ## Decisions
 

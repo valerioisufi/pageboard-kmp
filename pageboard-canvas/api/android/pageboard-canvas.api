@@ -250,6 +250,8 @@ public final class io/github/valerioisufi/pageboard/canvas/controller/DocumentFi
 	public final fun isSearching ()Z
 	public final fun next ()V
 	public final fun open ()V
+	public final fun openWith (Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/model/geometry/Rect;Z)V
+	public static synthetic fun openWith$default (Lio/github/valerioisufi/pageboard/canvas/controller/DocumentFind;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/model/geometry/Rect;ZILjava/lang/Object;)V
 	public final fun previous ()V
 	public final fun refresh (Z)V
 	public static synthetic fun refresh$default (Lio/github/valerioisufi/pageboard/canvas/controller/DocumentFind;ZILjava/lang/Object;)V

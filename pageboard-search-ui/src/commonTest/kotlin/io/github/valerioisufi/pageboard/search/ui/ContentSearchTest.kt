@@ -1,5 +1,9 @@
 package io.github.valerioisufi.pageboard.search.ui
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlin.test.assertFalse
+import io.github.valerioisufi.pageboard.canvas.controller.FindSource
+import io.github.valerioisufi.pageboard.canvas.controller.DocumentFind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import io.github.valerioisufi.pageboard.canvas.controller.PageboardController
@@ -184,6 +188,40 @@ class ContentSearchTest {
                 opener
             )
             assertEquals(Triple(doc.id, "lec-42", 125_000L), openedLecture)
+        }
+    }
+
+    @Test
+    fun aPageResultOpensTheFindBarOnTheWordsWhenTheNoteHoldsThem() = runTest(UnconfinedTestDispatcher()) {
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = backgroundScope)
+        val doc = Document(id = "doc-1", title = "Analisi 2").apply { addPage() }
+        val page = doc.pages[1]
+        val controller = PageboardController(document = doc, coroutineScope = backgroundScope)
+        // Two places of "rolle" on the page of the result, one near its bounds
+        controller.find.sources = listOf(FindSource { _, onPage, index, query ->
+            if (query != "rolle" || onPage.id != page.id) emptyList() else listOf(
+                DocumentFind.Match(onPage.id, index, "far", DocumentFind.Source.HANDWRITING, 0, 5, listOf(MmRect(10f, 10f, 30f, 20f))),
+                DocumentFind.Match(onPage.id, index, "near", DocumentFind.Source.HANDWRITING, 0, 5, listOf(MmRect(20f, 160f, 40f, 170f)))
+            )
+        })
+        SearchIndex(SearchIndex.MEMORY_PATH).use { index ->
+            val indexer = SearchIndexer(catalog = store, index = index, sources = emptyList(), quietMillis = 0L)
+            val contentSearch = ContentSearch(index = index, indexer = indexer, engine = SearchEngine(index))
+            val opener = DocumentOpener { _, then -> then(controller) }
+            val anchor = SearchAnchor.Page(documentId = doc.id, pageId = page.id, pageNumber = 2, bounds = MmRect(20f, 150f, 180f, 200f))
+
+            contentSearch.onQueryChange("Rolle")
+            contentSearch.openAnchor(anchor, opener)
+            advanceUntilIdle()
+            assertTrue(controller.find.isOpen)
+            assertEquals("near", controller.find.matches[controller.find.current].elementId, "the place nearest to the result")
+
+            // Found by its meaning only: the bar closes again
+            controller.find.close()
+            contentSearch.onQueryChange("derivative theorem")
+            contentSearch.openAnchor(anchor, opener)
+            advanceUntilIdle()
+            assertFalse(controller.find.isOpen)
         }
     }
 

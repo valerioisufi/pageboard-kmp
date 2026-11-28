@@ -175,14 +175,48 @@ public class DocumentFind internal constructor(private val controller: Pageboard
      * else (the document changed) the place shown before kept, the view where it is.
      */
     public fun refresh(jump: Boolean = true) {
-        refresh(jump, resumeAt = null)
+        refresh(jump, choose = null)
     }
 
     /**
      * [refresh], the place shown after it the first one [resumeAt] takes (going round to the first
-     * one), shown on screen, when [resumeAt] is given.
+     * one), shown on screen.
      */
-    private fun refresh(jump: Boolean, resumeAt: ((Match) -> Boolean)?) {
+    private fun refresh(jump: Boolean, resumeAt: (Match) -> Boolean) {
+        refresh(jump, choose = { found -> found.indexOfFirst(resumeAt).takeIf { it >= 0 } ?: 0 })
+    }
+
+    /**
+     * Opens the bar on [text] (see `docs/plans/handwriting-highlight.md`): the place shown the one
+     * of the page [pageId] nearest to [near] (its center), else the first one; when nothing is found
+     * the bar closes again if [closeIfNone], so a note opened for something it does not hold
+     * literally (found by its meaning) opens as before.
+     */
+    public fun openWith(text: String, pageId: String? = null, near: Rect? = null, closeIfNone: Boolean = true) {
+        if (!isOpen) controller.session.addObserver(observer)
+        isOpen = true
+        query = text
+        refresh(jump = false, choose = { found ->
+            val onPage = found.withIndex().filter { it.value.pageId == pageId }
+            if (onPage.isEmpty() || near == null) {
+                onPage.firstOrNull()?.index ?: 0
+            } else {
+                onPage.minBy { (_, match) -> distance(match.bounds, near) }.index
+            }
+        }, onNone = { if (closeIfNone) close() })
+    }
+
+    private fun distance(a: Rect, b: Rect): Float {
+        val dx = (a.left + a.right) / 2f - (b.left + b.right) / 2f
+        val dy = (a.top + a.bottom) / 2f - (b.top + b.bottom) / 2f
+        return dx * dx + dy * dy
+    }
+
+    /**
+     * [refresh], the place shown after it the one [choose] picks among those found, shown on screen,
+     * when [choose] is given; [onNone] called when nothing is found.
+     */
+    private fun refresh(jump: Boolean, choose: ((List<Match>) -> Int)?, onNone: () -> Unit = {}) {
         job?.cancel()
         val wanted = fold(query.trim())
         val before = matches.getOrNull(current)
@@ -191,6 +225,7 @@ public class DocumentFind internal constructor(private val controller: Pageboard
         if (wanted.isEmpty()) {
             isSearching = false
             controller.requestRedraw()
+            onNone()
             return
         }
         isSearching = true
@@ -208,8 +243,8 @@ public class DocumentFind internal constructor(private val controller: Pageboard
                 yield()
             }
             matches = found
-            if (resumeAt != null) {
-                if (found.isNotEmpty()) show(found.indexOfFirst(resumeAt).takeIf { it >= 0 } ?: 0)
+            if (choose != null) {
+                if (found.isNotEmpty()) show(choose(found).coerceIn(found.indices))
             } else if (!jump) {
                 // The same place, or the first one after where it was
                 current = if (before == null || found.isEmpty()) -1 else found.indexOfFirst {
@@ -221,6 +256,7 @@ public class DocumentFind internal constructor(private val controller: Pageboard
             if (current >= found.size) current = found.lastIndex
             isSearching = false
             controller.requestRedraw()
+            if (found.isEmpty()) onNone()
         }
     }
 
