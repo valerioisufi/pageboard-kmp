@@ -90,7 +90,7 @@ On `feat/page-to-text`, one commit a phase.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `ReadingOrder`; `PageConversion` (read, the text box, the replacement); tests (`ReadingOrderTest`: rows, two columns, a block across the columns; `PageConversionTest` with a reader of the tests: the paragraphs in order, a formula block as `$$…$$`, a block kept as ink left, the drawings left, one undo, a read-only document unchanged); the ABI of `pageboard-handwriting` and `-handwriting-ui` recorded on purpose | Done |
-| 2 | `EditorExtension.pageActions` in the two menus; `PageConversionDialog`; the action added by `handwritingEditorExtension`; the strings in the seven languages; tests of the menus (`CanvasContextMenuTest`); the screenshots of the preview recorded in the Docker image; the ABI of `pageboard-ui` recorded on purpose; tried by hand on a scratch data directory where a reader runs | Planned |
+| 2 | `EditorExtension.pageActions` in the two menus; `PageConversionDialog`; the action added by `handwritingEditorExtension`; the strings in the seven languages; tests of the menus; the screenshots of the preview recorded in the Docker image; the ABI of `pageboard-ui` recorded on purpose; tried by hand on a scratch data directory where a reader runs | Done, not tried by hand |
 
 ### Phase 1 results
 
@@ -108,6 +108,24 @@ On `feat/page-to-text`, one commit a phase.
   columns, a date in a corner, none or one), `PageConversionTest` (three blocks in order into one
   text box at their place, one undo; a formula and a block kept as ink; a block not read; a read-only
   document).
+
+### Phase 2 results
+
+* `EditorExtension.pageActions` (`(context, pageIndex) -> List<Command>`, a new open member, combined
+  as the others): after "Edit background" in the context menu of a page on the canvas, and in the
+  menu of a card of the grid; `EditorScreen` and `DocumentScreen` give them to both.
+* `handwritingEditorExtension` adds "Convert page to text" (enabled when the device reads the
+  language, the page has strokes of writing and the document may be changed);
+  `PageConversionSheet` reads the page as the preview shows (`PageConversionDialog`): the blocks as
+  they are read, each with Text, Formula or Keep as ink and its text or LaTeX to edit; Convert makes
+  the one text box. The strings in the seven languages.
+* Not done: the formula drawn under its field (no composable of `pageboard-ui` draws a formula
+  alone: the text box shows it once converted, and one undo takes it back), and the block outlined
+  on a thumbnail of the page (the preview names the blocks by their number, in reading order).
+* Tests: `AdaptiveScreenshotTest.editorContextMenuPageActions` (the action of an extension in the
+  context menu of a page, its screenshot), `ConversionScreenshotTest.thePreviewOfAPage` (the
+  screenshots `convert-page`, light and dark).
+* Not tried by hand: no reader runs here for `gradlew run`.
 
 ## Decisions
 

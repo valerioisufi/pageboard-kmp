@@ -70,6 +70,13 @@ public abstract class EditorExtension {
     public open val findSources: (context: EditorContext) -> List<FindSource> get() = { emptyList() }
 
     /**
+     * The actions of the extension on the page at an index (e.g. "Convert page to text", see
+     * `docs/plans/page-to-text.md`): in the context menu of the page on the canvas and in the menu of
+     * its card in the grid of the pages.
+     */
+    public open val pageActions: (context: EditorContext, pageIndex: Int) -> List<Command> get() = { _, _ -> emptyList() }
+
+    /**
      * The contributions of this extension followed by those of [other]: toolbar actions, commands,
      * panels, actions of the page grid and of the selection in this order, [other]'s overlay drawn over this one, the
      * note of the read only documents of this one if it has one, the suggestion of this one if it
@@ -96,6 +103,7 @@ public class EditorExtensionBuilder internal constructor() {
     private var selectionActions: ((EditorContext) -> List<Command>)? = null
     private var textSuggestions: TextSuggester? = null
     private var findSources: ((EditorContext) -> List<FindSource>)? = null
+    private var pageActions: ((EditorContext, Int) -> List<Command>)? = null
 
     /** See [EditorExtension.toolbarActions]. */
     public fun toolbarActions(content: @Composable RowScope.(context: EditorContext) -> Unit) {
@@ -142,6 +150,11 @@ public class EditorExtensionBuilder internal constructor() {
         findSources = of
     }
 
+    /** See [EditorExtension.pageActions]. */
+    public fun pageActions(of: (context: EditorContext, pageIndex: Int) -> List<Command>) {
+        pageActions = of
+    }
+
     internal fun build(): EditorExtension {
         val toolbar = toolbarActions
         val overlay = canvasOverlay
@@ -152,6 +165,7 @@ public class EditorExtensionBuilder internal constructor() {
         val onSelection = selectionActions
         val suggester = textSuggestions
         val sourcesOf = findSources
+        val onPage = pageActions
         return object : EditorExtension() {
             override val toolbarActions get() = toolbar ?: super.toolbarActions
             override val canvasOverlay get() = overlay ?: super.canvasOverlay
@@ -162,6 +176,7 @@ public class EditorExtensionBuilder internal constructor() {
             override val selectionActions get() = onSelection ?: super.selectionActions
             override val textSuggestions get() = suggester
             override val findSources get() = sourcesOf ?: super.findSources
+            override val pageActions get() = onPage ?: super.pageActions
         }
     }
 }
@@ -182,6 +197,7 @@ private class CombinedExtension(private val first: EditorExtension, private val 
     override val pageGridActions: (EditorContext) -> List<Command> = { context -> first.pageGridActions(context) + second.pageGridActions(context) }
     override val selectionActions: (EditorContext) -> List<Command> = { context -> first.selectionActions(context) + second.selectionActions(context) }
     override val findSources: (EditorContext) -> List<FindSource> = { context -> first.findSources(context) + second.findSources(context) }
+    override val pageActions: (EditorContext, Int) -> List<Command> = { context, index -> first.pageActions(context, index) + second.pageActions(context, index) }
 
     // The suggestion of the first extension, else of the second
     override val textSuggestions: TextSuggester? = when {

@@ -133,6 +133,8 @@ import org.jetbrains.compose.resources.stringResource
  *   export), in the bar of its selection.
  * @param selectionActions actions contributed on the elements selected (e.g. a conversion), in the
  *   context menu of the selection.
+ * @param pageActions actions contributed on the page at an index (e.g. its conversion into text), in
+ *   the context menu of the page and the menu of its card in the grid.
  * @param location where the document is (its folder), shown under its title.
  * @param readOnlyNote why the document may only be read (e.g. who decides who edits), if known.
  * @param renamer renames the document from its title and the command "Rename…" (none: the title
@@ -153,6 +155,7 @@ internal fun DocumentScreen(
     extraCommands: List<Command> = emptyList(),
     pageGridActions: List<Command> = emptyList(),
     selectionActions: List<Command> = emptyList(),
+    pageActions: (Int) -> List<Command> = { emptyList() },
     location: String? = null,
     readOnlyNote: @Composable () -> String? = { null },
     renamer: DocumentRenamer? = null
@@ -161,7 +164,7 @@ internal fun DocumentScreen(
     // windows opened over it (menus, popovers, dialogs)
     val hiddenBars = immersiveSystemBars()
     CompositionLocalProvider(LocalPageboardEngines provides controller.engines, LocalHiddenSystemBars provides hiddenBars) {
-        DocumentScreenContent(controller, onNavigateBack, modifier, isLoading, toolbarActions, panels, canvasOverlay, extraCommands, pageGridActions, selectionActions, location, readOnlyNote, renamer)
+        DocumentScreenContent(controller, onNavigateBack, modifier, isLoading, toolbarActions, panels, canvasOverlay, extraCommands, pageGridActions, selectionActions, pageActions, location, readOnlyNote, renamer)
     }
 }
 
@@ -178,6 +181,7 @@ private fun DocumentScreenContent(
     extraCommands: List<Command>,
     pageGridActions: List<Command>,
     selectionActions: List<Command>,
+    pageActions: (Int) -> List<Command>,
     location: String?,
     readOnlyNote: @Composable () -> String?,
     renamer: DocumentRenamer?
@@ -431,6 +435,7 @@ private fun DocumentScreenContent(
                                 controller = controller,
                                 commands = commands,
                                 selectionActions = selectionActions,
+                                pageActions = pageActions,
                                 onEditPageBackground = { showSinglePageConfigurator = true }
                             )
 
@@ -513,6 +518,7 @@ private fun DocumentScreenContent(
                     controller = controller,
                     commands = commands,
                     extensionActions = pageGridActions,
+                    pageActions = pageActions,
                     onEditPageBackground = { configuredPageIds = null; showSinglePageConfigurator = true },
                     onEditPagesBackground = { ids -> configuredPageIds = ids; showSinglePageConfigurator = true }
                 )

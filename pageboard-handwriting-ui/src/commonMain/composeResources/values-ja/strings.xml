@@ -7,4 +7,12 @@
     <string name="handwriting_action_convert">変換</string>
     <string name="handwriting_action_cancel">キャンセル</string>
     <string name="handwriting_live_convert">テキストに変換: %1$s</string>
+    <string name="handwriting_convert_page">ページをテキストに変換</string>
+    <string name="handwriting_reading_page">ページを読み取り中…</string>
+    <string name="handwriting_block">ブロック %1$d</string>
+    <string name="handwriting_block_text">テキスト</string>
+    <string name="handwriting_block_formula">数式</string>
+    <string name="handwriting_block_ink">手書きのまま</string>
+    <string name="handwriting_formula_latex">数式の LaTeX</string>
+    <string name="handwriting_nothing_on_page">このページからは何も読み取れませんでした。テキストか数式を選んで入力してください。</string>
 </resources>

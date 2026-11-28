@@ -90,4 +90,27 @@ class ConversionScreenshotTest {
             }
         }
     }
+
+    /** The preview of the conversion of a page: a title, a paragraph, a formula, a drawing kept as ink. */
+    @Test
+    fun thePreviewOfAPage() {
+        for (dark in listOf(false, true)) {
+            runDesktopComposeUiTest(width = 560, height = 720) {
+                val blocks = listOf(
+                    EditedBlock(ConvertedBlock(emptyList(), InkReading("Limits"), ConvertedBlock.Kind.TEXT)),
+                    EditedBlock(ConvertedBlock(emptyList(), InkReading("A function is continuous at a point when its limit is its value"), ConvertedBlock.Kind.TEXT)),
+                    EditedBlock(ConvertedBlock(emptyList(), InkReading("lim f(x) = f(a)"), ConvertedBlock.Kind.FORMULA)).apply { latex = "\\lim_{x \\to a} f(x) = f(a)" },
+                    EditedBlock(ConvertedBlock(emptyList(), null, ConvertedBlock.Kind.INK))
+                )
+                setContent {
+                    PageboardTheme(darkTheme = dark, dynamicColor = false) {
+                        Box(modifier = Modifier.fillMaxSize().background(LocalCanvasColors.current.desk))
+                        PageConversionDialog(read = true, blocks = blocks, canConvert = true, onConvert = {}, onDismiss = {})
+                    }
+                }
+                waitForIdle()
+                captureToImage().captureRoboImage("screenshots/convert-page-${if (dark) "dark" else "light"}.png")
+            }
+        }
+    }
 }

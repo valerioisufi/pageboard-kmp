@@ -7,4 +7,12 @@
     <string name="handwriting_action_convert">변환</string>
     <string name="handwriting_action_cancel">취소</string>
     <string name="handwriting_live_convert">텍스트로 변환: %1$s</string>
+    <string name="handwriting_convert_page">페이지를 텍스트로 변환</string>
+    <string name="handwriting_reading_page">페이지 읽는 중…</string>
+    <string name="handwriting_block">블록 %1$d</string>
+    <string name="handwriting_block_text">텍스트</string>
+    <string name="handwriting_block_formula">수식</string>
+    <string name="handwriting_block_ink">손글씨로 유지</string>
+    <string name="handwriting_formula_latex">수식의 LaTeX</string>
+    <string name="handwriting_nothing_on_page">이 페이지에서 읽은 내용이 없습니다. 텍스트나 수식을 선택하고 입력하세요.</string>
 </resources>

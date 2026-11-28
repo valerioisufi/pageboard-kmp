@@ -186,6 +186,7 @@ internal fun CanvasContextMenu(
     controller: PageboardController,
     commands: EditorCommands,
     selectionActions: List<Command> = emptyList(),
+    pageActions: (Int) -> List<Command> = { emptyList() },
     onEditPageBackground: () -> Unit
 ) {
     val position = controller.contextMenuPosition
@@ -317,6 +318,23 @@ internal fun CanvasContextMenu(
                     onEditPageBackground()
                 }
             )
+            // The actions of the extensions on the page (e.g. its conversion into text)
+            val extensionActions = remember(position) { pageActions(pageManager.contextMenuTargetPageIndex) }
+            if (extensionActions.isNotEmpty()) {
+                MenuDivider()
+                for (command in extensionActions) {
+                    MenuItem(
+                        text = command.label(),
+                        icon = command.icon?.invoke(),
+                        enabled = command.isEnabled(),
+                        destructive = command.destructive,
+                        onClick = {
+                            controller.dismissContextMenu()
+                            command.performIfEnabled()
+                        }
+                    )
+                }
+            }
         }
     }
 }

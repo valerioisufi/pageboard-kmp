@@ -12,6 +12,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.valerioisufi.pageboard.canvas.controller.PageboardController
 import io.github.valerioisufi.pageboard.model.text.RichTextParser
+import io.github.valerioisufi.pageboard.ui.command.Command
 import io.github.valerioisufi.pageboard.ui.adaptive.AdaptiveRoot
 import io.github.valerioisufi.pageboard.ui.command.CommandRoot
 import io.github.valerioisufi.pageboard.ui.extension.EditorContext
@@ -61,6 +62,9 @@ public fun EditorScreen(
             val extensionPanels = remember(extension, context) { extension?.panels?.invoke(context).orEmpty() }
             val extensionPageGridActions = remember(extension, context) { extension?.pageGridActions?.invoke(context).orEmpty() }
             val extensionSelectionActions = remember(extension, context) { extension?.selectionActions?.invoke(context).orEmpty() }
+            val extensionPageActions: (Int) -> List<Command> = remember(extension, context) {
+                { index -> extension?.pageActions?.invoke(context, index).orEmpty() }
+            }
             // The places the extensions find, given to the search of the document while it is shown
             DisposableEffect(extension, context) {
                 controller.find.sources = extension?.findSources?.invoke(context).orEmpty()
@@ -79,6 +83,7 @@ public fun EditorScreen(
                     extraCommands = extensionCommands,
                     pageGridActions = extensionPageGridActions,
                     selectionActions = extensionSelectionActions,
+                    pageActions = extensionPageActions,
                     readOnlyNote = { extension?.readOnlyNote?.invoke(context) },
                     renamer = renamer
                 )

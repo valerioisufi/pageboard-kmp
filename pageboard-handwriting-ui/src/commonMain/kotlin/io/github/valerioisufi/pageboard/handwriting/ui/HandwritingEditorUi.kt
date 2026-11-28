@@ -24,6 +24,7 @@ import io.github.valerioisufi.pageboard.handwriting.InkReading
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.Res
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_action_cancel
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_action_convert
+import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_convert_page
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_convert_to_text
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_nothing_read
 import io.github.valerioisufi.pageboard.handwriting.ui.generated.resources.handwriting_other_readings
@@ -38,8 +39,8 @@ import io.github.valerioisufi.pageboard.ui.theme.PageboardIcons
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The conversion of handwriting in the editor: "Convert to text" in the context menu of a
- * selection of strokes, offered when the device reads the language of the notes, and the sheet
+ * The conversion of handwriting in the editor: "Convert page to text" in the menus of a page
+ * ([PageConversion]), "Convert to text" in the context menu of a selection of strokes, offered when the device reads the language of the notes, and the sheet
  * that shows the reading, editable, with the other readings, before the strokes are replaced by the
  * text box as one change to undo ([HandwritingConversion]); with [findSource], the places of the
  * handwriting read found by the search of the document; with [liveReading], the line just written
@@ -51,7 +52,22 @@ public fun handwritingEditorExtension(
     liveReading: LiveReading? = null
 ): EditorExtension {
     val state = ConversionState()
+    val pages = PageConversion(conversion)
+    val pageState = PageConversionState()
     return EditorExtension {
+        // The whole page into one text box (see docs/plans/page-to-text.md)
+        pageActions { context, pageIndex ->
+            listOf(
+                Command(
+                    id = "handwriting.convertPage",
+                    label = { stringResource(Res.string.handwriting_convert_page) },
+                    icon = { rememberVectorPainter(PageboardIcons.Text) },
+                    group = CommandGroup.EDIT,
+                    isEnabled = { state.readsText && !context.document.isReadOnly && pages.hasWriting(context.document.document, pageIndex) },
+                    perform = { pageState.pending = PageConversionState.Pending(context.documentId, pageIndex) }
+                )
+            )
+        }
         if (findSource != null) findSources { listOf(findSource) }
         selectionActions { context ->
             listOf(
@@ -69,6 +85,7 @@ public fun handwritingEditorExtension(
             // Checked again at each selection: a reader may read only at times (PencilKit, in the foreground)
             LaunchedEffect(conversion, context.edits.selection?.strokeIds) { state.readsText = conversion.readsText() }
             ConversionSheet(state, conversion, context)
+            PageConversionSheet(pageState, pages, context)
             if (liveReading != null) {
                 val scope = rememberCoroutineScope()
                 DisposableEffect(liveReading, context) {

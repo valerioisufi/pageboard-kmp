@@ -7,4 +7,12 @@
     <string name="handwriting_action_convert">Convertir</string>
     <string name="handwriting_action_cancel">Annuler</string>
     <string name="handwriting_live_convert">Convertir en texte : %1$s</string>
+    <string name="handwriting_convert_page">Convertir la page en texte</string>
+    <string name="handwriting_reading_page">Lecture de la page…</string>
+    <string name="handwriting_block">Bloc %1$d</string>
+    <string name="handwriting_block_text">Texte</string>
+    <string name="handwriting_block_formula">Formule</string>
+    <string name="handwriting_block_ink">Garder manuscrit</string>
+    <string name="handwriting_formula_latex">LaTeX de la formule</string>
+    <string name="handwriting_nothing_on_page">Rien n’a été lu sur cette page : choisissez Texte ou Formule et écrivez-le.</string>
 </resources>

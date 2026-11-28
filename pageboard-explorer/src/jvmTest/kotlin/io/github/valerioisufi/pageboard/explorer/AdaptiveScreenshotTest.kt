@@ -35,6 +35,9 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import io.github.valerioisufi.pageboard.ui.command.CommandGroup
+import io.github.valerioisufi.pageboard.ui.command.Command
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import androidx.compose.ui.test.onRoot
@@ -155,6 +158,22 @@ class AdaptiveScreenshotTest {
     fun editorContextMenu() = capture("editor-context-menu", ReferenceWindow.TABLET_LANDSCAPE, dark = false, clipboard = "Copied elsewhere") { viewModels ->
         openNote(viewModels)
         runOnIdle { viewModels.controller().contextMenuPosition = Offset(760f, 420f) }
+    }
+
+    /**
+     * The context menu of a page with the action of an extension on it (see
+     * `docs/plans/page-to-text.md`), after the actions of the page.
+     */
+    @Test
+    fun editorContextMenuPageActions() = capture(
+        "editor-context-menu-page-actions", ReferenceWindow.TABLET_LANDSCAPE, dark = false,
+        extension = EditorExtension {
+            pageActions { _, _ -> listOf(Command("convert-page", { "Convert page to text" }, CommandGroup.EDIT, icon = { rememberVectorPainter(PageboardIcons.Text) }) {}) }
+        }
+    ) { viewModels ->
+        openNote(viewModels)
+        runOnIdle { viewModels.controller().contextMenuPosition = Offset(760f, 420f) }
+        onNodeWithText("Convert page to text").assertExists()
     }
 
     /**

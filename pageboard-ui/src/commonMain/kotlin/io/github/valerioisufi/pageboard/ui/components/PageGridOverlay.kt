@@ -108,6 +108,7 @@ import org.jetbrains.compose.resources.stringResource
  * all of them.
  *
  * @param commands the commands of the editor, copying and pasting the pages (none: no copy).
+ * @param pageActions the actions of the extensions on the page at an index, in the menu of its card.
  * @param onEditPageBackground opens the template configurator of the page at the given index.
  * @param onEditPagesBackground opens the template configurator of several pages (their
  *   identifiers, the grid closed then).
@@ -119,6 +120,7 @@ internal fun PageGridOverlay(
     modifier: Modifier = Modifier,
     commands: EditorCommands? = null,
     extensionActions: List<Command> = emptyList(),
+    pageActions: (Int) -> List<Command> = { emptyList() },
     onEditPageBackground: (Int) -> Unit = {},
     onEditPagesBackground: (List<String>) -> Unit = {}
 ) {
@@ -503,6 +505,17 @@ internal fun PageGridOverlay(
                                             editBackground(targets)
                                         }
                                     )
+                                    for (command in remember(index) { pageActions(index) }) {
+                                        MenuItem(
+                                            text = command.label(),
+                                            icon = command.icon?.invoke(),
+                                            enabled = command.isEnabled(),
+                                            onClick = {
+                                                menuExpanded = false
+                                                command.performIfEnabled()
+                                            }
+                                        )
+                                    }
                                     if (pageManager.canDeletePages(targets)) {
                                         MenuDivider()
                                         MenuItem(
