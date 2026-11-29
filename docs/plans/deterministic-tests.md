@@ -93,7 +93,7 @@ around real threads) finds, besides polling loops with a bound (`while (!x) dela
 |---|---|---|
 | 1 | This plan | Done, approved 2026-11-29 |
 | 2 | Gestures on virtual time: `LayerGesturesTest`, `ShapeGesturesTest` | Done: with the clock advanced less than the timers (100 ms) both tests fail, with the time of the gesture they pass; no `Thread.sleep` left in them |
-| 3 | Waits on events: `LectureRecorderTest`, `LectureSharingTest`, `WritingSuggestionsTest`, `TileScreenTest`, `CatalogQueriesTest` | |
+| 3 | Waits on events: `LectureRecorderTest`, `LectureSharingTest`, `WritingSuggestionsTest`, `TileScreenTest`, `CatalogQueriesTest` | Done: `LectureRecorderTest` waits for `onFinished` (after the save); the waits of `LectureSharingTest` named, 60 s, the state of both devices in the message (checked with a bound of 1 ms); its wait for `sharing.json` read the file before it was there (a `FileNotFoundException` that ends the wait at once: the failure of Windows, likely, where the file is replaced in two steps); `WritingSuggestionsTest` waits until the suggester completes "Dij"; `TileScreenTest` waits until the tiles on screen are ready, then for the rasterizations to stop, 30 s each (green three times in a row); `CatalogQueriesTest` waits for the first list of each collector and for the queries of the change before its quiet time |
 | 4 | The network tests: `runBlocking`, named waits with the state, one outer bound (`LanSyncTest`, `IrohSyncControllerTest`, `IrohRelayTest`, `IrohSyncTest`, `IrohTransportTest`) | |
 | 5 | The hangs found on the runners (temporary repeat job), their cause fixed, the job removed | |
 | 6 | `./gradlew jvmTest` green here three times in a row; the runs of the pull request green, linked here | |

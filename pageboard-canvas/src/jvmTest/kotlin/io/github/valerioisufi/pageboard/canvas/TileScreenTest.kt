@@ -39,19 +39,6 @@ class TileScreenTest {
         val doc = Document("doc", "Doc")
         val canvas = Canvas(ImageBitmap(64, 64))
 
-        // Draw frames until nothing is rasterized anymore (bounded in time)
-        var last = -1
-        var stableFrames = 0
-        var frames = 0
-        while (stableFrames < 5 && frames < 100) {
-            manager.drawTiles(canvas, camera, viewport, doc, listOf(pageRect))
-            Thread.sleep(100)
-            val now = rasterized.get()
-            if (now == last) stableFrames++ else stableFrames = 0
-            last = now
-            frames++
-        }
-
         val lod = TilePyramid.calculateLod(scale)
         val visible = TilePyramid.getPageIntersectingTileRange(
             originX - pageRect.left, originY - pageRect.top,
@@ -59,11 +46,33 @@ class TileScreenTest {
             pageRect.width, pageRect.height, lod
         )
         assertTrue(visible.count * TilePyramid.TILE_SIZE * TilePyramid.TILE_SIZE * 4 > 32 * 1024 * 1024)
-        assertTrue(stableFrames >= 5, "tiles are still rasterized after $frames frames ($last tiles)")
-        visible.forEach { col, row ->
-            val tile = manager.tileCache.get(TileKey(doc.pages[0].renderKey, lod, col, row))
-            assertEquals(TileState.READY, tile?.state, "tile $col,$row")
+        fun notReady(): List<String> = buildList {
+            visible.forEach { col, row ->
+                val tile = manager.tileCache.get(TileKey(doc.pages[0].renderKey, lod, col, row))
+                if (tile?.state != TileState.READY) add("$col,$row")
+            }
         }
+
+        // Frames until every tile on screen is rasterized (on other threads, in real time)
+        val deadline = System.currentTimeMillis() + 30_000L
+        while (notReady().isNotEmpty() && System.currentTimeMillis() < deadline) {
+            manager.drawTiles(canvas, camera, viewport, doc, listOf(pageRect))
+            Thread.sleep(20)
+        }
+        assertEquals(emptyList(), notReady(), "the tiles on screen rasterized within 30 s")
+
+        // Kept: the rasterizations stop (the ones around the screen too), the tiles on screen stay
+        var quietFrames = 0
+        var last = rasterized.get()
+        while (quietFrames < 5 && System.currentTimeMillis() < deadline + 30_000L) {
+            manager.drawTiles(canvas, camera, viewport, doc, listOf(pageRect))
+            Thread.sleep(100)
+            val now = rasterized.get()
+            if (now == last) quietFrames++ else quietFrames = 0
+            last = now
+        }
+        assertTrue(quietFrames >= 5, "tiles are still rasterized after 30 s ($last tiles)")
+        assertEquals(emptyList(), notReady())
         manager.cleanup()
     }
 

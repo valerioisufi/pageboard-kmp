@@ -14,6 +14,7 @@ import io.github.valerioisufi.pageboard.store.room.db.PAGEBOARD_DATABASE_MIGRATI
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
 import io.github.valerioisufi.pageboard.store.testing.SyntheticDocuments
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -23,9 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /**
  * The queries of the library while a note is written: run once for all their collectors, as many
@@ -51,15 +55,21 @@ class CatalogQueriesTest {
         val open = assertNotNull(documents.open(notebook.id))
 
         val collectors = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        repeat(5) { collectors.launch { store.documents.collect {} } }
-        repeat(3) { collectors.launch { store.folders.collect {} } }
-        repeat(2) { collectors.launch { store.trash.collect {} } }
+        // Each collector counted once it has its first list
+        val started = AtomicInteger()
+        fun <T> CoroutineScope.collectAll(flow: Flow<T>) = launch { flow.collectIndexed { i, _ -> if (i == 0) started.incrementAndGet() } }
+        repeat(5) { collectors.collectAll(store.documents) }
+        repeat(3) { collectors.collectAll(store.folders) }
+        repeat(2) { collectors.collectAll(store.trash) }
+        withTimeout(20_000) { while (started.get() < 10) delay(20) }
         settle(driver)
 
         driver.reset()
         val page = open.edit { it.document.pages.last() }
         open.edit { session -> session.submit(AddElements.of(page, listOf(stroke()))) }
         open.flush()
+        // The queries of the change run, then nothing more for a while
+        withTimeout(20_000) { while (driver.runsOf("AS hasPdf") == 0 || driver.runsOf("SELECT * FROM documents ORDER BY") == 0) delay(20) }
         settle(driver)
         assertEquals(1, driver.runsOf("AS hasPdf"), "the documents with their content, once")
         assertEquals(1, driver.runsOf("SELECT * FROM documents ORDER BY"), "the documents, once")
@@ -76,7 +86,11 @@ class CatalogQueriesTest {
         database.close()
     }
 
-    /** Waits for the statements to stop (the flows of the library caught up). */
+    /**
+     * Waits for the statements to stop a while (the flows of the library caught up). The queries
+     * expected are waited for before it: on a slow machine this quiet time can only find a query
+     * run too often, never miss one.
+     */
     private suspend fun settle(driver: CountingSQLiteDriver) {
         do {
             val before = driver.statements

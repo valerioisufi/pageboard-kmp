@@ -23,6 +23,8 @@ import io.github.valerioisufi.pageboard.store.InMemoryKeyValueStorage
 import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.ui.extension.EditorContext
+import io.github.valerioisufi.pageboard.ui.extension.TextBeingWritten
+import io.github.valerioisufi.pageboard.ui.extension.TextSuggester
 import io.github.valerioisufi.pageboard.ui.screen.EditorScreen
 import io.github.valerioisufi.pageboard.ui.theme.PageboardTheme
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +83,7 @@ class WritingSuggestionsTest {
             withTimeout(10_000) { search.index.revision.first { search.index.texts(id, setOf(SearchChunkKind.PDF)).isNotEmpty() } }
             checkNotNull(documents.open(id))
         }
+        suggester = checkNotNull(search.editorExtension.textSuggestions)
         val controller = PageboardController(document = open.document, coroutineScope = scope, persistence = store.persistence, sharedSession = open.session)
         controller.updateTextSuggestionsEnabled(enabled)
         runDesktopComposeUiTest(width = 1200, height = 900) {
@@ -106,17 +109,26 @@ class WritingSuggestionsTest {
         }
     }
 
-    /** Asks once, so that the words of the document are built, and lets them be built. */
-    private fun DesktopComposeUiTest.warmUp() {
+    /** The suggester of the scene shown. */
+    private lateinit var suggester: TextSuggester
+
+    /**
+     * Asks once, so that the words of the document are built, and waits until they are: the
+     * suggester completes "Dij" (built on another thread, in real time).
+     */
+    private fun DesktopComposeUiTest.warmUp(controller: PageboardController) {
         type("Dij")
         pause()
-        Thread.sleep(300)
+        val context = EditorContext(controller)
+        waitUntil("the words of the document built", timeoutMillis = 20_000) {
+            runBlocking { suggester.suggest(context, TextBeingWritten("Dij", 3, 0, null)) } != null
+        }
         type(" ")
     }
 
     @Test
     fun aWordOfTheSlidesIsSuggestedAndTakenByTab() = scene(enabled = true) { controller ->
-        warmUp()
+        warmUp(controller)
         type("il cammino di Dij")
         pause()
         tab()
@@ -125,7 +137,7 @@ class WritingSuggestionsTest {
 
     @Test
     fun aWordAtTheEndOfALineInTheMiddleIsSuggestedAndTakenThere() = scene(enabled = true) { controller ->
-        warmUp()
+        warmUp(controller)
         type("il cammino di Dij\nla riga dopo")
         // The caret at the end of the first line
         runOnIdle {
@@ -140,7 +152,7 @@ class WritingSuggestionsTest {
 
     @Test
     fun turnedOffNothingIsSuggested() = scene(enabled = false) { controller ->
-        warmUp()
+        warmUp(controller)
         type("il cammino di Dij")
         pause()
         tab()
