@@ -10,28 +10,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 class IrohTransportTest {
 
-    /** Runs [block] in real time, with a scope for the work of the transports. */
-    private fun irohTest(block: suspend (CoroutineScope) -> Unit) = runTest {
-        withContext(Dispatchers.Default) {
-            val work = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-            try {
-                withTimeout(60_000) { block(work) }
-            } finally {
-                work.cancel()
-            }
-        }
-    }
+    /** Runs [block] in real time, with a scope for the work of the transports (see [realTimeTest]). */
+    private fun irohTest(block: suspend (CoroutineScope) -> Unit) = realTimeTest(block)
 
     private fun transport(scope: CoroutineScope, connectTimeoutMs: Long = 15_000) =
         IrohTransport(scope, IrohSecret.generate(), RelayConfig.NONE, connectTimeoutMs)

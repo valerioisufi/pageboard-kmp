@@ -20,32 +20,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 
 class LanSyncTest {
 
-    /** Runs [block] in real time, with a scope for the work of the devices. */
-    private fun lanTest(block: suspend (CoroutineScope) -> Unit) = runTest {
-        withContext(Dispatchers.Default) {
-            val work = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-            try {
-                withTimeout(30_000) { block(work) }
-            } finally {
-                work.cancel()
-            }
-        }
-    }
+    /** Runs [block] in real time, with a scope for the work of the devices (see [realTimeTest]). */
+    private fun lanTest(block: suspend (CoroutineScope) -> Unit) = realTimeTest(block)
 
     @Test
     fun framesTravelOverTcp() = lanTest { scope ->
@@ -143,6 +128,16 @@ class LanSyncTest {
             val open = documents.open(documentId) ?: return null
             return open.edit { it.document.snapshot() }.also { documents.close(open) }
         }
+
+        /** What this device works with now and the devices it knows, for the message of a wait that timed out. */
+        fun describe(): String {
+            val known = if (!::lan.isInitialized) "never online" else lan.devices.value.map {
+                "${short(it.id)} at ${it.address}${if (it.connected) " connected" else ""}${if (it.found) "" else " not found"}" +
+                    (it.failure?.let { failure -> ", ${it.failures} failures: $failure" } ?: "")
+            }.toString()
+            val listening = if (!::transport.isInitialized) "" else if (transport.isListening) ", listening on ${transport.boundPort}" else ", not listening"
+            return "${describe(name, engine)}$listening, knows $known"
+        }
     }
 
     @Test
@@ -217,10 +212,12 @@ class LanSyncTest {
         val ada = Device("ada", scope, network)
         ada.goOnline()
         ada.transport.stopListening()
-        while (!ada.transport.isListening) delay(20)
+        awaitThat("Ada to listen again", { ada.describe() }) { ada.transport.isListening }
         // Announced where it listens now
         val replica = ada.store.replicaId()
-        while (network.announced.value[replica]?.port != ada.transport.boundPort) delay(20)
+        awaitThat("Ada announced where it listens now", { "${ada.describe()}, announced ${network.announced.value[replica]}" }) {
+            network.announced.value[replica]?.port == ada.transport.boundPort
+        }
         ada.goOffline()
     }
 
@@ -235,7 +232,7 @@ class LanSyncTest {
         ada.discovery.newAddress = true
         // By this refresh or the next round of its own
         ada.lan.refresh()
-        while (ada.discovery.announcements == before) delay(20)
+        awaitThat("Ada announced again", { ada.describe() }) { ada.discovery.announcements != before }
         assertEquals(before + 1, ada.discovery.announcements)
         ada.goOffline()
     }
@@ -255,7 +252,8 @@ class LanSyncTest {
         network.announced.update { it + (adaId to it.getValue(adaId).copy(port = gone)) }
         bob.goOnline()
         bob.lan.join(invitation)
-        val failing = withTimeout(10_000) { bob.lan.devices.first { devices -> devices.any { it.id == adaId && it.failures > 0 } } }.single { it.id == adaId }
+        awaitThat("Bob to fail to reach Ada where she is no more", { bob.describe() }) { bob.lan.devices.value.any { it.id == adaId && it.failures > 0 } }
+        val failing = bob.lan.devices.value.single { it.id == adaId }
         assertTrue(failing.shared)
         assertEquals("ada", failing.name)
         assertEquals("127.0.0.1:$gone", failing.address)
@@ -266,7 +264,9 @@ class LanSyncTest {
         ada.discovery.frozen = false
         ada.lan.announce()
         bob.awaitSame(document.id, ada)
-        withTimeout(10_000) { bob.lan.devices.first { devices -> devices.any { it.id == adaId && it.failures == 0 && it.connected } } }
+        awaitThat("Bob connected to Ada, the failures forgotten", { bob.describe() }) {
+            bob.lan.devices.value.any { it.id == adaId && it.failures == 0 && it.connected }
+        }
         listOf(ada, bob).forEach { it.goOffline() }
     }
 
@@ -286,7 +286,9 @@ class LanSyncTest {
         ada.discovery.frozen = true
         network.announced.update { it + (adaId to it.getValue(adaId).copy(port = gone)) }
         // Found there by its discovery
-        delay(500)
+        awaitThat("Ada to find her own announcement on the old address", { ada.describe() }) {
+            ada.lan.check(waitMs = 2_000).announcedAt == "127.0.0.1:$gone"
+        }
         val stale = ada.lan.check(waitMs = 2_000)
         assertEquals("127.0.0.1:$gone", stale.announcedAt)
         assertEquals(false, stale.announcedReachable)
@@ -298,10 +300,9 @@ class LanSyncTest {
     private suspend fun closedPort(scope: CoroutineScope): Int = LanTransport(scope, 0).let { free -> free.start().also { free.close() } }
 
     private suspend fun Device.awaitSame(documentId: String, other: Device) {
-        while (true) {
+        awaitThat("$name to have the document as ${other.name} has it", { "${describe()}; ${other.describe()}" }) {
             val mine = snapshot(documentId)
-            if (mine != null && mine == other.snapshot(documentId)) return
-            delay(20)
+            mine != null && mine == other.snapshot(documentId)
         }
     }
 }

@@ -17,13 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 
 /** A device synchronizing its documents over iroh, through [relays]. */
 internal class IrohDevice(val name: String, private val scope: CoroutineScope, relays: RelayConfig) {
@@ -64,25 +58,18 @@ internal class IrohDevice(val name: String, private val scope: CoroutineScope, r
     }
 
     suspend fun awaitSame(documentId: String, other: IrohDevice) {
-        while (true) {
+        awaitThat("$name to have the document as ${other.name} has it", { "${describe()}; ${other.describe()}" }) {
             val mine = snapshot(documentId)
-            if (mine != null && mine == other.snapshot(documentId)) return
-            delay(20)
+            mine != null && mine == other.snapshot(documentId)
         }
     }
+
+    /** What this device works with now, for the message of a wait that timed out. */
+    fun describe(): String = describe(name, engine)
 }
 
-/** Runs [block] in real time, with a scope for the work of the devices. */
-internal fun irohSyncTest(block: suspend (CoroutineScope) -> Unit) = runTest {
-    withContext(Dispatchers.Default) {
-        val work = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        try {
-            withTimeout(60_000) { block(work) }
-        } finally {
-            work.cancel()
-        }
-    }
-}
+/** Runs [block] in real time, with a scope for the work of the devices (see [realTimeTest]). */
+internal fun irohSyncTest(block: suspend (CoroutineScope) -> Unit) = realTimeTest(block)
 
 /**
  * Three devices keeping a document the same over iroh: Ada shares it, Bob and Cy join through her
