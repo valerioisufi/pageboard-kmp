@@ -61,8 +61,8 @@ internal class IrohDevice(val name: String, private val scope: CoroutineScope, r
         return open.edit { it.document.snapshot() }.also { documents.close(open) }
     }
 
-    suspend fun awaitSame(documentId: String, other: IrohDevice) {
-        awaitThat("$name to have the document as ${other.name} has it", { "${describe()}; ${other.describe()}" }) {
+    suspend fun awaitSame(documentId: String, other: IrohDevice, vararg others: IrohDevice) {
+        awaitThat("$name to have the document as ${other.name} has it", { (listOf(this, other) + others).joinToString("; ") { it.describe() } }) {
             val mine = snapshot(documentId)
             mine != null && mine == other.snapshot(documentId)
         }
@@ -93,10 +93,11 @@ internal suspend fun threeDevicesKeepTheDocumentTheSame(
         device.connectTo(reach(ada), document.id)
     }
     ada.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(1))) }
-    bob.awaitSame(document.id, ada)
-    cy.awaitSame(document.id, ada)
+    bob.awaitSame(document.id, ada, cy)
+    cy.awaitSame(document.id, ada, bob)
     bob.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(0))) }
-    cy.awaitSame(document.id, bob)
+    // Ada in the message too: whether she still works with both
+    cy.awaitSame(document.id, bob, ada)
     assertEquals(3, assertNotNull(ada.snapshot(document.id)).pages.size)
     listOf(ada, bob, cy).forEach { it.goOffline() }
 }
