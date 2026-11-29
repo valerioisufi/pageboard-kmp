@@ -193,7 +193,8 @@ class TranscriptionQueueTest {
         await("the second lecture to be over") { second.status == LectureStatus.FINISHED && assistant.transcribing.isEmpty() }
         assertEquals(listOf("Transcribed by 1"), onState { second.transcript.map { it.text } })
         assertEquals(listOf(0, 1), closed.toList())
-        assertFalse(onState { assistant.isBusy })
+        // The import let go a moment after the lecture is over
+        await("the assistant to be idle") { !assistant.isBusy }
         assertNull(onState { assistant.importing })
     }
 
