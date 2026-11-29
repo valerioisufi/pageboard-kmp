@@ -14,7 +14,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  * A local build holds the libraries of the machine building it only. A release (a version
  * without `-SNAPSHOT`) is published with the libraries of every desktop platform of the module
  * ([JvmNativesExtension.platforms]), built by the CI and given with
- * `-Ppageboard.native.prebuilt=true`: publishing one without them fails.
+ * `-Ppageboard.native.prebuilt=true`: publishing one to Maven Central without them fails.
  */
 class JvmNativesConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -42,8 +42,10 @@ class JvmNativesConventionPlugin : Plugin<Project> {
                 }
             }
         }
+        // Maven Central only: the local repository of the consumer checks takes the libraries of this
+        // machine, a release version included
         tasks.configureEach {
-            if (name.startsWith("publish") && name.contains("Jvm")) dependsOn(check)
+            if (name.startsWith("publish") && name.contains("Jvm") && !name.endsWith("ToMavenLocal")) dependsOn(check)
         }
     }
 
