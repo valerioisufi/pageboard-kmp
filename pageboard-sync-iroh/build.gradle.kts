@@ -58,6 +58,9 @@ val buildMailboxStore = tasks.register<Exec>("buildMailboxStore") {
     environment("PATH", cargoSearchPath(cargo))
     environment("CARGO_TARGET_DIR", rustTargetDirectory.absolutePath)
     commandLine(cargo, "build", "--release", "--locked", "--features", "mailbox-store", "--bin", "mailbox_store")
+    // Not beside the relay: on a machine without the toolchain of rust-toolchain.toml, two cargo
+    // started together make rustup download it twice into the same files, and one fails
+    mustRunAfter(buildIrohDevRelay)
 }
 
 kotlin {
