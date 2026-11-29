@@ -1592,10 +1592,13 @@ public class SyncEngine(
         if (access === sharing) {
             linksOf(documentId).filter { it.authorized && !it.space && it.via != via }.forEach { it.send(AccessMembership(signed, state.owner)) }
         }
-        // Who no longer works on it through this access: told (above), then given nothing more (not the key below)
+        // Who no longer works on it through this access: told (above), then given nothing more (not the key below).
+        // Decided by the most recent membership: another device may have been admitted meanwhile,
+        // and this one does not name it yet
+        val latest = access.stateOf(documentId, via)?.members?.takeIf { it.version > membership.version } ?: membership
         for (link in ofAccess) {
             val device = link.peerHello?.device ?: continue
-            if (link.authorized && (membership.memberOf(device) == null || membership.ended)) closeSoon(link)
+            if (link.authorized && (latest.memberOf(device) == null || latest.ended)) closeSoon(link)
         }
         // The addresses of the devices no longer members of any document go
         scope.launch { saveAddresses() }
