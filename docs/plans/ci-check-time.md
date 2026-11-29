@@ -1,0 +1,152 @@
+# The time of the checks of a pull request
+
+A pull request waits about an hour for `check.yml`, and again after every push. This plan makes the
+checks of a pull request run side by side, on the runners that suit them, only when they can change
+the result, and makes the caches of `main` survive so that a pull request reuses them. It follows
+[ci-time.md](ci-time.md), which made `native.yml` run only when it has something to check, and
+starts from `main` as it is (`ef43739a`, 2026-11-29). Its runs are measured on the pull request of
+[release-readiness.md](release-readiness.md) (PR 7) and on the pushes of `main` before it.
+
+The responsibilities are assigned following the GRASP principles, where they apply to a build:
+High Cohesion, Low Coupling, Information Expert and Protected Variations.
+
+## Starting point
+
+### Where the time goes
+
+`check.yml` has two jobs: `check`, on one `macos-26` runner (3 cores, 7 GB), and `Android
+applications`, on Linux (3 to 4 minutes). The steps of `check`, one after the other:
+
+| Run | Tests and public API | Every platform | The libraries as another developer uses them | In all |
+|---|---|---|---|---|
+| `main`, 2026-11-26 (45827556088) | 30 min | < 1 min | 33 min | 68 min |
+| `fix/ci-main`, 2026-11-23 (45246820944) | 20 min | < 1 min | 35 min | 58 min |
+| PR 7, 2026-11-28 (46170495546) | 48 min | < 1 min | 22 min (failed) | 74 min |
+
+* **The tests themselves are a small part.** Summed over every suite, `jvmTest` takes about 12.5
+  minutes on a Mac (most in `pageboard-explorer`, 4.1, and `pageboard-sync`, 3.2); the screenshot
+  tests 2.1 of them. The rest of the step is compiling about 40 modules, their JNI libraries and the
+  bridge of iroh on three cores.
+* **The build cache serves little**: 34 tasks of 1008 from the cache on `main` (2026-11-26), 198 of
+  1004 on `fix/ci-main`, 28 of 1064 on PR 7, whose `build-logic` changes every key.
+* **The consumer checks** publish every library to `mavenLocal` (2199 tasks executed of 2945:
+  every target, iOS included) and then build the consumer projects, after the tests, on the same
+  runner, at every push, whatever it changes.
+
+### The caches of GitHub
+
+The repository has 10 GB of caches; it uses 9.9 GB in 61 entries (2026-11-29), and GitHub evicts the
+least recently used beyond that. Every run of a pull request saves caches of its own, under keys
+with a time in them: `ccache-check-<time>` (158 MB), `ccache-check-android-<time>` (150 MB), the Rust
+target of `check` (1 GB) and of `Android applications` (0.5 GB), the Gradle home of the screenshots
+(1.2 GB). Four pushes of PR 7 saved about 4 GB. The Gradle home of `main` for `check` is 205 MB.
+
+### The checks required on main
+
+The ruleset of `main` requires the checks `check` and `Android applications`. The screenshots
+(`verify`) are not required.
+
+### The references recorded by the workflow
+
+`record` of `screenshots.yml` commits the references with `GITHUB_TOKEN`, whose pushes start no
+workflow: the pull request stays without its required checks until somebody pushes again (on PR 7,
+2026-11-28, a commit of documentation was pushed for that).
+
+## Requirements
+
+1. A pull request gets every required check in about 25 minutes when it does not change the
+   published API or the build, instead of about an hour.
+2. Every change is still checked as today on the push to `main`: tests, ABI, every platform, the
+   consumer checks.
+3. The checks required on `main` keep their names (`check`, `Android applications`): no change to the
+   ruleset.
+4. A filter that skips a check can only skip it on a pull request, never on `main`, on a
+   `workflow_dispatch` or on a weekly run.
+5. The references recorded by `record` start the checks of their commit.
+6. A release is built from nothing, as today (`release.yml` unchanged).
+7. Nothing here touches the code of the libraries, the stored formats or the protocol.
+
+## Design
+
+| Responsibility | Where | GRASP |
+|---|---|---|
+| The tests of the JVM and the checks that need no Apple target | job `tests`, on Linux | High Cohesion |
+| The ABI dumps (their klib part needs the Apple targets) and the iOS compilation | job `apple`, on `macos-26` | High Cohesion |
+| The libraries as another developer uses them | job `consumers`, on `macos-26`, in parallel | Low Coupling: it no longer waits for the tests |
+| Whether a pull request changes what another developer sees | a first job `changes` (`git diff` against the base, no third-party action) | Information Expert: the workflow knows what each check reads |
+| The required name `check`: green when every job is green or skipped on purpose | a last job `check` (`needs` all, `if: always()`) | Protected Variations: the ruleset does not see how the work is split |
+| Which runs save the caches | `native-caches` and `screenshots-environment`: save on `main` only, read everywhere | Protected Variations |
+| Starting the checks of what `record` committed | `record`: `gh workflow run` of `check.yml` and `screenshots.yml` on the branch | Indirection |
+
+### The jobs of check.yml
+
+* **`changes`** (Linux, seconds): on a pull request, `git diff --name-only` between the base and the
+  head; `consumers=true` when a file matches `**/api/**`, `build-logic/**`, `**/build.gradle.kts`,
+  `build.gradle.kts`, `settings.gradle.kts`, `gradle/**`, `gradle.properties`, `consumer-checks/**`,
+  `native/**`, `.github/workflows/check.yml`. Always `true` on a push, a `workflow_dispatch` and the
+  `schedule`.
+* **`tests`** (`ubuntu-24.04`, 4 cores, 16 GB): `jvmTest checkApiDependencies checkNoPrints`,
+  with the native caches; the JNI libraries of Linux, as the screenshots already build them.
+* **`apple`** (`macos-26`): `checkKotlinAbi compileAndroidMain compileKotlinIosSimulatorArm64`.
+* **`consumers`** (`macos-26`, `if: needs.changes.outputs.consumers == 'true'`):
+  `./consumer-checks/check.sh`.
+* **`Android applications`**: unchanged.
+* **`check`**: fails when one of `tests`, `apple`, `consumers` failed or was cancelled; a
+  `consumers` skipped by the filter counts as passed.
+* A weekly `schedule` (Monday, as `native.yml`) runs everything, so a wrong filter is found within a
+  week.
+
+The wall time becomes the longest of the jobs rather than their sum. Expected, to be measured:
+`tests` 15-20 min, `apple` 15-20 min, `consumers` 30-35 min when it runs.
+
+### The caches
+
+* ccache (`hendrikmuhs/ccache-action`, `save`) and Rust (`Swatinem/rust-cache`, `save-if`) saved on
+  `main` only; the pull requests read them.
+* The Gradle home of the screenshots saved on `main` only.
+* `setup-gradle` already writes on the default branch only; with the room left, the build cache of
+  `main` should stay. Phase 2 measures the tasks taken from the cache on a pull request that touches
+  one module, and looks for the tasks that are never taken (the JNI libraries, the links of
+  Kotlin/Native) if they stay low.
+
+### The references of record
+
+After its commit, `record` runs `gh workflow run check.yml --ref <branch>` and
+`gh workflow run screenshots.yml --ref <branch>` (a `workflow_dispatch` is the event that
+`GITHUB_TOKEN` may start), with `permissions: actions: write`. The checks of a commit are matched by
+name, whatever event ran them, so the required `check` and `Android applications` of the new head are
+those runs. `screenshots.yml` gets a `workflow_dispatch` that verifies when no `branch` to record is
+given.
+
+## Phases
+
+| Phase | Content | Status |
+|---|---|---|
+| 1 | This plan | Done |
+| 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | To do |
+| 3 | `check.yml` in the jobs `changes`, `tests`, `apple`, `consumers` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | To do |
+| 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | To do |
+| 5 | The times measured on Actions and written here; what did not pay removed | To do |
+
+## Decisions
+
+Taken alone, all revertible:
+
+* **After PR 7.** PR 7 changes `check.yml` (it adds `checkApiDependencies`, `checkNoPrints` and the
+  lint of the libraries) and `consumer-checks/`; this work starts from `main` once PR 7 is merged
+  there, to avoid two versions of the same file.
+* **A gate job keeps the name `check`**, rather than changing the required checks of the ruleset:
+  the ruleset is the maintainer's, and the split can change again without touching it.
+* **The filter is a `git diff` in a step**, not a third-party action: one less dependency holding the
+  token of the run.
+* **The JVM tests on Linux**: more cores and memory for the same price (none, the repository is
+  public), and the screenshots already build and test there. The macOS runner keeps what needs Xcode.
+* **`consumers` keeps macOS**: it publishes the iOS targets, which a Linux runner cannot build.
+* **No sharding of `jvmTest`** until phase 5 shows that `tests` is the longest job.
+
+## Left for later
+
+* Sharing the build of `tests` with `consumers` (both compile every library): an artifact of the
+  outputs, or the remote build cache, if the parallel jobs are not enough.
+* Larger runners: not before these savings are measured (as in [ci-time.md](ci-time.md)).
+* Phase 6 of [ci-time.md](ci-time.md), the measures of `native.yml`, which this plan does not touch.
