@@ -48,8 +48,8 @@ dependencies {
 }
 ```
 
-Until 0.1.0 is released, `./gradlew publishToMavenLocal` publishes `0.1.0-SNAPSHOT` to the local
-repository. A 0.x version is experimental: the public API is recorded and every change of it is
+`./gradlew publishToMavenLocal` publishes the version of the checkout (`VERSION_NAME` in
+`gradle.properties`) to the local repository. A 0.x version is experimental: the public API is recorded and every change of it is
 written in the [changelog](CHANGELOG.md), but a minor version may break it.
 
 The libraries run on Android 10 (API 29) and later, on the desktop with Java 17 and later (macOS 13
