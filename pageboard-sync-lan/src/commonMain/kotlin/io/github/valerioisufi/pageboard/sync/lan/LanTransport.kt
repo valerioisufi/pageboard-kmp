@@ -59,10 +59,13 @@ public class LanTransport(private val scope: CoroutineScope, private val port: I
      * free); returns the port.
      */
     public suspend fun start(): Int {
-        server?.let { return it.port }
+        // Closed by the system meanwhile: listened again below
+        server?.let { current -> portOf(current)?.let { return it } }
         val socket = bindSoon(lastPort) ?: bind(port) ?: bind(0) ?: throw SyncException("Cannot listen for the other devices")
+        // Read before the listener is given: once it is, the system may close it at any moment
+        val listening = portOf(socket) ?: throw SyncException("Cannot listen for the other devices")
         server = socket
-        lastPort = socket.port
+        lastPort = listening
         scope.launch {
             try {
                 while (true) accepted.send(TcpChannel(socket.accept()))
@@ -75,7 +78,14 @@ public class LanTransport(private val scope: CoroutineScope, private val port: I
                 socket.close()
             }
         }
-        return socket.port
+        return listening
+    }
+
+    /** The port [socket] listens on, `null` once it is closed. */
+    private fun portOf(socket: ServerSocket): Int? = try {
+        socket.port
+    } catch (_: Exception) {
+        null
     }
 
     /** Stops listening (the connections made stay). */
