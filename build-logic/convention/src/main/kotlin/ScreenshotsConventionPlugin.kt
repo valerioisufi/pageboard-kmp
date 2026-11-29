@@ -16,6 +16,9 @@ import org.gradle.api.tasks.testing.Test
  *   look at, not to commit;
  * - `verifyRoborazzi*` compares as on the runner, after a notice that differences of antialiasing
  *   are expected.
+ *
+ * `-Ppageboard.screenshots.skip=true` leaves the classes `*ScreenshotTest` out of the tests, for the
+ * checks that run where the screenshots are not verified.
  */
 class ScreenshotsConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -25,11 +28,15 @@ class ScreenshotsConventionPlugin : Plugin<Project> {
         }
 
         // Dates, numbers and text drawn the same whatever the locale and the zone of the host
+        val skipScreenshots = providers.gradleProperty("pageboard.screenshots.skip").orNull == "true"
         tasks.withType(Test::class.java).configureEach {
             systemProperty("user.language", "en")
             systemProperty("user.country", "US")
             systemProperty("user.timezone", "UTC")
             systemProperty("file.encoding", "UTF-8")
+            // The checks of a pull request leave the screenshot tests to the workflow Screenshots,
+            // which verifies them in the reference environment (docs/plans/ci-check-time.md)
+            if (skipScreenshots) filter.excludeTestsMatching("*ScreenshotTest")
         }
 
         val reference = providers.environmentVariable(ENVIRONMENT).orNull == REFERENCE

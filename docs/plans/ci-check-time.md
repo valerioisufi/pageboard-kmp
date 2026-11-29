@@ -86,9 +86,11 @@ workflow: the pull request stays without its required checks until somebody push
   `native/**`, `.github/workflows/check.yml`. Always `true` on a push, a `workflow_dispatch` and the
   `schedule`.
 * **`tests`** (`ubuntu-24.04`, 4 cores, 16 GB): `jvmTest checkApiDependencies checkNoPrints`
-  under `xvfb-run` (some tests open windows), with the native caches; the JNI libraries of Linux, as
+  under `xvfb-run` (some tests open windows), without the classes `*ScreenshotTest`
+  (`-Ppageboard.screenshots.skip=true`): `verify` of `screenshots.yml` runs them where they count, with the native caches; the JNI libraries of Linux, as
   the screenshots already build them.
-* **`apple`** (`macos-26`): `checkKotlinAbi compileAndroidMain compileKotlinIosSimulatorArm64`, then
+* **`apple`** (`macos-26`): `checkKotlinAbi compileKotlinIosSimulatorArm64` (`checkKotlinAbi`
+  compiles the JVM, Android and both iOS targets of every library already), then
   `./consumer-checks/check.sh` when `needs.changes.outputs.consumers == 'true'`. The consumer checks
   were first a job of their own: on a runner of its own the publication compiled every target again,
   for 92 minutes (phase 5).
@@ -141,6 +143,11 @@ given.
 | `Android applications` | Linux | 26 min (8 the applications, 16 the lint of the libraries that PR 7 added) | passed |
 
 * The tests on Linux take 15 minutes against 20 to 48 on the macOS runner.
+* Twice the same work, removed: `compileAndroidMain` in `apple`, which `checkKotlinAbi` and the lint
+  of `Android applications` compile already; the screenshot tests in `tests`, about 2 of the 12.5
+  minutes of the tests, run again by `verify`. Left as they are, since removing them would check
+  less: the lint (16 minutes, not on the longest path), the sample application of every pull
+  request, CodeQL for C# (one file of `tools/handwriting-bench`, a setting of the repository).
 * Alone on a runner, the consumer checks compile every library for every target again: 92 minutes,
   against 22 to 35 after the tests on the same runner. They go back after the compilation of `apple`,
   which leaves `apple` at about 27 minutes without them and 50 to 60 with them.
