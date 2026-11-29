@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** A device synchronizing its documents over iroh, through [relays]. */
@@ -43,8 +44,11 @@ internal class IrohDevice(val name: String, private val scope: CoroutineScope, r
     /** Connects to the device at [address] about [documentId] (as a member, or joining it). */
     suspend fun connectTo(address: String, documentId: String) {
         val key = engine.connectionKeys().first { it.first == documentId }.second
-        engine.connect(transport.connect(address), documentId, key)
+        links += engine.connect(transport.connect(address), documentId, key)
     }
+
+    /** The connections this device opened ([connectTo]), each one as long as it lasts. */
+    private val links = mutableListOf<Job>()
 
     suspend fun change(documentId: String, block: (DocumentSession) -> DocumentChange?) {
         val open = assertNotNull(documents.open(documentId))
@@ -65,7 +69,7 @@ internal class IrohDevice(val name: String, private val scope: CoroutineScope, r
     }
 
     /** What this device works with now, for the message of a wait that timed out. */
-    fun describe(): String = describe(name, engine)
+    fun describe(): String = "${describe(name, engine)}, opened ${links.map { if (it.isActive) "open" else "ended" }}"
 }
 
 /** Runs [block] in real time, with a scope for the work of the devices (see [realTimeTest]). */

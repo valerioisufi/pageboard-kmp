@@ -49,10 +49,15 @@ internal suspend fun awaitThat(what: String, state: suspend () -> String = { "" 
     if (met == null) fail("Timed out after $WAIT_MS ms waiting for $what; ${state()}")
 }
 
-/** The documents and devices [engine] works with now, the devices whose addresses it knows (see [short]). */
+/**
+ * The documents and devices [engine] works with now, its joinings and the devices asking it to join,
+ * the devices whose addresses it knows (see [short]).
+ */
 internal fun describe(name: String, engine: SyncEngine): String {
     val peers = engine.peers.value.map { "${short(it.documentId)}/${short(it.device)}" }
-    return "$name (${short(engine.device)}): connected $peers, addresses of ${engine.addresses.value.keys.map(::short)}"
+    val joining = engine.joining.value.entries.map { (document, status) -> "${short(document)} $status" }
+    val asking = engine.joinRequests.value.map { short(it.device) }
+    return "$name (${short(engine.device)}): connected $peers, joining $joining, asked to join by $asking, addresses of ${engine.addresses.value.keys.map(::short)}"
 }
 
 /** An identity or an identifier shortened for a message: its end (identities begin alike). */
