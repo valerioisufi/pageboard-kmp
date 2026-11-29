@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+import java.io.File
 import com.android.build.api.dsl.Lint
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
@@ -7,6 +8,7 @@ import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.attributes.java.TargetJvmVersion
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
@@ -126,6 +128,13 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
         // What a library tells goes to the log of the platform, never to the standard output
         checkNoPrints()
+
+        // The tests on a JVM other than the one of the daemon, which gradle-daemon-jvm.properties
+        // chooses whatever JAVA_HOME says: the x86_64 JVM under Rosetta 2, for the JNI libraries of
+        // darwin-x86_64 (native.yml)
+        providers.gradleProperty("pageboard.test.javaHome").orNull?.let { home ->
+            tasks.withType(Test::class.java).configureEach { executable = File(home, "bin/java").absolutePath }
+        }
 
         if (ANDROID in platforms) {
             // The lint of the JVM target (com.android.lint, part of check) on the same check: the

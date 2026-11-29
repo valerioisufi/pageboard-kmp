@@ -97,6 +97,7 @@ jobs:
         run: |
           arch -x86_64 /usr/bin/true || { echo "::error::No Rosetta 2 on this runner: test darwin-x86_64 on an Intel one"; exit 1; }
       - name: The JDK of Intel Macs
+        id: intel-jdk
         if: matrix.platform == 'darwin-x86_64'
         uses: actions/setup-java@v5
         with:
@@ -104,10 +105,14 @@ jobs:
           java-version: 21
           architecture: x64
 
+      # The tests of darwin-x86_64 on the JDK above: the daemon keeps the JDK that
+      # gradle-daemon-jvm.properties chooses, which was the arm64 one on some runs
       - name: Test the native engines
+        env:
+          TEST_JAVA_HOME: ${{ steps.intel-jdk.outputs.path }}
         run: >
           ./gradlew :pageboard-ink:jvmTest :pageboard-canvas:jvmTest :pageboard-latex:jvmTest :pageboard-pdf:jvmTest :pageboard-lecture:jvmTest :pageboard-sync-iroh:jvmTest
-          -Ppageboard.native.prebuilt=true
+          -Ppageboard.native.prebuilt=true ${TEST_JAVA_HOME:+-Ppageboard.test.javaHome=$TEST_JAVA_HOME}
 
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
