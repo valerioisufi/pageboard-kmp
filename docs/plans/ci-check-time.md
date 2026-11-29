@@ -72,7 +72,7 @@ workflow: the pull request stays without its required checks until somebody push
 |---|---|---|
 | The tests of the JVM and the checks that need no Apple target | job `tests`, on Linux | High Cohesion |
 | The ABI dumps (their klib part needs the Apple targets) and the iOS compilation | job `apple`, on `macos-26` | High Cohesion |
-| The libraries as another developer uses them | job `consumers`, on `macos-26`, in parallel | Low Coupling: it no longer waits for the tests |
+| The libraries as another developer uses them | a last step of `apple`, when they can change | Information Expert: the job that compiled every target publishes them |
 | Whether a pull request changes what another developer sees | a first job `changes` (`git diff` against the base, no third-party action) | Information Expert: the workflow knows what each check reads |
 | The required name `check`: green when every job is green or skipped on purpose | a last job `check` (`needs` all, `if: always()`) | Protected Variations: the ruleset does not see how the work is split |
 | Which runs save the caches | `native-caches` and `screenshots-environment`: save on `main` only, read everywhere | Protected Variations |
@@ -85,19 +85,19 @@ workflow: the pull request stays without its required checks until somebody push
   `build.gradle.kts`, `settings.gradle.kts`, `gradle/**`, `gradle.properties`, `consumer-checks/**`,
   `native/**`, `.github/workflows/check.yml`. Always `true` on a push, a `workflow_dispatch` and the
   `schedule`.
-* **`tests`** (`ubuntu-24.04`, 4 cores, 16 GB): `jvmTest checkApiDependencies checkNoPrints`,
-  with the native caches; the JNI libraries of Linux, as the screenshots already build them.
-* **`apple`** (`macos-26`): `checkKotlinAbi compileAndroidMain compileKotlinIosSimulatorArm64`.
-* **`consumers`** (`macos-26`, `if: needs.changes.outputs.consumers == 'true'`):
-  `./consumer-checks/check.sh`.
+* **`tests`** (`ubuntu-24.04`, 4 cores, 16 GB): `jvmTest checkApiDependencies checkNoPrints`
+  under `xvfb-run` (some tests open windows), with the native caches; the JNI libraries of Linux, as
+  the screenshots already build them.
+* **`apple`** (`macos-26`): `checkKotlinAbi compileAndroidMain compileKotlinIosSimulatorArm64`, then
+  `./consumer-checks/check.sh` when `needs.changes.outputs.consumers == 'true'`. The consumer checks
+  were first a job of their own: on a runner of its own the publication compiled every target again,
+  for 92 minutes (phase 5).
 * **`Android applications`**: unchanged.
-* **`check`**: fails when one of `tests`, `apple`, `consumers` failed or was cancelled; a
-  `consumers` skipped by the filter counts as passed.
+* **`check`**: fails when `changes`, `tests` or `apple` failed or was cancelled.
 * A weekly `schedule` (Monday, as `native.yml`) runs everything, so a wrong filter is found within a
   week.
 
-The wall time becomes the longest of the jobs rather than their sum. Expected, to be measured:
-`tests` 15-20 min, `apple` 15-20 min, `consumers` 30-35 min when it runs.
+The wall time becomes the longest of the jobs rather than their sum: measured in phase 5.
 
 ### The caches
 
@@ -124,9 +124,28 @@ given.
 |---|---|---|
 | 1 | This plan | Done |
 | 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | Done: ccache (`save`), Rust (`save-if`), the Gradle home of the screenshots (`actions/cache/restore`, saved by `verify` on `main`) and the layers of its image (`cache-to` on `main`) saved by `main` only; `native.yml` takes the same `native-caches`. The hits measured in phase 5 |
-| 3 | `check.yml` in the jobs `changes`, `tests`, `apple`, `consumers` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | Done: the jobs as designed, `apple` keeping the caches of the former `check`; the filter tried on sample paths (a directory `api/` of the sources also runs the consumer checks: more checks, never fewer). The workflow checked as YAML only (no `actionlint` here); the tests on Linux run on the pull request |
+| 3 | `check.yml` in the jobs `changes`, `tests`, `apple` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | Done: the jobs as designed, `apple` keeping the caches of the former `check`; the filter tried on sample paths (a directory `api/` of the sources also runs the consumer checks: more checks, never fewer). The workflow checked as YAML only (no `actionlint` here); the tests on Linux run on the pull request |
 | 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | Done: `record` (with `actions: write`) runs `gh workflow run` of `check.yml` and `screenshots.yml` on the branch once it pushed; `workflow_dispatch` of `screenshots.yml` records with a `branch`, verifies without. Tried on the pull request of this plan |
-| 5 | The times measured on Actions and written here; what did not pay removed | To do |
+| 5 | The times measured on Actions and written here; what did not pay removed | First run measured (below): the consumer checks moved back after the compilation of `apple`, `xvfb-run` for the tests on Linux; the second run to measure |
+
+## Measures
+
+### First run, PR 8 (46215667621, 2026-11-29)
+
+| Job | Runner | Time | Result |
+|---|---|---|---|
+| `changes` | Linux | 14 s | passed |
+| `tests` | Linux | 15 min (13.7 for the tests) | one failure: `WindowDecorTest` opens a window, `HeadlessException` without a display |
+| `apple` | macOS | 29 min (27 for ABI and compilation) | passed |
+| `consumers` | macOS | 95 min (92 for the consumer checks) | passed |
+| `Android applications` | Linux | 26 min (8 the applications, 16 the lint of the libraries that PR 7 added) | passed |
+
+* The tests on Linux take 15 minutes against 20 to 48 on the macOS runner.
+* Alone on a runner, the consumer checks compile every library for every target again: 92 minutes,
+  against 22 to 35 after the tests on the same runner. They go back after the compilation of `apple`,
+  which leaves `apple` at about 27 minutes without them and 50 to 60 with them.
+* `native.yml` did not start on this run nor on PR 7 since 2026-11-28: its line 97 was not valid
+  YAML (a `: ` in a plain `run`), written by PR 7 and now on `main`. Fixed here.
 
 ## Decisions
 
@@ -142,12 +161,13 @@ Taken alone, all revertible:
   token of the run.
 * **The JVM tests on Linux**: more cores and memory for the same price (none, the repository is
   public), and the screenshots already build and test there. The macOS runner keeps what needs Xcode.
-* **`consumers` keeps macOS**: it publishes the iOS targets, which a Linux runner cannot build.
+* **The consumer checks stay on macOS, after the compilation of `apple`**: they publish the iOS
+  targets, which a Linux runner cannot build, and reuse what `apple` compiled.
 * **No sharding of `jvmTest`** until phase 5 shows that `tests` is the longest job.
 
 ## Left for later
 
-* Sharing the build of `tests` with `consumers` (both compile every library): an artifact of the
-  outputs, or the remote build cache, if the parallel jobs are not enough.
+* The consumer checks in a job of their own, once the build cache of `main` serves a pull request:
+  then the publication would not compile everything again.
 * Larger runners: not before these savings are measured (as in [ci-time.md](ci-time.md)).
 * Phase 6 of [ci-time.md](ci-time.md), the measures of `native.yml`, which this plan does not touch.
