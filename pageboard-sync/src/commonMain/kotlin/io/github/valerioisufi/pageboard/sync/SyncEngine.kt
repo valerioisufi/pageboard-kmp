@@ -2237,6 +2237,10 @@ public class SyncEngine(
         if (ownerGivesInstead(link.documentId, giver)) return link.channel.close()
         val sync = adopt(snapshot, base)
         link.sync = sync
+        // The connections with members made before it came carry none of its operations (the other
+        // device was told this one has none): closed, so that they are made again with it
+        val without = mutex.withLock { links.filter { it !== link && it.documentId == link.documentId && !it.space && it.sync == null && it.match is TagMatch.Member } }
+        without.forEach { it.channel.close() }
         // Kept with the document now that it is here
         sharing.saveAgain(link.documentId)
         // The owners of its folders, having it now, confirm who gives it

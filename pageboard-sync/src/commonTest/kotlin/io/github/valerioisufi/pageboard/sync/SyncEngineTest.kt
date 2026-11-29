@@ -1466,6 +1466,47 @@ class SyncEngineTest {
         assertSame(document.id, listOf(ada, eve))
     }
 
+    /**
+     * A device connected to a member before it has the document (on a slow network the owner's
+     * snapshot comes after the address of the other member) told it has none: that connection
+     * carries no operation either way, so it is closed once the document comes, and opened again.
+     */
+    @Test
+    fun aConnectionMadeBeforeTheDocumentCameIsMadeAgainWithIt() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val (ada, bob, eve) = listOf("ada", "bob", "eve").map { Device(it, work, this, network, keepAliveMs = 1_000) }
+        val document = ada.store.createDocument("Physics")
+        ada.change(document.id) { AddElements.of(it.document.pages[0], List(100) { i -> stroke(i * 6f, 10f) }) }
+        val invitation = ada.share(document.id, "Physics")
+        val bobToAda = Cable()
+        connect(ada, bob, invitation, bobToAda)
+        advanceTimeBy(500)
+
+        // Eve admitted, the document lost on the way; connected to Bob without it
+        connect(ada, eve, invitation, Cable(cutAbove = 8_000))
+        advanceTimeBy(500)
+        assertTrue(eve.store.documents.first().isEmpty())
+        eve.join(invitation, "bob")
+        advanceTimeBy(500)
+        assertTrue("bob" in eve.engine.peers.value.map { it.name })
+
+        // Ada out of reach of both; then the document from her, Bob still out of her reach
+        bobToAda.cut.value = true
+        advanceTimeBy(5_000)
+        assertEquals(listOf("bob"), eve.engine.peers.value.map { it.name })
+        eve.join(invitation, "ada")
+        advanceTimeBy(500)
+        assertSame(document.id, listOf(ada, eve))
+
+        // The connection with Bob made before the document: closed, made again, it carries the operations
+        assertEquals(listOf("ada"), eve.engine.peers.value.map { it.name })
+        eve.join(invitation, "bob")
+        advanceTimeBy(500)
+        bob.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(0))) }
+        advanceTimeBy(500)
+        assertSame(document.id, listOf(bob, eve))
+    }
+
     @Test
     fun theMembersStayingConnectedCompactTheirLogs() = syncTest { work ->
         val network = InMemoryNetwork()
