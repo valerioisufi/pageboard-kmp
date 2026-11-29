@@ -51,6 +51,7 @@ who uses the applications or the libraries.
 | [code-review-2026-11](code-review-2026-11.md) | Review of the codebase, November 2026 |
 | [collaboration](collaboration.md) | Multi-user collaboration |
 | [cross-document-paste](cross-document-paste.md) | Copy and paste between documents |
+| [deterministic-tests](deterministic-tests.md) | Tests that do not depend on the speed of the runner |
 | [document-tools](document-tools.md) | The tools of the external models, by group |
 | [document-window](document-window.md) | The secondary window of PencilNotes |
 | [editor-ports](editor-ports.md) | The editor ports |
