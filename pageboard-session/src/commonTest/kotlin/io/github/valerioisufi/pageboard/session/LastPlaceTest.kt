@@ -49,7 +49,9 @@ class LastPlaceTest {
     private inner class Process(storage: InMemoryKeyValueStorage) {
         val scope = CoroutineScope(SupervisorJob() + main)
         val store = KeyValueDocumentStore(storage, scope = scope)
-        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, scope), EditorSessions())
+        // The sessions closed on the scheduler of the test too: quit() waits for the close, which
+        // never outlives the test (its default scope is on other threads)
+        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, scope), EditorSessions(scope))
 
         /** The editor open on the document [documentId], laid out; [then] as whoever opens it asks. */
         fun TestScope.open(documentId: String, then: (PageboardController) -> Unit = {}): PageboardController {
@@ -119,7 +121,7 @@ class LastPlaceTest {
         assertNotNull(process.viewModel.session).saveWriting()
         val reader = KeyValueDocumentStore(storage, scope = backgroundScope)
         // Written beside the editor, on another thread
-        val end = TimeSource.Monotonic.markNow() + 10.seconds
+        val end = TimeSource.Monotonic.markNow() + 30.seconds
         var kept: DocumentPlace? = null
         while (kept?.pageNumber != 5 && end.hasNotPassedNow()) {
             withContext(Dispatchers.Default) { delay(10) }

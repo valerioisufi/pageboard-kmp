@@ -44,9 +44,12 @@ class TextWrittenSurvivesTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    /** The editor of the document [documentId] of [documents], open. */
+    /**
+     * The editor of the document [documentId] of [documents], open. Its sessions close on the
+     * scheduler of the test (their default scope is on other threads, which may outlive the test).
+     */
     private fun TestScope.editorOf(documents: OpenDocuments, documentId: String): PageboardController =
-        editorOf(DocumentEditorViewModel(documents, EditorSessions()), documentId)
+        editorOf(DocumentEditorViewModel(documents, EditorSessions(backgroundScope)), documentId)
 
     /** The editor of [viewModel] open on the document [documentId]. */
     private fun TestScope.editorOf(viewModel: DocumentEditorViewModel, documentId: String): PageboardController {
@@ -94,7 +97,7 @@ class TextWrittenSurvivesTest {
         val process = CoroutineScope(SupervisorJob() + main)
         val store = KeyValueDocumentStore(storage, scope = process)
         val documentId = store.createDocument("Notes", 210f, 297f, PageBackground.Solid(), null).id
-        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, process), EditorSessions())
+        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, process), EditorSessions(process))
         val controller = editorOf(viewModel, documentId)
 
         controller.write("written, then the window closed")
@@ -113,7 +116,7 @@ class TextWrittenSurvivesTest {
         val process = CoroutineScope(SupervisorJob() + main)
         val store = KeyValueDocumentStore(storage, scope = process)
         val documentId = store.createDocument("Notes", 210f, 297f, PageBackground.Solid(), null).id
-        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, process), EditorSessions())
+        val viewModel = DocumentEditorViewModel(OpenDocuments(store, main, process), EditorSessions(process))
         val controller = editorOf(viewModel, documentId)
 
         controller.write("written, then the application closed")
