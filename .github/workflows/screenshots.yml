@@ -10,7 +10,10 @@
 #   on its pull request (removed when done, to be added again) or by
 #   gh workflow run screenshots.yml -f branch=<branch>   (once this file is on main)
 #   It records, verifies what it recorded and commits the changed references on the branch. A push
-#   of GITHUB_TOKEN starts no workflow: run the checks of the pull request again afterwards.
+#   of GITHUB_TOKEN starts no workflow, so it then starts check.yml and the verification of this one
+#   on the branch (workflow_dispatch, the event that GITHUB_TOKEN may start): their checks are those
+#   of the new commit of the pull request (docs/plans/ci-check-time.md).
+# - gh workflow run screenshots.yml --ref <branch>, without a branch to record, verifies.
 #   The branch of a fork cannot be pushed to: its author takes screenshots-new instead.
 name: Screenshots
 
@@ -24,8 +27,9 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: The branch whose reference screenshots are recorded (not main)
-        required: true
+        description: The branch whose reference screenshots are recorded (not main); empty, the screenshots of the branch run on are verified
+        required: false
+        default: ''
 
 concurrency:
   group: screenshots-${{ github.event.action == 'labeled' && 'record' || github.event_name }}-${{ inputs.branch || github.ref }}
@@ -36,7 +40,10 @@ permissions:
 
 jobs:
   verify:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.action != 'labeled') ||
+      (github.event_name == 'workflow_dispatch' && inputs.branch == '')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -78,11 +85,12 @@ jobs:
   record:
     # A label on the pull request of a branch of this repository, or the branch given by hand
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && inputs.branch != '') ||
       (github.event.action == 'labeled' && github.event.label.name == 'record-screenshots' &&
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     env:
@@ -110,6 +118,7 @@ jobs:
         run: tools/screenshots/run.sh verify
 
       - name: Commit the references
+        id: commit
         run: |
           git add -A -- '*/screenshots/*.png'
           if git diff --cached --quiet; then
@@ -121,3 +130,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build(screenshots): the references recorded on the ci runner"
           git push origin "HEAD:refs/heads/$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # The checks of the commit just pushed, which its push did not start
+      - name: The checks of the new references
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          gh workflow run screenshots.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"

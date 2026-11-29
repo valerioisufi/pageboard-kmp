@@ -125,7 +125,7 @@ given.
 | 1 | This plan | Done |
 | 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | Done: ccache (`save`), Rust (`save-if`), the Gradle home of the screenshots (`actions/cache/restore`, saved by `verify` on `main`) and the layers of its image (`cache-to` on `main`) saved by `main` only; `native.yml` takes the same `native-caches`. The hits measured in phase 5 |
 | 3 | `check.yml` in the jobs `changes`, `tests`, `apple`, `consumers` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | Done: the jobs as designed, `apple` keeping the caches of the former `check`; the filter tried on sample paths (a directory `api/` of the sources also runs the consumer checks: more checks, never fewer). The workflow checked as YAML only (no `actionlint` here); the tests on Linux run on the pull request |
-| 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | To do |
+| 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | Done: `record` (with `actions: write`) runs `gh workflow run` of `check.yml` and `screenshots.yml` on the branch once it pushed; `workflow_dispatch` of `screenshots.yml` records with a `branch`, verifies without. Tried on the pull request of this plan |
 | 5 | The times measured on Actions and written here; what did not pay removed | To do |
 
 ## Decisions
