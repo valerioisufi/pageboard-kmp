@@ -91,8 +91,8 @@ around real threads) finds, besides polling loops with a bound (`while (!x) dela
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | This plan | In review |
-| 2 | Gestures on virtual time: `LayerGesturesTest`, `ShapeGesturesTest` | |
+| 1 | This plan | Done, approved 2026-11-29 |
+| 2 | Gestures on virtual time: `LayerGesturesTest`, `ShapeGesturesTest` | Done: with the clock advanced less than the timers (100 ms) both tests fail, with the time of the gesture they pass; no `Thread.sleep` left in them |
 | 3 | Waits on events: `LectureRecorderTest`, `LectureSharingTest`, `WritingSuggestionsTest`, `TileScreenTest`, `CatalogQueriesTest` | |
 | 4 | The network tests: `runBlocking`, named waits with the state, one outer bound (`LanSyncTest`, `IrohSyncControllerTest`, `IrohRelayTest`, `IrohSyncTest`, `IrohTransportTest`) | |
 | 5 | The hangs found on the runners (temporary repeat job), their cause fixed, the job removed | |

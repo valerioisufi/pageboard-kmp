@@ -27,11 +27,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class LayerGesturesTest {
 
     private var time = 100L
+
+    /**
+     * The clock of the coroutines of the scenes: the long press fires when the test advances it,
+     * the same on every machine.
+     */
+    private val clock = TestCoroutineScheduler()
 
     private fun ImageComposeScene.longPressAt(pos: Offset) {
         time += 50L
@@ -41,7 +49,8 @@ class LayerGesturesTest {
             timeMillis = time
         )
         render()
-        Thread.sleep(650L)
+        clock.advanceTimeBy(700L)
+        clock.runCurrent()
         time += 700L
         render()
         sendPointerEvent(
@@ -66,7 +75,7 @@ class LayerGesturesTest {
         val top = image(20f, 20f)
         controller.session.submit(AddElements.of(page, listOf(bottom, middle, top)))
 
-        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f)) {
+        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f), coroutineContext = UnconfinedTestDispatcher(clock)) {
             PageCanvas(controller)
         }
         try {
@@ -100,7 +109,7 @@ class LayerGesturesTest {
         controller.session.submit(AddElements.of(page, listOf(lockedBg)))
         controller.session.submit(LockElements(page.id, listOf(lockedBg.id), true))
 
-        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f)) {
+        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f), coroutineContext = UnconfinedTestDispatcher(clock)) {
             PageCanvas(controller)
         }
         try {
