@@ -58,6 +58,12 @@ import kotlinx.serialization.json.put
  * Whole lectures against fake model servers: microphone -> chunks -> live analysis -> final
  * review, with the notebook closed and opened again, the application exiting, the reload.
  */
+/**
+ * How long a wait of these tests lasts at most: minutes of audio are encoded and transcribed while
+ * they wait, under Rosetta 2 too (darwin-x86_64 of `native.yml`).
+ */
+private const val WAIT_MS = 60_000L
+
 @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
 class LectureRecorderTest {
     private val directory: File = Files.createTempDirectory("lecture-test").toFile()
@@ -107,7 +113,7 @@ class LectureRecorderTest {
         microphone.speak(1.0, loud = false, random = random)
         microphone.speak(4.0, loud = true, random = random)
 
-        withTimeout(20_000) {
+        withTimeout(WAIT_MS) {
             while (lecture.transcript.isEmpty() || lecture.suggestions.isEmpty()) delay(20)
         }
         assertEquals(1, requests.size)
@@ -126,7 +132,7 @@ class LectureRecorderTest {
 
         lecture.updateSuggestion(note.id, SuggestionStatus.INSERTED)
         recorder.stop()
-        withTimeout(20_000) { finished.await() }
+        withTimeout(WAIT_MS) { finished.await() }
         assertEquals(LectureStatus.FINISHED, lecture.status)
 
         // The last seconds, then the final review
@@ -183,12 +189,12 @@ class LectureRecorderTest {
         recorder.start()
         microphone.speak(62.0, loud = true, random = Random(1))
         microphone.speak(1.0, loud = false, random = Random(1))
-        withTimeout(20_000) {
+        withTimeout(WAIT_MS) {
             while (lecture.problem == null) delay(20)
         }
         assertEquals(LectureProblem.MissingApiKey, lecture.problem)
         recorder.stop()
-        withTimeout(20_000) {
+        withTimeout(WAIT_MS) {
             while (lecture.status != LectureStatus.FINISHED) delay(20)
         }
         assertTrue(RecordingFile(File(directory, "lecture").path).samples() > 0)
@@ -304,7 +310,7 @@ class LectureRecorderTest {
     private fun recorder(settingsStore: AssistantSettingsStore, engine: MockEngine, microphone: FakeMicrophone, device: FakeDeviceModels? = null) =
         LectureRecorder(newLecture(settingsStore, engine, device = device), settingsStore, microphone, FakeNotebook(), FakeTranscriber())
 
-    private suspend fun awaitFinished(lecture: Lecture) = withTimeout(20_000) {
+    private suspend fun awaitFinished(lecture: Lecture) = withTimeout(WAIT_MS) {
         while (lecture.status != LectureStatus.FINISHED) delay(20)
     }
 
@@ -326,7 +332,7 @@ class LectureRecorderTest {
         recorder.start()
         // A minute of room noise, no speech
         microphone.speak(61.0, loud = false, random = Random(2), quietLevel = 60)
-        withTimeout(20_000) {
+        withTimeout(WAIT_MS) {
             while (lecture.usage.skippedUpdates == 0) delay(20)
         }
         recorder.stop()
@@ -375,7 +381,7 @@ class LectureRecorderTest {
         val random = Random(4)
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) {
+        withTimeout(WAIT_MS) {
             while (lecture.transcript.isEmpty()) delay(20)
         }
         recorder.stop()
@@ -425,14 +431,14 @@ class LectureRecorderTest {
         val random = Random(3)
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (requests.isEmpty()) delay(20) }
+        withTimeout(WAIT_MS) { while (requests.isEmpty()) delay(20) }
         assertTrue(requests[0].contains("The notebook is closed"), requests[0])
 
         // Opened again: the pages are back
         recorder.attachNotebook(notebook)
         microphone.speak(60.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (requests.size < 2) delay(20) }
+        withTimeout(WAIT_MS) { while (requests.size < 2) delay(20) }
         assertTrue(requests[1].contains("## Notebook (3 pages)"), requests[1])
         assertFalse(requests[1].contains("The notebook is closed"))
         recorder.finishNow()
@@ -460,7 +466,7 @@ class LectureRecorderTest {
         val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), FakeTranscriber())
         recorder.start()
         microphone.speak(30.0, loud = true, random = Random(6))
-        withTimeout(20_000) { while (lecture.elapsedMs < 30_000) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.elapsedMs < 30_000) delay(20) }
 
         // The application exits: no review, the audio and the lecture are saved
         recorder.finishNow()
@@ -478,7 +484,7 @@ class LectureRecorderTest {
         assertEquals("Analisi 1", reloaded.documentTitle)
         assertTrue(reloaded.canGenerateReview)
         assertTrue(withContext(stateContext) { FinalReviewer(reloaded, settingsStore, handwriting = null).start(ModelProvider.GEMINI, notebook = null) })
-        withTimeout(20_000) { while (reloaded.reviewStatus != ReviewStatus.DONE) delay(20) }
+        withTimeout(WAIT_MS) { while (reloaded.reviewStatus != ReviewStatus.DONE) delay(20) }
         assertEquals("# Limiti", reloaded.finalReview)
         assertTrue(reviewRequests.single().contains("### Page 5\\nSlide 4 of PDF 1:\\nTeorema ponte"), reviewRequests.single())
     }
@@ -587,7 +593,7 @@ class LectureRecorderTest {
         recorder.start()
         microphone.speak(61.0, loud = true, random = Random(8))
         microphone.speak(1.0, loud = false, random = Random(8))
-        withTimeout(20_000) { while (synchronized(requests) { requests.none { it.contains("You transcribe the handwritten notes") } }) delay(20) }
+        withTimeout(WAIT_MS) { while (synchronized(requests) { requests.none { it.contains("You transcribe the handwritten notes") } }) delay(20) }
         microphone.speak(4.0, loud = true, random = Random(8))
         recorder.stop()
         awaitFinished(lecture)
@@ -652,7 +658,7 @@ class LectureRecorderTest {
         // A second request while it runs is refused
         assertFalse(withContext(stateContext) { reviewer.start(ModelProvider.GEMINI, notebook) })
         reviewAnswered.complete(Unit)
-        withTimeout(20_000) { while (lecture.reviewStatus != ReviewStatus.DONE) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.reviewStatus != ReviewStatus.DONE) delay(20) }
         assertEquals("# Limiti", lecture.finalReview)
         val handwriting = requests.indexOfFirst { it.contains("You transcribe the handwritten notes") }
         val review = requests.indexOfFirst { it.contains("The lecture is over") }
@@ -690,7 +696,7 @@ class LectureRecorderTest {
         val random = Random(10)
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (lecture.suggestions.isEmpty()) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.suggestions.isEmpty()) delay(20) }
 
         // Transcribed here, then read by the local model
         val segment = lecture.transcript.single()
@@ -735,14 +741,14 @@ class LectureRecorderTest {
         // A minute: transcribed, no notes yet
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (lecture.transcript.isEmpty()) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.transcript.isEmpty()) delay(20) }
         delay(300)
         assertTrue(ollamaRequests.isEmpty())
 
         // Two minutes: the notes of both
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (lecture.suggestions.isEmpty()) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.suggestions.isEmpty()) delay(20) }
         val first = ollamaRequests.single()
         assertTrue(first.contains("Il teorema ponte vale per ogni successione.") && first.contains("Ne segue la continuità."), first)
         // What is in the request is not repeated as the transcript said before it
@@ -890,7 +896,7 @@ class LectureRecorderTest {
         val random = Random(8)
         microphone.speak(61.0, loud = true, random = random)
         microphone.speak(1.0, loud = false, random = random)
-        withTimeout(20_000) { while (lecture.suggestions.isEmpty()) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.suggestions.isEmpty()) delay(20) }
 
         // The transcript of this computer, one segment per update
         assertEquals("Il teorema ponte vale per ogni successione", lecture.transcript.single().text)
@@ -911,12 +917,12 @@ class LectureRecorderTest {
         microphone.speak(2.0, loud = true, random = random)
         recorder.catchUp()
         microphone.speak(0.2, loud = true, random = random)
-        withTimeout(20_000) { while (lecture.suggestions.size < 2) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.suggestions.size < 2) delay(20) }
         assertTrue(ollamaRequests.any { it.contains("I missed something") })
         assertEquals("Riepilogo", lecture.suggestions.last().title)
 
         recorder.stop()
-        withTimeout(20_000) { while (lecture.status != LectureStatus.FINISHED) delay(20) }
+        withTimeout(WAIT_MS) { while (lecture.status != LectureStatus.FINISHED) delay(20) }
         assertEquals("# Limiti", lecture.finalReview)
         assertEquals(ModelProvider.LOCAL, lecture.reviewProvider)
         // The live model unloaded and the transcription stopped at the end
