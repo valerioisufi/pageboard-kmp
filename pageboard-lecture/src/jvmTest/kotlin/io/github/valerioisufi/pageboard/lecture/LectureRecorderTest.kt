@@ -96,7 +96,9 @@ class LectureRecorderTest {
         }
         val microphone = FakeMicrophone()
         val lecture = newLecture(settingsStore, engine)
-        val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), FakeTranscriber())
+        // Told once the lecture is over and saved: lecture.json is read after it
+        val finished = CompletableDeferred<Unit>()
+        val recorder = LectureRecorder(lecture, settingsStore, microphone, FakeNotebook(), FakeTranscriber(), onFinished = { finished.complete(Unit) })
         recorder.start()
 
         val random = Random(5)
@@ -124,9 +126,8 @@ class LectureRecorderTest {
 
         lecture.updateSuggestion(note.id, SuggestionStatus.INSERTED)
         recorder.stop()
-        withTimeout(20_000) {
-            while (lecture.status != LectureStatus.FINISHED) delay(20)
-        }
+        withTimeout(20_000) { finished.await() }
+        assertEquals(LectureStatus.FINISHED, lecture.status)
 
         // The last seconds, then the final review
         assertEquals(3, requests.size)
