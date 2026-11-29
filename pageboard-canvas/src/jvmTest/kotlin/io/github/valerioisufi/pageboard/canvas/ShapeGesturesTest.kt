@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 /**
  * A stroke held still at its end becomes its shape, sent to a [PageCanvas] as pointer events: a
@@ -29,6 +31,12 @@ import kotlinx.coroutines.cancel
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ShapeGesturesTest {
+
+    /**
+     * The clock of the coroutines of the scenes: the timer of the gesture fires when the test
+     * advances it, the same on every machine.
+     */
+    private val clock = TestCoroutineScheduler()
 
     @Test
     fun aLineHeldStillBecomesAStraightLine() = withCanvas { scene, controller ->
@@ -49,7 +57,8 @@ class ShapeGesturesTest {
     fun aLineHeldStillWithoutEventsBecomesAStraightLine() = withCanvas { scene, controller ->
         // A mouse held down sends nothing: the timer of the gesture fires
         val time = scene.draw(wavyLine(), holdMs = 0L)
-        Thread.sleep(900L)
+        clock.advanceTimeBy(900L)
+        clock.runCurrent()
         scene.render()
         scene.release(wavyLine().last(), time)
         val ys = strokes(controller).single().baseMesh.points.map { it.y }
@@ -166,7 +175,7 @@ class ShapeGesturesTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val controller = PageboardController(document = Document(), coroutineScope = scope)
         controller.selectTool(Tool.INK_PEN)
-        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f)) {
+        val scene = ImageComposeScene(width = 800, height = 1200, density = Density(1f), coroutineContext = UnconfinedTestDispatcher(clock)) {
             PageCanvas(controller)
         }
         try {
