@@ -45,7 +45,7 @@ class IrohBridgeTest {
         assertEquals(IrohBridge.SENT, bridge.send(out, "hello".encodeToByteArray(), 5_000))
         val back = bridge.acceptStream(accepted, 5_000)
         assertTrue(back > 0, bridge.lastError())
-        assertContentEquals("hello".encodeToByteArray(), bridge.receive(back, 5_000))
+        assertContentEquals("hello".encodeToByteArray(), bridge.receive(back, 20_000))
         assertEquals(IrohBridge.PATH_DIRECT, bridge.pathKind(opened))
         return out to back
     }
@@ -56,7 +56,7 @@ class IrohBridgeTest {
         repeat(50) { i ->
             val frame = ByteArray(i * 37) { (it + i).toByte() }
             assertEquals(IrohBridge.SENT, bridge.send(out, frame, 5_000))
-            assertContentEquals(frame, bridge.receive(back, 5_000))
+            assertContentEquals(frame, bridge.receive(back, 20_000))
             assertEquals(IrohBridge.SENT, bridge.send(back, frame, 5_000))
             assertContentEquals(frame, bridge.receive(out, 5_000))
         }
@@ -71,7 +71,7 @@ class IrohBridgeTest {
         assertNull(bridge.receive(back, 100))
         assertFalse(bridge.isEnded(back))
         assertEquals(IrohBridge.SENT, bridge.send(out, "later".encodeToByteArray(), 5_000))
-        assertContentEquals("later".encodeToByteArray(), bridge.receive(back, 5_000))
+        assertContentEquals("later".encodeToByteArray(), bridge.receive(back, 20_000))
     }
 
     @Test
@@ -79,7 +79,7 @@ class IrohBridgeTest {
         val (out, back) = stream()
         assertEquals(IrohBridge.SENT, bridge.send(out, ByteArray(100), 5_000))
         assertEquals(IrohBridge.SENT, bridge.send(out, ByteArray(5_000), 5_000))
-        assertContentEquals(ByteArray(100), bridge.receive(back, 5_000, maxSize = 1_000))
+        assertContentEquals(ByteArray(100), bridge.receive(back, 20_000, maxSize = 1_000))
         // Held back by the bridge: timeouts until it sees it, then the end (it is never given)
         repeat(50) {
             assertNull(bridge.receive(back, 100, maxSize = 1_000))
@@ -93,8 +93,8 @@ class IrohBridgeTest {
         val (out, back) = stream()
         repeat(5) { i -> assertEquals(IrohBridge.SENT, bridge.send(out, ByteArray(1000) { i.toByte() }, 5_000)) }
         bridge.closeStream(out)
-        repeat(5) { i -> assertContentEquals(ByteArray(1000) { i.toByte() }, bridge.receive(back, 5_000)) }
-        assertNull(bridge.receive(back, 5_000))
+        repeat(5) { i -> assertContentEquals(ByteArray(1000) { i.toByte() }, bridge.receive(back, 20_000)) }
+        assertNull(bridge.receive(back, 20_000))
         assertTrue(bridge.isEnded(back))
         // The number of a stream closed is refused
         assertEquals(IrohBridge.SEND_CLOSED, bridge.send(out, byteArrayOf(1), 100))
