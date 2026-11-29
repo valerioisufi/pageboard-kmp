@@ -123,7 +123,7 @@ given.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | This plan | Done |
-| 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | To do |
+| 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | Done: ccache (`save`), Rust (`save-if`), the Gradle home of the screenshots (`actions/cache/restore`, saved by `verify` on `main`) and the layers of its image (`cache-to` on `main`) saved by `main` only; `native.yml` takes the same `native-caches`. The hits measured in phase 5 |
 | 3 | `check.yml` in the jobs `changes`, `tests`, `apple`, `consumers` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | To do |
 | 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | To do |
 | 5 | The times measured on Actions and written here; what did not pay removed | To do |
@@ -132,9 +132,10 @@ given.
 
 Taken alone, all revertible:
 
-* **After PR 7.** PR 7 changes `check.yml` (it adds `checkApiDependencies`, `checkNoPrints` and the
-  lint of the libraries) and `consumer-checks/`; this work starts from `main` once PR 7 is merged
-  there, to avoid two versions of the same file.
+* **Stacked on PR 7**, its pull request based on `feat/release-readiness`: PR 7 changes
+  `check.yml` (it adds `checkApiDependencies`, `checkNoPrints` and the lint of the libraries) and
+  `consumer-checks/`, so this work starts from it rather than from `main`, to avoid two versions of
+  the same file. GitHub moves the base to `main` once PR 7 is merged.
 * **A gate job keeps the name `check`**, rather than changing the required checks of the ruleset:
   the ruleset is the maintainer's, and the split can change again without touching it.
 * **The filter is a `git diff` in a step**, not a third-party action: one less dependency holding the

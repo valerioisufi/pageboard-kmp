@@ -40,10 +40,18 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: ./.github/actions/screenshots-environment
+      - id: environment
+        uses: ./.github/actions/screenshots-environment
 
       - name: Verify the screenshots
         run: tools/screenshots/run.sh verify
+      # The Gradle home for the next runs, from main only (docs/plans/ci-check-time.md)
+      - name: Save the Gradle home
+        if: always() && github.ref == 'refs/heads/main' && steps.environment.outputs.gradle-key != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/gradle-screenshots
+          key: ${{ steps.environment.outputs.gradle-key }}
 
       - name: Collect the differences
         if: failure()

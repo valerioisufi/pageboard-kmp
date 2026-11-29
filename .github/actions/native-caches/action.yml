@@ -1,5 +1,7 @@
 # What cargo and the C++ compilers built on the earlier runs (docs/plans/ci-time.md). Not for release.yml:
-# what is published is built from its sources alone.
+# what is published is built from its sources alone. Saved by the runs of main only, read by every run:
+# the pull requests filled the 10 GB of the repository and pushed the caches of main out
+# (docs/plans/ci-check-time.md).
 name: Native caches
 description: Restores and saves the builds of the Rust bridge and of the C++ engines
 
@@ -16,6 +18,7 @@ runs:
         workspaces: native/iroh-bridge -> ../build/rust
         key: ${{ inputs.key }}
         cache-on-failure: true
+        save-if: ${{ github.ref == 'refs/heads/main' }}
 
     # The Visual Studio generator of Windows does not use ccache
     - if: runner.os != 'Windows'
@@ -23,6 +26,7 @@ runs:
       with:
         key: ${{ inputs.key }}
         max-size: 1G
+        save: ${{ github.ref == 'refs/heads/main' }}
 
     - if: runner.os != 'Windows'
       shell: bash

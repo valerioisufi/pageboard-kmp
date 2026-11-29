@@ -5,6 +5,11 @@
 name: Screenshots environment
 description: The image and the Gradle home in which the reference screenshots are recorded and verified
 
+outputs:
+  gradle-key:
+    description: The key under which a run of main saves the Gradle home (empty when it was found as it is)
+    value: ${{ steps.gradle.outputs.cache-hit != 'true' && steps.gradle.outputs.cache-primary-key || '' }}
+
 runs:
   using: composite
   steps:
@@ -22,9 +27,13 @@ runs:
         tags: pageboard-screenshots
         load: true
         cache-from: type=gha,scope=screenshots
-        cache-to: type=gha,scope=screenshots,mode=max
-    # The dependencies and the build cache (the JNI libraries of the same sources among them)
-    - uses: actions/cache@v4
+        # Written by main only (docs/plans/ci-check-time.md)
+        cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=screenshots,mode=max' || '' }}
+    # The dependencies and the build cache (the JNI libraries of the same sources among them), read
+    # here and saved by the job verify on main only: a pull request
+    # saved 1.2 GB of its own
+    - id: gradle
+      uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}/gradle-screenshots
         key: screenshots-gradle-${{ hashFiles('gradle/**', 'build-logic/**', 'native/**', 'tools/screenshots/Dockerfile') }}
