@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.search.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.github.valerioisufi.pageboard.search.SearchChunk
@@ -59,18 +60,24 @@ class ContentSearchLifecycleTest {
                 )
             }
         }
-        waitForIdle()
-        assertEquals(1, source.changesFlow.subscriptionCount.value)
+        // The indexers listen on their own dispatcher, which waitForIdle does not wait for
+        listeners(source, 1)
 
         // Another search for another key: the first one stops
         runtimeAvailable = true
         waitForIdle()
-        assertEquals(1, source.changesFlow.subscriptionCount.value)
+        listeners(source, 1)
 
         shown = false
         waitForIdle()
-        assertEquals(0, source.changesFlow.subscriptionCount.value)
+        listeners(source, 0)
         storeScope.cancel()
+    }
+
+    /** Waits until [count] indexers listen to [source], and fails when they never do. */
+    private fun ComposeUiTest.listeners(source: CountingSource, count: Int) {
+        runCatching { waitUntil(timeoutMillis = 10_000) { source.changesFlow.subscriptionCount.value == count } }
+        assertEquals(count, source.changesFlow.subscriptionCount.value)
     }
 
     @Test
