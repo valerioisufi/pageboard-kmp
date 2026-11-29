@@ -75,8 +75,8 @@ around real threads) finds, besides polling loops with a bound (`while (!x) dela
     attachments of both devices), and a bound of 60 s for the steps that wait for the audio to be
     encoded and transcribed.
 * **The network tests as integration tests** (Pure Fabrication: a small harness of their own):
-  * `lanTest` and `irohSyncTest` on `runBlocking` (available on the JVM and on iOS; there is no web
-    target), so their own timeout is the only one.
+  * `lanTest`, `irohSyncTest` and `irohTest` on one harness per module (`realTimeTest`): the test
+    under a bound of its own, `runTest` given a larger one (3 min), so that it never fires first.
   * Every wait is named: `await("Bob has the document of Ada") { ... }`, with a timeout of its own
     (20 s) and the state in the message on a timeout: the peers of each engine, the connections of
     `LanSync`/`IrohSync` (`devices`, `measures`), the snapshots compared.
@@ -94,7 +94,7 @@ around real threads) finds, besides polling loops with a bound (`while (!x) dela
 | 1 | This plan | Done, approved 2026-11-29 |
 | 2 | Gestures on virtual time: `LayerGesturesTest`, `ShapeGesturesTest` | Done: with the clock advanced less than the timers (100 ms) both tests fail, with the time of the gesture they pass; no `Thread.sleep` left in them |
 | 3 | Waits on events: `LectureRecorderTest`, `LectureSharingTest`, `WritingSuggestionsTest`, `TileScreenTest`, `CatalogQueriesTest` | Done: `LectureRecorderTest` waits for `onFinished` (after the save); the waits of `LectureSharingTest` named, 60 s, the state of both devices in the message (checked with a bound of 1 ms); its wait for `sharing.json` read the file before it was there (a `FileNotFoundException` that ends the wait at once: the failure of Windows, likely, where the file is replaced in two steps); `WritingSuggestionsTest` waits until the suggester completes "Dij"; `TileScreenTest` waits until the tiles on screen are ready, then for the rasterizations to stop, 30 s each (green three times in a row); `CatalogQueriesTest` waits for the first list of each collector and for the queries of the change before its quiet time |
-| 4 | The network tests: `runBlocking`, named waits with the state, one outer bound (`LanSyncTest`, `IrohSyncControllerTest`, `IrohRelayTest`, `IrohSyncTest`, `IrohTransportTest`) | |
+| 4 | The network tests: named waits with the state, one outer bound (`LanSyncTest`, `IrohSyncControllerTest`, `IrohRelayTest`, `IrohSyncTest`, `IrohTransportTest`) | Done: `realTimeTest` and `awaitThat` in the tests of `pageboard-sync-lan` and `-sync-iroh` (a copy each: no module of tests between them); a wait names the device, what it waits for, what each device is connected to, the addresses it knows, the connections it opened (iroh) or the devices it knows and their failures (LAN). Checked with a bound of 1 ms: `Timed out after 1 ms waiting for bob to have the document as ada has it; bob (…): connected [], …, opened [d1d32398: open 3, authorized null, closed null]; ada …`. `theCheckSaysWhetherThisDeviceAnswersWhereItIsAnnounced` waited 500 ms for its discovery: it waits for the check to see the old address |
 | 5 | The hangs found on the runners (temporary repeat job), their cause fixed, the job removed | |
 | 6 | `./gradlew jvmTest` green here three times in a row; the runs of the pull request green, linked here | |
 
@@ -102,8 +102,8 @@ around real threads) finds, besides polling loops with a bound (`while (!x) dela
 
 * The waits for "nothing happened" stay fixed delays: they cannot make a test fail on a slow
   runner, and an event for something that does not happen does not exist. Revertible.
-* `runBlocking` instead of `runTest` for the tests on real networks: virtual time does not reach
-  the bridge or the sockets. Revertible.
+* `runTest` kept for the tests on real networks, its bound above the test's: `runBlocking` would
+  do the same, but `runTest` is plain common code on every target. Revertible.
 * Named waits with a 20 s bound, the whole test 90 s: tens of times what they take here, and a
   named wait fails before the test. Revertible.
 * The temporary repeat job of phase 5 lives on this branch only and goes away before the merge.

@@ -19,7 +19,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 
 /**
  * A device working with the others over iroh through [IrohSync], wherever they are: it reaches
@@ -61,16 +60,26 @@ internal class RoamingDevice(val name: String, private val scope: CoroutineScope
     }
 
     suspend fun awaitSame(documentId: String, other: RoamingDevice) {
-        while (true) {
+        awaitThat("$name to have the document as ${other.name} has it", { "${describe()}; ${other.describe()}" }) {
             val mine = snapshot(documentId)
-            if (mine != null && mine == other.snapshot(documentId)) return
-            delay(20)
+            mine != null && mine == other.snapshot(documentId)
         }
     }
 
     /** Waits until this device works on [documentId] with [other] directly. */
     suspend fun awaitConnected(documentId: String, other: RoamingDevice) {
-        while (engine.peers.value.none { it.documentId == documentId && it.device == other.engine.device }) delay(20)
+        awaitThat("$name to be connected to ${other.name}", { "${describe()}; ${other.describe()}" }) {
+            engine.peers.value.any { it.documentId == documentId && it.device == other.engine.device }
+        }
+    }
+
+    /** What this device works with now and the connections it opened, for the message of a wait that timed out. */
+    @OptIn(io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi::class)
+    fun describe(): String {
+        val opened = sync?.measures?.value?.map {
+            "${short(it.device)}: open ${it.openMs}, authorized ${it.authorizedMs}, closed ${it.closedMs}${it.error?.let { error -> ", $error" } ?: ""}"
+        }
+        return "${describe(name, engine)}, ${if (sync == null) "offline" else "opened $opened"}"
     }
 }
 
@@ -114,7 +123,9 @@ internal suspend fun connectionsAreMeasured(scope: CoroutineScope, relays: Relay
     bob.awaitSame(document.id, ada)
     val sync = assertNotNull(bob.sync)
     // The bytes are read every 250 ms
-    while (sync.measures.value.none { it.authorizedMs != null && it.relaySent + it.directSent > 0 }) delay(50)
+    awaitThat("the bytes of the connection of Bob counted", { bob.describe() }) {
+        sync.measures.value.any { it.authorizedMs != null && it.relaySent + it.directSent > 0 }
+    }
     val measure = sync.measures.value.first { it.authorizedMs != null }
     assertEquals(document.id, measure.documentId)
     assertEquals(ada.engine.device, measure.device)
