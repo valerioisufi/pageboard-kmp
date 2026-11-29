@@ -128,7 +128,7 @@ given.
 | 2 | The caches saved on `main` only; the old entries of the pull requests left to expire; the hits of the build cache measured on a pull request of one module | Done: ccache (`save`), Rust (`save-if`), the Gradle home of the screenshots (`actions/cache/restore`, saved by `verify` on `main`) and the layers of its image (`cache-to` on `main`) saved by `main` only; `native.yml` takes the same `native-caches`. The hits measured in phase 5 |
 | 3 | `check.yml` in the jobs `changes`, `tests`, `apple` and the gate `check`; the weekly run; the tests that differ on Linux, if any, fixed | Done: the jobs as designed, `apple` keeping the caches of the former `check`; the filter tried on sample paths (a directory `api/` of the sources also runs the consumer checks: more checks, never fewer). The workflow checked as YAML only (no `actionlint` here); the tests on Linux run on the pull request |
 | 4 | `record` starting the checks of its commit; `screenshots.yml` verifying on `workflow_dispatch` | Done: `record` (with `actions: write`) runs `gh workflow run` of `check.yml` and `screenshots.yml` on the branch once it pushed; `workflow_dispatch` of `screenshots.yml` records with a `branch`, verifies without. Tried on the pull request of this plan |
-| 5 | The times measured on Actions and written here; what did not pay removed | First run measured (below): the consumer checks moved back after the compilation of `apple`, `xvfb-run` for the tests on Linux; the second run to measure |
+| 5 | The times measured on Actions and written here; what did not pay removed | Done: two runs measured (below); the consumer checks back after the compilation of `apple`, `xvfb-run` for the tests on Linux, the work done twice removed. Check takes 40 minutes with the consumer checks, about 22 without them, against 58 to 74 |
 
 ## Measures
 
@@ -153,6 +153,26 @@ given.
   which leaves `apple` at about 27 minutes without them and 50 to 60 with them.
 * `native.yml` did not start on this run nor on PR 7 since 2026-11-28: its line 97 was not valid
   YAML (a `: ` in a plain `run`), written by PR 7 and now on `main`. Fixed here.
+
+### Second run, PR 8 (46257190352, 2026-11-29), with the consumer checks
+
+| Job | Runner | Time | Result |
+|---|---|---|---|
+| `changes` | Linux | 11 s | passed |
+| `tests` | Linux | 18.5 min (17.1 for the tests) | passed |
+| `apple` | macOS | 38.5 min: 19.0 ABI and compilation, 17.5 the consumer checks | passed |
+| `Android applications` | Linux | 11 min (5.8 the applications, 3.6 the lint) | passed |
+| `check` | Linux | 2 s | passed |
+
+* The workflow takes 39.5 minutes from start to end, against 58 to 74 before. This pull request
+  changes the build, so the consumer checks ran: the case of the longest wait. Without them `apple`
+  takes about 21 minutes, and the workflow about 22.
+* The consumer checks after the compilation of `apple` take 17.5 minutes, against 92 in a job of
+  their own.
+* `native.yml`, valid again, ran its jobs for the first time since PR 7: its tests on Linux failed
+  in `buildMailboxStore`, two cargo started together by Gradle and rustup downloading the toolchain
+  of `rust-toolchain.toml` twice into the same files. `buildMailboxStore` now runs after
+  `buildIrohDevRelay`.
 
 ## Decisions
 
