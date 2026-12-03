@@ -11,6 +11,11 @@ dependencies {
     compileOnly(libs.mavenPublish.gradlePlugin)
     compileOnly(libs.dokka.gradlePlugin)
     compileOnly(libs.roborazzi.gradlePlugin)
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 gradlePlugin {

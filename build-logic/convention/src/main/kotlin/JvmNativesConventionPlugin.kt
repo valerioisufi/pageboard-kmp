@@ -42,10 +42,10 @@ class JvmNativesConventionPlugin : Plugin<Project> {
                 }
             }
         }
-        // Maven Central only: the local repository of the consumer checks takes the libraries of this
+        // Maven Central only: the local repositories of the consumer checks take the libraries of this
         // machine, a release version included
         tasks.configureEach {
-            if (name.startsWith("publish") && name.contains("Jvm") && !name.endsWith("ToMavenLocal")) dependsOn(check)
+            if (name.startsWith("publish") && name.contains("Jvm") && name.endsWith("ToMavenCentralRepository")) dependsOn(check)
         }
     }
 

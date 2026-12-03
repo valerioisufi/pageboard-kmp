@@ -39,6 +39,10 @@ dokka {
     moduleName.set("Pageboard")
 }
 
+// Releases of the modules that changed (docs/plans/partial-releases.md): releasePlan, checkRelease,
+// publishRelease
+registerReleaseTasks()
+
 // The version of PencilNotes is gradle.properties' on every platform: Android and the desktop read
 // it, the Xcode project of iOS repeats it (pencilnotes-release.yml runs this check)
 tasks.register("checkPencilNotesVersion") {

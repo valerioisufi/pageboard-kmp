@@ -88,8 +88,11 @@ publish, the reason of each one, and the files and MB they take. A module is in 
    or its part of `native/`); tests, `Module.md` and comments on their own page do not count;
 2. it is one half of a native pair and the other half is in the list, when the native sources
    changed (`pageboard-ink` and `pageboard-native-ink`, and so on);
-3. a module it uses **breaks** its public API: a line of its `api/` dump is gone. Every module that
-   uses it, directly or through another, is added. New lines add nothing.
+3. a module it uses **breaks** its public API: a line of its `api/` dump is gone, or there is a new
+   abstract member of a type already there, entry of an enum or subtype of a sealed type (a `when` built before
+   does not know it). Every module that uses it, directly or through another, is added. Any other
+   new line adds nothing. The dumps do not show the value of a constant nor the body of an inline
+   function: a change of one is for the maintainer to see.
 
 A change to what every module shares (`build-logic`, `gradle/libs.versions.toml`) is shown and does not
 put 40 modules in the list: the modules already published keep working as they were built. The
@@ -138,7 +141,7 @@ deployment counts in the limits is not written by Sonatype.
 | Phase | What | Status |
 |---|---|---|
 | 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | Done: the POMs and the metadata of a 0.1.1 with `pageboard-sync` alone looked at |
-| 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | To do |
+| 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | Done: tried on changes made and undone (a fix, a break, a test, a native source) |
 | 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | To do |
 | 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | To do |
 | 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | To do |
