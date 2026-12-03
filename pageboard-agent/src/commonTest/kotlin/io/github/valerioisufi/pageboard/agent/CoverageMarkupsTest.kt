@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.agent
 import io.github.valerioisufi.pageboard.agent.AgentHarness.Companion.item
 import io.github.valerioisufi.pageboard.model.DocumentResource
 import io.github.valerioisufi.pageboard.model.PageContentSnapshot
+import io.github.valerioisufi.pageboard.model.PdfElement
 import io.github.valerioisufi.pageboard.model.PdfTextLayout
 import io.github.valerioisufi.pageboard.model.TextMarkupKind
 import io.github.valerioisufi.pageboard.model.change.AddElements
@@ -72,6 +73,15 @@ class CoverageMarkupsTest {
     }
 
     private fun AgentHarness.marks() = page.markups.filter { it.removed == null }
+
+    @Test
+    fun aMarkOfAPassageCutInALetterHasAWellFormedText() {
+        val layout = FakePages(listOf("mod \uD835\uDC22")).layout
+        val item = ProposalItem.AddMarkup(page = "page", quote = "mod", kind = "highlight")
+        fun textOf(end: Int) = MarkupItems.markOf(item, MarkupItems.Passage(PdfElement(pdfPageIndex = 0), layout, 0, end)).text
+        assertEquals("mod \uFFFD", textOf(5))
+        assertEquals("mod \uD835\uDC22", textOf(6))
+    }
 
     @Test
     fun aPassageIsMarkedAsTheEditorMarksIt() = runTest {

@@ -163,6 +163,26 @@ class TextMarkupTest {
     }
 
     @Test
+    fun aMarkCutInTheMiddleOfALetterHasAWellFormedText() = runTest(UnconfinedTestDispatcher()) {
+        // A mathematical letter as two characters, its halves: only the first one is marked
+        val chars = intArrayOf('a'.code, 'b'.code, 0xD835, 0xDC22)
+        val boxes = FloatArray(chars.size * 4)
+        for (i in chars.indices) floatArrayOf(72f + i * 12f, 100f, 84f + i * 12f, 124f).copyInto(boxes, i * 4)
+        val controller = controllerWithPdf(backgroundScope, PdfTextLayout(A4_WIDTH_PT, A4_HEIGHT_PT, chars, boxes))
+        controller.selectTool(Tool.TEXT_MARKUP)
+        val markups = controller.textMarkupManager
+
+        assertTrue(markups.beginMarking(controller.screenOf(78f, 110f), 10f))
+        markups.updateMarking(controller.screenOf(102f, 110f))
+        assertEquals("ab\uFFFD", assertNotNull(markups.finishMarking()).text)
+
+        // The whole letter stays as it is
+        assertTrue(markups.beginMarking(controller.screenOf(78f, 110f), 10f))
+        markups.updateMarking(controller.screenOf(114f, 110f))
+        assertEquals("ab\uD835\uDC22", assertNotNull(markups.finishMarking()).text)
+    }
+
+    @Test
     fun noMarkingAwayFromTheText() = runTest(UnconfinedTestDispatcher()) {
         val controller = controllerWithPdf(backgroundScope)
         controller.selectTool(Tool.TEXT_MARKUP)

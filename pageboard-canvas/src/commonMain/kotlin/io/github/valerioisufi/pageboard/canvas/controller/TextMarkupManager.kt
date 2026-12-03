@@ -20,6 +20,7 @@ import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
 import io.github.valerioisufi.pageboard.model.geometry.Matrix2D
 import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.model.pdfPointsToPageMm
+import io.github.valerioisufi.pageboard.model.text.wellFormed
 import io.github.valerioisufi.pageboard.platform.SyncLock
 import io.github.valerioisufi.pageboard.platform.syncLock
 import kotlin.math.max
@@ -389,7 +390,8 @@ public class TextMarkupManager internal constructor(private val controller: Page
             pdfHeightPt = range.layout.heightPt,
             startIndex = range.start,
             endIndex = range.end,
-            text = range.text,
+            // Cut between the halves of a letter: what is signed is what is stored
+            text = wellFormed(range.text),
             rects = rects,
             kind = kind,
             color = color

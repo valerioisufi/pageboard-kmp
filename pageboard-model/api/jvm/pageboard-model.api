@@ -4395,6 +4395,10 @@ public final class io/github/valerioisufi/pageboard/model/text/TextSymbols {
 	public final fun isAt (Ljava/lang/CharSequence;I)Z
 }
 
+public final class io/github/valerioisufi/pageboard/model/text/WellFormedKt {
+	public static final fun wellFormed (Ljava/lang/String;)Ljava/lang/String;
+}
+
 public final class io/github/valerioisufi/pageboard/model/text/code/BuiltInCodeHighlighter : io/github/valerioisufi/pageboard/model/text/code/CodeHighlighter {
 	public static final field INSTANCE Lio/github/valerioisufi/pageboard/model/text/code/BuiltInCodeHighlighter;
 	public final fun getLanguages ()Ljava/util/Set;

@@ -22,7 +22,7 @@ public fun createPageboardDatabase(
         // The documents are never dropped: a new version of the schema comes with its migration, a
         // database without one (older than 16, or of a newer version) is not opened.
         .addMigrations(*PAGEBOARD_DATABASE_MIGRATIONS)
-        .setDriver(BundledSQLiteDriver())
+        .setDriver(WellFormedTextDriver(BundledSQLiteDriver()))
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
 }

@@ -74,8 +74,8 @@ a path whose file is gone stays missing.
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | This plan | Written, to approve |
-| 2 | No new damage: `wellFormed`, `WellFormedTextDriver`, the marks made clean. Tests: the first two above, a whole pair kept, a mark cut in a letter; its signed content the same before and after a reload | To do |
+| 1 | This plan | Done, approved 2026-12-03 |
+| 2 | No new damage: `wellFormed`, `WellFormedTextDriver`, the marks made clean. Tests: the first two above, a whole pair kept, a mark cut in a letter; its signed content the same before and after a reload | Done: the four tests of the store, of the canvas and of the agent fail without the fix and pass with it; a clean mark is read back as the operation written (the signature itself is not tested); `wellFormed` recorded in the ABI of `pageboard-model`. The checks of `CLAUDE.md` pass, the tests of `pageboard-store-room` on the iOS simulator too; `check.sh` without the link of iOS (phase 5) |
 | 3 | Damaged rows read: `decodeStored`. Tests: the third above, an item and a change of a shared folder, a row with several candidates, one beyond repair, the stored row unchanged | To do |
 | 4 | Files asked for again. Tests: `aFileGoneFromWhereItWasIsReceivedAgain`, a file that is there not asked for, a color never asked for | To do |
 | 5 | The checks of `CLAUDE.md`, the sync modules and `pageboard-store-room` on the iOS simulator, `consumer-checks/check.sh`, the desktop on a scratch directory | To do |
@@ -84,10 +84,10 @@ Each test of a fix is seen failing without it.
 
 ## Decisions
 
-### For the maintainer
+### Of the maintainer
 
-* **A damaged row stays as it is and is repaired at each reading** (proposed), or is rewritten once
-  by a migration. Proposed because a wrong repair can then be corrected later.
+* **A damaged row stays as it is and is repaired at each reading** (2026-12-03), rather than
+  rewritten once by a migration, because a wrong repair can then be corrected later.
 
 ### Taken alone (revertible)
 

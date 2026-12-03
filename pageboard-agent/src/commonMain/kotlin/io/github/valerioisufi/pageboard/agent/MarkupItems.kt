@@ -11,6 +11,7 @@ import io.github.valerioisufi.pageboard.model.change.DocumentChange
 import io.github.valerioisufi.pageboard.model.change.MarkupStyle
 import io.github.valerioisufi.pageboard.model.change.RestyleMarkups
 import io.github.valerioisufi.pageboard.model.geometry.Rect
+import io.github.valerioisufi.pageboard.model.text.wellFormed
 
 /**
  * The items of a proposal on the highlights, underlines and strikeouts of the text of a PDF page
@@ -86,7 +87,7 @@ internal object MarkupItems {
             pdfHeightPt = passage.layout.heightPt,
             startIndex = passage.start,
             endIndex = passage.end,
-            text = passage.text,
+            text = wellFormed(passage.text),
             rects = passage.rects,
             kind = kind,
             color = color

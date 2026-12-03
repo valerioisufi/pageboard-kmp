@@ -37,6 +37,7 @@ import io.github.valerioisufi.pageboard.model.change.toData
 import io.github.valerioisufi.pageboard.model.geometry.AffineTransform
 import io.github.valerioisufi.pageboard.model.geometry.Rect
 import io.github.valerioisufi.pageboard.model.newElementId
+import io.github.valerioisufi.pageboard.model.text.wellFormed
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
 import io.github.valerioisufi.pageboard.platform.newResourcePath
 import io.github.valerioisufi.pageboard.store.room.db.*
@@ -463,6 +464,44 @@ class PageboardDatabaseTest {
         }
         assertEquals(listOf(stroke.id), assertNotNull(store.loadDocument(document.id)).pages.single().strokes.map { it.id })
         assertEquals(modifiedAt + 1_000L, store.documents.first().single().modifiedAt)
+    }
+
+    @Test
+    fun aTextCutInTheMiddleOfACharacterIsReadBack() = runTest {
+        val document = repository.createDocument("Pubkey", 210f, 297f, PageBackground.Solid())
+        // The text of a PDF cut between the two halves of a mathematical letter (𝐢 is 𝐢)
+        val cut = "the period of 𝑚𝑥 mod 𝐢\uD835"
+        repository.appendOperation(document, Operation(OperationId("bob", 1), Stamp(1, 0, "bob"), RenameDocument(cut)))
+        // The half alone is stored as U+FFFD, the quote after it kept
+        val read = repository.operationsAfter(document.id, emptyMap()).single().change
+        assertEquals(RenameDocument(cut.dropLast(1) + "�"), read)
+    }
+
+    @Test
+    fun aHalfOfALetterAloneIsStoredWithoutTheCharacterAfterIt() = runTest {
+        val files = FileRepository(database)
+        val names = mapOf(
+            "end \uD835" to "end �",
+            "\uDC22 start" to "� start",
+            "mid \uD835x mid" to "mid �x mid",
+            "pair 𝐢 kept" to "pair 𝐢 kept"
+        )
+        val ids = names.keys.associateWith { repository.createDocument(it, 210f, 297f, PageBackground.Solid()).id }
+        val stored = files.getAllDocumentsFlow().first().associate { it.id to it.name }
+        for ((name, expected) in names) assertEquals(expected, stored[ids[name]])
+    }
+
+    @Test
+    fun aMarkWithAWellFormedTextIsReadBackAsItWas() = runTest {
+        // The operation signed again after a restart is the one signed before
+        val document = repository.createDocument("Pubkey", 210f, 297f, PageBackground.Solid())
+        val mark = TextMarkupElement(
+            resourceId = "pdf", pdfPageIndex = 0, pdfWidthPt = 595f, pdfHeightPt = 842f, startIndex = 0, endIndex = 5,
+            text = wellFormed("mod \uD835"), rects = listOf(Rect(0f, 0f, 1f, 1f)), kind = TextMarkupKind.HIGHLIGHT, color = 0
+        )
+        val operation = Operation(OperationId("bob", 1), Stamp(1, 0, "bob"), AddElements("page", listOf(mark.toData())))
+        repository.appendOperation(document, operation)
+        assertEquals(operation, repository.operationsAfter(document.id, emptyMap()).single())
     }
 
     @Test
