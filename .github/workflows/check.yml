@@ -15,7 +15,8 @@ on:
 
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # A run of main saves the copies when it ends: the next one does not cancel it
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # What a pull request needs checked beyond the rest; everywhere else both are true

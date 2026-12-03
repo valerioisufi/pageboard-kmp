@@ -64,11 +64,14 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A run of main saves copies when it ends: the next one does not cancel it
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
+# Every job reads the Gradle home and the builds of Rust and C++ that check.yml saves, and saves none
+# of its own: they are large (docs/plans/ci-pr-wait.md)
 jobs:
   desktop:
     name: Desktop ${{ matrix.platform }}
@@ -91,17 +94,22 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
       - uses: ./.github/actions/native-caches
         with:
           key: native-desktop-${{ matrix.platform }}
+          shared: check
+          save: 'false'
 
-      # The libraries of the same sources are not built again. Not for release.yml
+      # The libraries of the same sources are not built again. Not for release.yml. native/build, where
+      # the builds of Rust were restored above, is not a source
       - name: Restore the JNI libraries
         id: libraries
         uses: actions/cache/restore@v4
         with:
           path: build/nativeLibs/jvm
-          key: native-libraries-${{ matrix.platform }}-${{ hashFiles('native/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
+          key: native-libraries-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
 
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
@@ -176,6 +184,8 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
       - name: CMake and the toolchain of the iroh bridge
         run: |
           dnf install -y cmake
@@ -187,7 +197,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/nativeLibs/jvm
-          key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
+          key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
 
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
@@ -226,6 +236,8 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
 
       # Skiko loads them, and the ARM image of the runners does not have them
       - name: Install the libraries of Skiko
@@ -260,6 +272,8 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
 
       - uses: actions/download-artifact@v4
         with:
@@ -320,9 +334,13 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
       - uses: ./.github/actions/native-caches
         with:
           key: native-android
+          shared: check-android
+          save: 'false'
 
       # The native libraries of three ABIs fill the disk of the runner. The Android SDK stays
       - name: Free the disk
@@ -365,9 +383,13 @@ jobs:
           distribution: zulu
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
       - uses: ./.github/actions/native-caches
         with:
           key: native-ios
+          shared: check
+          save: 'false'
 
       - name: Test PDFium and the iroh bridge on the simulator
         run: ./gradlew :pageboard-pdf:iosSimulatorArm64Test :pageboard-sync-iroh:iosSimulatorArm64Test

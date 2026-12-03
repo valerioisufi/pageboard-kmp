@@ -134,12 +134,17 @@ system. A job without a Gradle home of its own takes that of another job on the 
 logs `tests` took the one of `android`, and the other way round. The small copies of the JNI
 libraries (4 to 7 MiB each) stay.
 
-* `native-caches` gets an input `save`, and saves only on `main` and only when it is `true`. The Rust
-  copies use `shared-key`, so that the jobs of `native.yml` read those of `check.yml`.
+* `native-caches` gets two inputs. `save` says whether the runs of `main` save the builds of Rust and
+  of the C++ engines, and `shared` names the job whose builds are read. The jobs of `native.yml` read
+  those of `check.yml` (`check` on the Macs, `check-android` on Linux) and save none. The Rust copies
+  use `shared-key`, which has no name of the job in it.
 * The archives of the engines are saved on `main` only (`native-caches` saves them on every pull
   request too).
 * ccache is kept under a key of the native sources, without a time in it. Today each run of `main`
   adds two copies of about 150 MiB, and only the newest of each is read.
+* The key of the JNI libraries leaves out `native/build` (`!native/build/**`). The copy of Rust is
+  restored there before the key is computed, so the files of that copy were part of the key: on the
+  Apple silicon Mac it was not the key of the sources alone on 3 of 4 pull requests.
 * `setup-gradle` is `cache-read-only: true` in every job of `native.yml`.
 * A push to `main` no longer cancels the run before it, in `check.yml`, `native.yml` and
   `screenshots.yml`: a run cancelled halfway saves nothing.
@@ -185,7 +190,7 @@ One commit per phase.
 | 1 | This plan | Done |
 | 2 | `native.yml` on a pull request only for native code, the tests of Intel Macs on `main` and on Monday | Done: of PR 5 to 14, 7 start it instead of 10 |
 | 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | Done: `--no-ios-link` passes on the Mac, its consumer part takes 13 seconds |
-| 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | To do |
+| 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | Done: the sizes are read after the first run of `main` |
 | 5 | `build-logic/native`, and line 28 no longer loading the rest | To do |
 | 6 | Dependabot | To do |
 | 7 | The times measured on Actions and written here; what did not pay removed | To do |
@@ -237,6 +242,8 @@ Taken alone, all revertible:
   changed since the first commit of the repository. Whoever changes them starts the workflow by hand
   on the branch: `gh workflow run native.yml --ref <branch>`.
 * **The classes move to a project of their own**, rather than being written twice in the root script.
+* **The key of the JNI libraries leaves out `native/build`.** It is not one of the five
+  interventions: a small fix found while writing phase 4.
 * **No more room bought:** 10 GiB more cost about 0.70 dollars a month
   ([0.07 per GiB](https://docs.github.com/en/billing/concepts/product-billing/github-actions)), and
   the measures say whether 10 GiB are enough. It is the next step if they are not.

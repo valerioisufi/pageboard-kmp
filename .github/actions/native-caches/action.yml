@@ -1,7 +1,8 @@
 # What cargo and the C++ compilers built on the earlier runs (docs/plans/ci-time.md). Not for release.yml:
 # what is published is built from its sources alone. Saved by the runs of main only, read by every run:
 # the pull requests filled the 10 GB of the repository and pushed the caches of main out
-# (docs/plans/ci-check-time.md).
+# (docs/plans/ci-check-time.md). The builds of Rust and of the C++ engines are the large ones: check.yml
+# saves them, native.yml only reads them (docs/plans/ci-pr-wait.md).
 name: Native caches
 description: Restores and saves the builds of the Rust bridge and of the C++ engines
 
@@ -9,24 +10,38 @@ inputs:
   key:
     description: The cache of this job
     required: true
+  shared:
+    description: The builds of Rust and of the C++ engines that this job reads, those of another job (its own when empty)
+    required: false
+    default: ''
+  save:
+    description: Whether the runs of main save the builds of Rust and of the C++ engines, 'true' or 'false'
+    required: false
+    default: 'true'
 
 runs:
   using: composite
   steps:
+    # shared-key: without the name of the job in it, so that the jobs of other workflows read it
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
         workspaces: native/iroh-bridge -> ../build/rust
-        key: ${{ inputs.key }}
+        shared-key: ${{ inputs.shared || inputs.key }}
         cache-on-failure: true
-        save-if: ${{ github.ref == 'refs/heads/main' }}
+        save-if: ${{ github.ref == 'refs/heads/main' && inputs.save == 'true' }}
 
+    # Named by the native sources and not by the time of the run: each run of main added a copy of
+    # 150 MB that nobody read again. native/build, restored by the step above, is not a source. When no
+    # copy has these sources, the newest one is read (the action adds a dash after restore-keys).
     # The Visual Studio generator of Windows does not use ccache
     - if: runner.os != 'Windows'
       uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
       with:
-        key: ${{ inputs.key }}
+        key: ${{ inputs.shared || inputs.key }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml') }}
+        restore-keys: ${{ inputs.shared || inputs.key }}
+        append-timestamp: false
         max-size: 1G
-        save: ${{ github.ref == 'refs/heads/main' }}
+        save: ${{ github.ref == 'refs/heads/main' && inputs.save == 'true' }}
 
     - if: runner.os != 'Windows'
       shell: bash
@@ -37,8 +52,14 @@ runs:
         echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
 
     # The archives of the engines, verified by their digest when they are used. The servers they
-    # come from fail now and then
-    - uses: actions/cache@v4
+    # come from fail now and then. Saved by the runs of main, only read by the others
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@v4
+      with:
+        path: build/*/downloads
+        key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@v4
       with:
         path: build/*/downloads
         key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}
