@@ -1,0 +1,169 @@
+# Releases of the changed modules only
+
+Maven Central limits what is published in a month, and one complete release of Pageboard is over the
+limits. This plan makes a release publish only the modules that changed, with a check that the mix
+of old and new modules works. It changes how the libraries are released
+([release-builds.md](release-builds.md), [release-readiness.md](release-readiness.md)); it does not
+touch the code of the libraries, the stored formats or the sync protocol.
+
+The responsibilities are assigned following the GRASP principles, where they apply to a build.
+
+## Starting point
+
+* **The limits** (Usage Center of the Portal, 2026-12-03): 1,000 files, 80 MB and 7 releases in a
+  calendar month. Signatures and checksums count as files. The grace period ends on 2027-01-02;
+  after it, a release over a limit is refused.
+* **0.1.0**: 40 modules, 169 artifacts, 3,928 files, 163 MB.
+* **One version for all**: `VERSION_NAME` is the version of every module and of `pageboard-bom`.
+  Every module depends on the BOM, so Gradle takes all of them at the version of the highest BOM.
+
+What a module costs, with its files for every platform:
+
+| Modules | Files | MB |
+|---|---|---|
+| A module for every platform (31 of them) | 112 to 128 | 0.1 to 23 |
+| The heavy ones: `-pdf`, `-ui`, `-sync-iroh`, `-lecture` | 496 together | 77 together |
+| `-handwriting-pencilkit` | 100 | 0.2 |
+| `-handwriting-mlkit`, `-handwriting-windows` | 44 each | 0.2 together |
+| The five `pageboard-native-*` | 20 each | 23 together |
+| `pageboard-bom` | 8 | less than 0.1 |
+
+So a month has room for **about 8 modules**, and fewer when the heavy ones are among them.
+
+How many modules use a module, directly or through another, not counting tests:
+
+| Module | Used by |
+|---|---|
+| `-platform` | 33 |
+| `-model` | 29 |
+| `-store` | 15 |
+| `-ink` | 13 |
+| `-canvas` | 12 |
+| `-html`, `-handwriting` | 9 |
+| `-ui` | 8 |
+| `-ml` | 6 |
+| every other | 4 or fewer |
+
+A fix inside a module is therefore cheap wherever it is. A **break** of the public API of `-platform`,
+`-model`, `-store`, `-ink` or `-canvas` is over the limit of a month: it waits for a higher limit.
+
+## Requirements
+
+1. A release publishes the modules that changed and the BOM, nothing else.
+2. An application that uses the BOM gets a set of versions that were built and tested together.
+3. A release that would mix incompatible modules fails before the upload.
+4. A release over 1,000 files or 80 MB fails before the upload, unless the maintainer says otherwise.
+5. During development nothing changes: one `-SNAPSHOT` version for every module, and the
+   applications use the modules of the checkout.
+6. A complete release stays possible, for when the limits are raised.
+
+## Design
+
+| Responsibility | Where | GRASP |
+|---|---|---|
+| The version each module was last published at | `gradle/module-versions.properties` | Information Expert |
+| The version a build gives to a module | `ModuleVersions` in `build-logic` | Information Expert |
+| Which modules changed, and why | task `releasePlan` | High Cohesion, Pure Fabrication |
+| Whether the chosen modules fit together and fit the limits | task `checkRelease` | Protected Variations |
+| Uploading only the chosen modules | task `publishRelease`, run by `release.yml` | Controller |
+| The versions an application gets | `pageboard-bom` | Indirection |
+
+### The versions
+
+* `VERSION_NAME` becomes the number of the **release**, and the version of the BOM.
+* A module takes the number of the release that publishes it, and keeps it until it is published
+  again. There are no separate counters. After a 0.1.1 that fixes only the sync:
+  `pageboard-bom` 0.1.1, `pageboard-sync` 0.1.1, every other module 0.1.0.
+* `gradle/module-versions.properties` has one line for each module (`pageboard-sync=0.1.1`). It starts
+  with every module at 0.1.0. The modules a release publishes are those whose line is `VERSION_NAME`.
+* With a `-SNAPSHOT` version the file is ignored, and every module has the version of the snapshot.
+* A number is never used again: each release is 0.1.1, 0.1.2 and so on, or 0.2.0 when an API breaks.
+
+### Which modules changed
+
+`./gradlew releasePlan` compares each module with the tag of its version and prints the modules to
+publish, the reason of each one, and the files and MB they take. A module is in the list when:
+
+1. its own sources changed (`src/*Main`, `build.gradle.kts`, `gradle.properties`, `consumer-rules.pro`,
+   or its part of `native/`); tests, `Module.md` and comments on their own page do not count;
+2. it is one half of a native pair and the other half is in the list, when the native sources
+   changed (`pageboard-ink` and `pageboard-native-ink`, and so on);
+3. a module it uses **breaks** its public API: a line of its `api/` dump is gone. Every module that
+   uses it, directly or through another, is added. New lines add nothing.
+
+A change to what every module shares (`build-logic`, `gradle/libs.versions.toml`) is shown and does not
+put 40 modules in the list: the modules already published keep working as they were built. The
+maintainer adds by hand those that need it, for example after a security fix of a dependency.
+
+### What can wait
+
+The maintainer may leave a changed module out, to fit in the month, **only if no module of the
+release uses it**. Otherwise a published module would be built on code nobody can download.
+`checkRelease` enforces this. It also fails when:
+
+* a module has no line in the file, or a line names a version that is neither this one nor on Maven Central;
+* a module has a line with the version of the release and its version is already on Maven Central;
+* a removed line of an API is not followed by the modules that use it;
+* the files of the release are more than 1,000 or 80 MB
+  (`-Ppageboard.release.overLimits=true` to publish anyway).
+
+`checkRelease` counts the real files, published to a directory of the build. It knows this release
+only: the maintainer reads in the Usage Center what the month already used.
+
+### The proof that the mix works
+
+`consumer-checks` gets a second way to run, `check.sh --release`: the modules of the release come from
+a local repository that holds **only them**, all the others **from Maven Central**. It is what a user
+will download. The consumer projects run on it (desktop, Android, iOS), and the tests do not change.
+`release.yml` runs it before the upload, on the machine that publishes.
+
+The public API does not say everything: a module can change what it does and keep its API. Two
+things cover it: the consumer checks on the mix, and the review of the list by the maintainer.
+
+### The release
+
+1. `./gradlew releasePlan`, on `main` with its checks green.
+2. A pull request sets `VERSION_NAME`, the lines of the modules and the section of `CHANGELOG.md`,
+   which names the modules published.
+3. The tag `pageboard-vX.Y.Z`: `release.yml` builds the natives, runs `checkRelease` and the checks on the mix,
+   uploads, then makes the release of GitHub and the documentation as now.
+
+The natives of the five desktop platforms are built only when a module of the release carries them.
+The PDFium of iOS is attached to every release, so "the release of the version of the BOM" stays true.
+A candidate `-rc.N` stays possible. It is no more required before a small release: whether a dropped
+deployment counts in the limits is not written by Sonatype.
+
+## Phases
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | To do |
+| 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | To do |
+| 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | To do |
+| 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | To do |
+| 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | To do |
+
+Nothing is uploaded by these phases. The first partial release is tagged when the maintainer says so.
+
+## Decisions
+
+Each one is revertible until the first partial release.
+
+* **The number of the release is the version of the module**, instead of a counter for each module: a
+  version says at once which release, tag and changelog it belongs to.
+* **The BOM is published every time**: it is what keeps the modules aligned, and takes 8 files.
+* **The list is written by hand from `releasePlan`**, and checked: what goes on Maven Central cannot be
+  taken back, so a person confirms it.
+* **A break of an API reaches every module that uses it**, even those that do not use what broke.
+  It publishes too much sometimes, and never too little.
+* **Shared build changes do not publish every module.**
+
+## Left for later
+
+* The request to Sonatype for higher limits: still worth sending, since a break of a base module
+  does not fit in a month.
+* Splitting a complete release over more months: refused, the modules would miss their dependencies
+  in between.
+* Making the modules smaller: `-ui` is 20 MB, `-pdf` 22 MB.
+* The unstable test of `pageboard-sync-lan` (`aDeviceStartedAgainIsConnectedAgainWithoutBeingFoundAgain`), red
+  on `main` on 2026-12-03.

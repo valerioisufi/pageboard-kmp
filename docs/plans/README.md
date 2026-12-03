@@ -101,6 +101,7 @@ who uses the applications or the libraries.
 | [relative-resource-paths](relative-resource-paths.md) | Relative paths for stored document resources |
 | [release-builds](release-builds.md) | The builds of a release: the BOM and the applications |
 | [release-readiness](release-readiness.md) | The libraries ready for their first release |
+| [partial-releases](partial-releases.md) | Releases of the changed modules only, within the limits of Maven Central |
 | [reliability-fixes](reliability-fixes.md) | Small reliability fixes that protect the notes |
 | [search-snippet-latex](search-snippet-latex.md) | Search snippets without the LaTeX source |
 | [search](search.md) | Search in the notes: words, meaning, and questions |
