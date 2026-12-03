@@ -44,6 +44,7 @@ who uses the applications or the libraries.
 | [checklists](checklists.md) | Checklists and the levels of the headings |
 | [ci-check-time](ci-check-time.md) | The time of the checks of a pull request |
 | [ci-fixes](ci-fixes.md) | The workflows after the rename |
+| [ci-pr-wait](ci-pr-wait.md) | The wait for the checks of a pull request |
 | [ci-screenshots](ci-screenshots.md) | Screenshots that anyone can verify and record |
 | [ci-time](ci-time.md) | The time of the GitHub workflows |
 | [cleanup](cleanup.md) | Cleanup |
