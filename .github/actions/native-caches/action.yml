@@ -35,7 +35,7 @@ runs:
     # copy has these sources, the newest one is read (the action adds a dash after restore-keys).
     # The Visual Studio generator of Windows does not use ccache
     - if: runner.os != 'Windows'
-      uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
+      uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
       with:
         key: ${{ inputs.shared || inputs.key }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml') }}
         restore-keys: ${{ inputs.shared || inputs.key }}
@@ -54,12 +54,12 @@ runs:
     # The archives of the engines, verified by their digest when they are used. The servers they
     # come from fail now and then. Saved by the runs of main, only read by the others
     - if: github.ref == 'refs/heads/main'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: build/*/downloads
         key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}
     - if: github.ref != 'refs/heads/main'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: build/*/downloads
         key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}

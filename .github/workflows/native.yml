@@ -88,12 +88,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
       - uses: ./.github/actions/native-caches
@@ -106,7 +106,7 @@ jobs:
       # the builds of Rust were restored above, is not a source
       - name: Restore the JNI libraries
         id: libraries
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/nativeLibs/jvm
           key: native-libraries-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
@@ -117,7 +117,7 @@ jobs:
 
       - name: Save the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: build/nativeLibs/jvm
           key: ${{ steps.libraries.outputs.cache-primary-key }}
@@ -131,7 +131,7 @@ jobs:
       - name: The JDK of Intel Macs
         id: intel-jdk
         if: matrix.platform == 'darwin-x86_64' && github.event_name != 'pull_request'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
@@ -151,12 +151,12 @@ jobs:
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.platform }}
           path: '*/build/test-results/jvmTest/*.xml'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: native-${{ matrix.platform }}
           path: build/nativeLibs/jvm
@@ -178,12 +178,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
       - name: CMake and the toolchain of the iroh bridge
@@ -194,7 +194,7 @@ jobs:
 
       - name: Restore the JNI libraries
         id: libraries
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/nativeLibs/jvm
           key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
@@ -208,12 +208,12 @@ jobs:
 
       - name: Save the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: build/nativeLibs/jvm
           key: ${{ steps.libraries.outputs.cache-primary-key }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: native-${{ matrix.platform }}
           path: build/nativeLibs/jvm
@@ -230,12 +230,12 @@ jobs:
           - { platform: linux-aarch64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
@@ -243,7 +243,7 @@ jobs:
       - name: Install the libraries of Skiko
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: native-${{ matrix.platform }}
           path: build/nativeLibs/jvm
@@ -255,7 +255,7 @@ jobs:
 
       - name: Keep the results of the tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.platform }}
           path: '*/build/test-results/jvmTest/*.xml'
@@ -266,16 +266,16 @@ jobs:
     # macOS: the install name of the macOS libpdfium is fixed (and re-signed) during extraction
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: native-*
           path: build/nativeLibs/jvm
@@ -318,7 +318,7 @@ jobs:
           done
           exit $missing
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-jars
           path: pageboard-*/build/libs/*-jvm.jar
@@ -328,12 +328,12 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
       - uses: ./.github/actions/native-caches
@@ -377,12 +377,12 @@ jobs:
     name: iOS
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
       - uses: ./.github/actions/native-caches
