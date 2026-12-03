@@ -8,11 +8,15 @@ name: Native libraries
 # - ios: the static libraries + PDFium.xcframework, tested on the simulator and linked by the app.
 
 # Only the changes that can touch the native engines start it (docs/plans/ci-time.md): the other ones
-# are checked by check.yml. The weekly run ignores the filter, and finds a change of the runners too.
+# are checked by check.yml. A pull request starts it for the sources of the engines and for what builds
+# them (docs/plans/ci-pr-wait.md), a push to main for every module that uses them. The weekly run
+# ignores the filters, and finds a change of the runners too. A new version of the NDK or of CMake, in
+# gradle/libs.versions.toml, does not start it on a pull request:
+#   gh workflow run native.yml --ref <branch>
 on:
   push:
     branches: [main]
-    paths: &native-paths
+    paths:
       - native/**
       - pageboard-native-*/**
       - pageboard-ink/**
@@ -34,7 +38,26 @@ on:
       - .github/workflows/native.yml
       - .github/actions/**
   pull_request:
-    paths: *native-paths
+    paths:
+      - native/**
+      - pageboard-native-*/**
+      - '**/nativeInterop/**'
+      - build.gradle.kts
+      - pageboard-canvas/build.gradle.kts
+      - pageboard-handwriting-pencilkit/build.gradle.kts
+      - pageboard-handwriting-windows/build.gradle.kts
+      - pageboard-ink/build.gradle.kts
+      - pageboard-latex/build.gradle.kts
+      - pageboard-lecture/build.gradle.kts
+      - pageboard-pdf/build.gradle.kts
+      - pageboard-sync-iroh/build.gradle.kts
+      - build-logic/convention/src/main/kotlin/AndroidAbis*
+      - build-logic/convention/src/main/kotlin/AndroidNative*
+      - build-logic/convention/src/main/kotlin/AndroidRust*
+      - build-logic/convention/src/main/kotlin/Cargo*
+      - build-logic/convention/src/main/kotlin/JvmNatives*
+      - .github/workflows/native.yml
+      - .github/actions/native-caches/**
   schedule:
     - cron: '0 4 * * 1'
   workflow_dispatch:
@@ -91,14 +114,15 @@ jobs:
           path: build/nativeLibs/jvm
           key: ${{ steps.libraries.outputs.cache-primary-key }}
 
-      # The JVM of Intel Macs, under Rosetta 2: its tests load the x86_64 libraries
+      # The JVM of Intel Macs, under Rosetta 2: its tests load the x86_64 libraries. Not on a pull
+      # request, which only builds them for the jars below (docs/plans/ci-pr-wait.md)
       - name: Rosetta 2
-        if: matrix.platform == 'darwin-x86_64'
+        if: matrix.platform == 'darwin-x86_64' && github.event_name != 'pull_request'
         run: |
           arch -x86_64 /usr/bin/true || { echo "::error::No Rosetta 2 on this runner: test darwin-x86_64 on an Intel one"; exit 1; }
       - name: The JDK of Intel Macs
         id: intel-jdk
-        if: matrix.platform == 'darwin-x86_64'
+        if: matrix.platform == 'darwin-x86_64' && github.event_name != 'pull_request'
         uses: actions/setup-java@v5
         with:
           distribution: zulu
@@ -109,6 +133,7 @@ jobs:
       # gradle-daemon-jvm.properties chooses, which was the arm64 one on some runs
       # With the PDFium of every platform, as a release: by default it is the one of the daemon only
       - name: Test the native engines
+        if: matrix.platform != 'darwin-x86_64' || github.event_name != 'pull_request'
         env:
           TEST_JAVA_HOME: ${{ steps.intel-jdk.outputs.path }}
         run: >

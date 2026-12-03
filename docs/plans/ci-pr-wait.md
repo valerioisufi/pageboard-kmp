@@ -183,7 +183,7 @@ One commit per phase.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | This plan | Done |
-| 2 | `native.yml` on a pull request only for native code, the tests of Intel Macs on `main` and on Monday | To do |
+| 2 | `native.yml` on a pull request only for native code, the tests of Intel Macs on `main` and on Monday | Done: of PR 5 to 14, 7 start it instead of 10 |
 | 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | To do |
 | 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | To do |
 | 5 | `build-logic/native`, and line 28 no longer loading the rest | To do |

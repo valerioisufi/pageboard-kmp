@@ -109,7 +109,7 @@ No native binary is versioned: Gradle builds or downloads them on demand.
   * Desktop JVM: with the other JNI libraries (`./gradlew buildDesktopNativeLibs`).
   * The notices of its crates (`THIRD_PARTY_NOTICES.md`) are written by [cargo-about](https://github.com/EmbarkStudios/cargo-about) when `Cargo.lock` changes: `cargo about generate about.hbs -o THIRD_PARTY_NOTICES.md`.
 * **PDFium** is the prebuilt [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) release set in [`native/pdfium/pdfium.properties`](../native/pdfium/pdfium.properties), downloaded and verified against its SHA-256 checksums. On iOS it is `build/pdfium/PDFium.xcframework`, linked and embedded by the Xcode project.
-* The [`Native libraries`](../.github/workflows/native.yml) workflow builds and tests every platform and assembles jvm jars bundling the desktop libraries of macOS (arm64, x86_64), Linux (x86_64, arm64) and Windows (x86_64).
+* The [`Native libraries`](../.github/workflows/native.yml) workflow (on `main`, every Monday, and on the pull requests that change the engines) builds and tests every platform and assembles jvm jars bundling the desktop libraries of macOS (arm64, x86_64), Linux (x86_64, arm64) and Windows (x86_64).
 
 ---
 
