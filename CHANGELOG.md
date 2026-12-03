@@ -6,8 +6,9 @@ here. PencilNotes has its own release notes in the stores.
 
 ## Unreleased
 
-The first release on Maven Central, 0.1.0: this section takes its number and its date in the commit
-that sets `VERSION_NAME` for the tag `pageboard-v0.1.0`.
+## 0.1.0 (2026-12-03)
+
+The first release on Maven Central.
 
 * Android 10 (API 29) and later; the desktop on Java 17 and later (macOS 13, Linux with glibc
   2.28, Windows 10); iOS 15. Built with Kotlin 2.4: an application needs Kotlin 2.4 or later.
