@@ -62,8 +62,8 @@ A fix inside a module is therefore cheap wherever it is. A **break** of the publ
 | Responsibility | Where | GRASP |
 |---|---|---|
 | The version each module was last published at | `gradle/module-versions.properties` | Information Expert |
-| The version a build gives to a module | `ModuleVersions` in `build-logic` | Information Expert |
-| Which modules changed, and why | task `releasePlan` | High Cohesion, Pure Fabrication |
+| The version a build gives to a module | `ModuleVersions` in `build-logic/release` | Information Expert |
+| Which modules changed, and why | task `releasePlan` (`pageboard.release` in `build-logic/release`) | High Cohesion, Pure Fabrication |
 | Whether the chosen modules fit together and fit the limits | task `checkRelease` | Protected Variations |
 | Uploading only the chosen modules | task `publishRelease`, run by `release.yml` | Controller |
 | The versions an application gets | `pageboard-bom` | Indirection |

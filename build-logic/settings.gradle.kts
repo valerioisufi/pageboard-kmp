@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "build-logic"
 include(":native")
+include(":release")
 include(":convention")

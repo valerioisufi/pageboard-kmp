@@ -25,10 +25,10 @@ private const val MONTH_FILES = 1000
 private const val MONTH_BYTES = 80_000_000L
 
 /** The repository of a directory the release is published to, to be looked at before it is uploaded. */
-internal const val RELEASE_REPOSITORY = "ReleaseDirectory"
+const val RELEASE_REPOSITORY = "ReleaseDirectory"
 
 /** Where [RELEASE_REPOSITORY] is, in the build directory of the root. */
-internal const val RELEASE_DIRECTORY = "release/repository"
+const val RELEASE_DIRECTORY = "release/repository"
 
 /** What the tasks of a release know: the modules, their versions, and what git says changed in them. */
 @UntrackedTask(because = "It reads git and Maven Central")

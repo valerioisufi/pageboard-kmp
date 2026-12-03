@@ -26,6 +26,9 @@ plugins {
     alias(libs.plugins.dokka)
     // The classes of the native tasks of this script, and only those (docs/plans/ci-pr-wait.md)
     id("pageboard.native.tools") apply false
+    // Releases of the modules that changed (docs/plans/partial-releases.md): releasePlan, checkRelease,
+    // publishRelease, without loading convention plugins in the root script
+    id("pageboard.release")
 }
 
 // The documentation of every library together: ./gradlew :dokkaGenerate (build/dokka/html)
@@ -38,10 +41,6 @@ dependencies {
 dokka {
     moduleName.set("Pageboard")
 }
-
-// Releases of the modules that changed (docs/plans/partial-releases.md): releasePlan, checkRelease,
-// publishRelease
-registerReleaseTasks()
 
 // The version of PencilNotes is gradle.properties' on every platform: Android and the desktop read
 // it, the Xcode project of iOS repeats it (pencilnotes-release.yml runs this check)
