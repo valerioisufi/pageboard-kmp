@@ -150,6 +150,12 @@ jobs:
             exit 1
           fi
           if [[ "$version" == *-rc.* ]]; then echo "candidate=true" >> "$GITHUB_OUTPUT"; else echo "candidate=false" >> "$GITHUB_OUTPUT"; fi
+      # Before the upload: what is on Maven Central cannot be taken back
+      - name: The notes of the release
+        if: steps.tag.outputs.candidate != 'true'
+        run: |
+          version=$(grep '^VERSION_NAME=' gradle.properties | cut -d= -f2)
+          tools/release/notes.sh "$version" > "$RUNNER_TEMP/notes.md"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: natives-*
@@ -184,6 +190,7 @@ jobs:
       - if: steps.tag.outputs.candidate != 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          body_path: ${{ runner.temp }}/notes.md
           files: |
             build/pdfium/PDFium.xcframework.zip
             build/pdfium/PDFium.xcframework.zip.sha256

@@ -4,7 +4,8 @@
 # (./libpdfium.dylib) that must become @rpath/PDFium.framework/PDFium.
 #
 # Usage: make_pdfium_xcframework.sh <version> <output.xcframework> <package-dir>...
-#   <package-dir>: an extracted pdfium-ios-* package (lib/libpdfium.dylib, include/)
+#   <package-dir>: an extracted pdfium-ios-* package (lib/libpdfium.dylib, include/,
+#   LICENSE, licenses/)
 set -euo pipefail
 
 VERSION="${1:?usage: make_pdfium_xcframework.sh <version> <output.xcframework> <package-dir>...}"
@@ -24,6 +25,24 @@ for PACKAGE in "$@"; do
     install_name_tool -id "@rpath/PDFium.framework/PDFium" "$FRAMEWORK/PDFium" 2>/dev/null
     cp -R "$PACKAGE/include/." "$FRAMEWORK/Headers/"
     rm -f "$FRAMEWORK/Headers/"*.orig
+
+    # The licenses of PDFium and of what it contains go with the binary, into the applications too
+    shopt -s nullglob
+    LICENSE_FILES=()
+    [[ -f "$PACKAGE/LICENSE" ]] && LICENSE_FILES+=("$PACKAGE/LICENSE")
+    LICENSE_FILES+=("$PACKAGE/licenses/"*)
+    shopt -u nullglob
+    if [[ ${#LICENSE_FILES[@]} -eq 0 ]]; then
+        echo "make_pdfium_xcframework.sh: no license files found in $PACKAGE" >&2
+        exit 1
+    fi
+    {
+        echo "PDFium $VERSION, built by https://github.com/bblanchon/pdfium-binaries"
+        for LICENSE in "${LICENSE_FILES[@]}"; do
+            printf '\n==================== %s ====================\n\n' "$(basename "$LICENSE")"
+            cat "$LICENSE"
+        done
+    } > "$FRAMEWORK/LICENSES.txt"
 
     MIN_OS="$(otool -l "$FRAMEWORK/PDFium" | awk '/LC_BUILD_VERSION/ { found = 1 } found && $1 == "minos" { print $2; exit }')"
     cat > "$FRAMEWORK/Info.plist" <<EOF

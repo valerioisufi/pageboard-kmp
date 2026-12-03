@@ -627,6 +627,8 @@ of those names that Donald E. Knuth chose for the Computer Modern fonts.
 ### Other Bundled PDFium Libraries
 
 The precompiled PDFium library also incorporates the following permissive third-party components (located in `native/pdfium/licenses/`):
+- **Abseil**: Apache License 2.0 (The Abseil Authors)
+- **Anti-Grain Geometry 2.3**: permissive license (Maxim Shemanarev)
 - **libjpeg-turbo**: IJG / BSD-3-Clause / zlib
 - **libpng**: libpng License
 - **zlib**: zlib License (Jean-loup Gailly and Mark Adler)
