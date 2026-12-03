@@ -8,8 +8,8 @@ import org.gradle.kotlin.dsl.configure
 import org.jetbrains.dokka.gradle.DokkaExtension
 
 /**
- * A module published on Maven Central as `GROUP:<module name>:VERSION_NAME` (read from
- * `gradle.properties` by the plugin), with sources, an empty javadoc jar (the documentation is the
+ * A module published on Maven Central as `GROUP:<module name>` at its version ([ModuleVersions]: the
+ * one of the release that last published it), with sources, an empty javadoc jar (the documentation is the
  * one of Dokka on GitHub Pages: `./gradlew :dokkaGenerate` for all the modules together, the
  * `Module.md` of each one as its page; none for the BOM, a platform), a POM and, when a signing key
  * is given (`signingInMemoryKey`), signatures: a release (a version without `-SNAPSHOT`) is not
@@ -21,6 +21,9 @@ class PublishConventionPlugin : Plugin<Project> {
         // A platform (the BOM) has no code, so no documentation
         val documented = !pluginManager.hasPlugin("java-platform")
         if (documented) pluginManager.apply("org.jetbrains.dokka")
+        // Read by the plugin as the version of the publications, in place of the one of the build
+        val moduleVersion = moduleVersions().of(name)
+        extensions.extraProperties["VERSION_NAME"] = moduleVersion
         pluginManager.apply("com.vanniktech.maven.publish")
 
         val pomUrl = providers.gradleProperty("POM_URL").get()
@@ -52,7 +55,7 @@ class PublishConventionPlugin : Plugin<Project> {
                 // The Portal refuses a release without its signatures, once uploaded: it stops here
                 tasks.matching { it.name.contains("MavenCentral") }.configureEach {
                     doFirst {
-                        throw GradleException("$module $version is a release: it is published to Maven Central signed (signingInMemoryKey)")
+                        throw GradleException("$module $moduleVersion is a release: it is published to Maven Central signed (signingInMemoryKey)")
                     }
                 }
             }

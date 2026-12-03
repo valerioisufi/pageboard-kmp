@@ -137,7 +137,7 @@ deployment counts in the limits is not written by Sonatype.
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | To do |
+| 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | Done: the POMs and the metadata of a 0.1.1 with `pageboard-sync` alone looked at |
 | 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | To do |
 | 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | To do |
 | 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | To do |
