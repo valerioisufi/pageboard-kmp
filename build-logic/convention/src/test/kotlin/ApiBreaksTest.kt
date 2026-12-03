@@ -64,4 +64,35 @@ class ApiBreaksTest {
         assertEquals(1, breaks(klib) { "$it\nfinal class a/Square : a/Shape { // a/Square|null[0]\n}\n" })
         assertEquals(0, breaks(klib) { "$it\nfinal class a/Square : a/Other { // a/Square|null[0]\n}\n" })
     }
+
+    private fun parts(dump: String, change: (String) -> String) = apiBreaks(dump, change(dump)).map { it.part }
+
+    @Test
+    fun whoUsesWhatBreaksOnTheJvm() {
+        assertEquals(listOf<BrokenPart>(BrokenPart.Member("a/Box", setOf("getSize"))), parts(jvm) { it.replace("\tpublic final fun getSize ()I\n", "") })
+        assertEquals(listOf<BrokenPart>(BrokenPart.Implementations("a/Store")), parts(jvm) { it.replace("read ()V\n", "read ()V\n\tpublic abstract fun write ()V\n") })
+        assertEquals(
+            listOf<BrokenPart>(BrokenPart.Branches("a/Mode")),
+            parts(jvm) { it.replace("ONE La/Mode;\n", "ONE La/Mode;\n\tpublic static final field TWO La/Mode;\n") }
+        )
+    }
+
+    @Test
+    fun whoUsesWhatBreaksInAKlib() {
+        val dump = """
+            |final class a.b/Box { // a.b/Box|null[0]
+            |    constructor <init>(kotlin/Int) // a.b/Box.<init>|<init>(kotlin.Int){}[0]
+            |    final val size // a.b/Box.size|{}size[0]
+            |        final fun <get-size>(): kotlin/Int // a.b/Box.size.<get-size>|<get-size>(){}[0]
+            |    final class Inner { // a.b/Box.Inner|null[0]
+            |        final fun copy(kotlin/Int = ...): a.b/Box.Inner // a.b/Box.Inner.copy|copy(kotlin.Int){}[0]
+            |    }
+            |}
+            |final fun (a.b/Box).a.b/doubled(): kotlin/Int // a.b/doubled|doubled@a.b.Box(){}[0]
+        """.trimMargin()
+        assertEquals(listOf<BrokenPart>(BrokenPart.Member("a/b/Box", setOf("<init>"))), parts(dump) { it.replace("(kotlin/Int) //", "(kotlin/Long) //") })
+        assertEquals(listOf<BrokenPart>(BrokenPart.Member("a/b/Box\$Inner", setOf("copy"))), parts(dump) { it.replace("copy(kotlin/Int = ...)", "copy(kotlin/Long = ...)") })
+        assertEquals(listOf<BrokenPart>(BrokenPart.Member("a/b/Box", setOf("size", "getSize", "setSize"))), parts(dump) { it.replace("<get-size>(): kotlin/Int", "<get-size>(): kotlin/Long") })
+        assertEquals(listOf<BrokenPart>(BrokenPart.TopLevel("a/b", setOf("doubled"))), parts(dump) { it.replace("doubled(): kotlin/Int", "doubled(): kotlin/Long") })
+    }
 }

@@ -44,8 +44,8 @@ How many modules use a module, directly or through another, not counting tests:
 | `-ml` | 6 |
 | every other | 4 or fewer |
 
-A fix inside a module is therefore cheap wherever it is. A **break** of the public API of `-platform`,
-`-model`, `-store`, `-ink` or `-canvas` is over the limit of a month: it waits for a higher limit.
+A fix inside a module is therefore cheap wherever it is. A **break** of the public API of a base module
+(`-platform`, `-model`, `-store`, `-ink`, `-canvas`) may be over the limit of a month, when many modules use what breaks.
 
 ## Requirements
 
@@ -90,13 +90,25 @@ publish, the reason of each one, and the files and MB they take. A module is in 
    changed (`pageboard-ink` and `pageboard-native-ink`, and so on);
 3. a module it uses **breaks** its public API: a line of its `api/` dump is gone, or there is a new
    abstract member of a type already there, entry of an enum or subtype of a sealed type (a `when` built before
-   does not know it). Every module that uses it, directly or through another, is added. Any other
+   does not know it). The modules that use what breaks are added (see below). Any other
    new line adds nothing. The dumps do not show the value of a constant nor the body of an inline
    function: a change of one is for the maintainer to see.
 
 A change to what every module shares (`build-logic`, `gradle/libs.versions.toml`) is shown and does not
 put 40 modules in the list: the modules already published keep working as they were built. The
 maintainer adds by hand those that need it, for example after a security fix of a dependency.
+
+### Who uses what breaks
+
+`ApiUses` (Information Expert) reads what each module that depends on the broken one uses:
+
+* the compiled code it published, its jar and its Android library, from Maven Central: the members it
+  calls, the types it names or extends, each `when` that knows all the cases;
+* the sources it compiles for iOS alone, as text: a name that is there counts as used. What the
+  other source sets compile for iOS is the code of the JVM.
+
+What cannot be known (no compiled code, a line of a dump not understood) counts as used: a module is
+published too many times rather than too few.
 
 ### What can wait
 
@@ -151,6 +163,7 @@ deployment counts in the limits is not written by Sonatype.
 | 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | Done: `checkRelease` fails on a module built on one that waits, on a dump not updated and on a break whose users are not published |
 | 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | Done: `release.yml` runs only on a tag, so its first run is the first partial release |
 | 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | Done (2026-12-03): a 0.1.1 with `pageboard-sync-lan` alone has 120 files and 0.6 MB; the consumer projects build and run on it with the rest of 0.1.0 from Maven Central, on the desktop, Android and iOS; a break published without its users is found by `mix-jvm` too |
+| 6 | A break reaches only the modules that use what breaks | Done: a field added to `TextElement` and to `Stamp` breaks 9 published modules (`mix-jvm`); the plan names these 9 and 2 more, for the sources of iOS, where it named 29 |
 
 Nothing is uploaded by these phases. The first partial release is tagged when the maintainer says so.
 
@@ -163,12 +176,13 @@ Each one is revertible until the first partial release.
 * **The BOM is published every time**: it is what keeps the modules aligned, and takes 8 files.
 * **The list is written by hand from `releasePlan`**, and checked: what goes on Maven Central cannot be
   taken back, so a person confirms it.
-* **A break of an API reaches every module that uses it**, even those that do not use what broke.
-  It publishes too much sometimes, and never too little.
+* **A break of an API reaches the modules that use what broke** (asked by the maintainer on 2026-12-03; it
+  was every module that depends on the broken one). In doubt a module counts as using it.
 * **Shared build changes do not publish every module.**
 
 ## Left for later
 
+* Fewer breaks: a class that takes a new field may keep its old constructor and `copy`.
 * The request to Sonatype for higher limits: still worth sending, since a break of a base module
   does not fit in a month.
 * Splitting a complete release over more months: refused, the modules would miss their dependencies

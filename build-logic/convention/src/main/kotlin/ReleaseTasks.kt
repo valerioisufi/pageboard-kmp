@@ -39,6 +39,10 @@ abstract class ReleaseTask : DefaultTask() {
     @get:Internal
     abstract val repositoryRoot: DirectoryProperty
 
+    /** What was published and has been read, kept for the next time. */
+    @get:Internal
+    abstract val downloads: DirectoryProperty
+
     /** The version of the build (`VERSION_NAME`). */
     @get:Input
     abstract val release: Property<String>
@@ -78,8 +82,47 @@ abstract class ReleaseTask : DefaultTask() {
         )
     }
 
+    /** The modules to publish, with what breaks in the ones of [changes] looked for in the code published. */
+    protected fun planOf(changes: Changes): ReleasePlan {
+        val byName = changes.modules.associateBy { it.name }
+        val uses = mutableMapOf<String, ApiUses>()
+        fun usesOf(module: String) = uses.getOrPut(module) { ApiUses(archivesOf(byName.getValue(module)), iosSourcesOf(byName.getValue(module))) }
+        val broken = mutableMapOf<String, Set<String>>()
+        val everyUser = ReleasePlan(changes.modules)
+        for (module in changes.modules.filter { it.breaks.isNotEmpty() }) {
+            val users = everyUser.usersOf(module.name).filter { byName.getValue(it).publishedAt != null }
+            val extends = extenders((users + module.name).map { usesOf(it) })
+            val parts = module.breaks.map { it.part }.toSet()
+            broken[module.name] = users.filterTo(mutableSetOf()) { user -> parts.any { usesOf(user).uses(it, extends) } }
+        }
+        return ReleasePlan(changes.modules) { broken[it] }
+    }
+
+    /** The compiled code of a module as it was published: its jar and its Android library, read and never run. */
+    private fun archivesOf(module: ModuleChange): List<ByteArray> {
+        val version = module.publishedAt ?: return emptyList()
+        return listOf("jvm" to "jar", "android" to "aar").mapNotNull { (target, extension) ->
+            val file = "${module.name}-$target-$version.$extension"
+            val kept = downloads.get().file(file).asFile
+            if (kept.isFile) return@mapNotNull kept.readBytes()
+            val bytes = request("$CENTRAL/${mavenGroup.get().replace('.', '/')}/${module.name}-$target/$version/$file") ?: return@mapNotNull null
+            val partial = File(kept.parentFile.apply { mkdirs() }, "$file.part")
+            partial.writeBytes(bytes)
+            partial.renameTo(kept)
+            bytes
+        }
+    }
+
+    /** The sources a module compiles for iOS alone, as they were published. */
+    private fun iosSourcesOf(module: ModuleChange): String {
+        val tag = RELEASE_TAG + (module.publishedAt ?: return "")
+        return git("ls-tree", "-r", "--name-only", tag, "--", "${module.name}/src").lines()
+            .filter { path -> IOS_SOURCES.containsMatchIn(path) }
+            .joinToString("\n") { git("show", "$tag:$it") }
+    }
+
     /** What breaks in the public API of a module since the release [version]. */
-    private fun breaksOf(module: String, version: String): List<String> =
+    private fun breaksOf(module: String, version: String): List<ApiBreak> =
         git("ls-tree", "-r", "--name-only", "$RELEASE_TAG$version", "--", "$module/api").lines().filter { it.endsWith(".api") }.flatMap { path ->
             val now = repositoryRoot.get().file(path).asFile
             apiBreaks(git("show", "$RELEASE_TAG$version:$path"), if (now.isFile) now.readText() else "")
@@ -99,12 +142,14 @@ abstract class ReleaseTask : DefaultTask() {
         return if (files == 0) null else files to bytes
     }
 
-    /** The text at [url], null when there is nothing; tried again when the network or the server fails. */
-    private fun fetch(url: String): String? {
+    private fun fetch(url: String): String? = request(url)?.toString(Charsets.UTF_8)
+
+    /** What is at [url], null when there is nothing; tried again when the network or the server fails. */
+    private fun request(url: String): ByteArray? {
         var failure = ""
         repeat(ATTEMPTS) { attempt ->
             try {
-                val response = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString())
+                val response = client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofByteArray())
                 when (response.statusCode()) {
                     200 -> return response.body()
                     404 -> return null
@@ -141,6 +186,9 @@ abstract class ReleaseTask : DefaultTask() {
 
         val client: HttpClient by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build() }
 
+        /** The source sets compiled for iOS and not for the JVM. */
+        val IOS_SOURCES = Regex("""/src/(ios|apple|native)\w*Main/.*\.kt$""")
+
         /** The suffixes of the artifacts of the targets of a module. */
         val TARGETS = listOf("jvm", "android", "iosarm64", "iossimulatorarm64")
 
@@ -155,7 +203,7 @@ abstract class ReleasePlanTask : ReleaseTask() {
     @TaskAction
     fun show() {
         val changes = changes()
-        val plan = ReleasePlan(changes.modules)
+        val plan = planOf(changes)
         val text = StringBuilder("The modules to publish since ${changes.before}:\n")
         var files = 8
         var bytes = 0L
@@ -170,7 +218,7 @@ abstract class ReleasePlanTask : ReleaseTask() {
         else text.append("With the BOM about $files files and ${megabytes(bytes)} (a month takes $MONTH_FILES files and ${megabytes(MONTH_BYTES)}).\n")
         for (module in changes.modules.filter { it.breaks.isNotEmpty() }) {
             text.append("\nThe public API of ${module.name} breaks:\n")
-            module.breaks.take(10).forEach { text.append("  $it\n") }
+            module.breaks.take(10).forEach { text.append("  ${it.text}\n") }
             if (module.breaks.size > 10) text.append("  and ${module.breaks.size - 10} more\n")
         }
         if (changes.shared.isNotEmpty()) {
@@ -215,7 +263,7 @@ abstract class CheckReleaseTask : ReleaseTask() {
                 problems += "${module.name} is at $line in $MODULE_VERSIONS: it was last published at ${module.publishedAt ?: "no version"}"
             }
         }
-        problems += ReleasePlan(changes.modules).problems(chosen)
+        problems += planOf(changes).problems(chosen)
         for ((module, version) in (versions.get().filterKeys { it in modules.get() } + (BOM to release.get())).toSortedMap()) {
             val there = onCentral(module, version) != null
             if (version == release.get() && there) problems += "$module $version is on Maven Central already: a version is published once"
@@ -263,6 +311,7 @@ fun Project.registerReleaseTasks() {
     fun ReleaseTask.configure() {
         group = "publishing"
         repositoryRoot.set(this@registerReleaseTasks.layout.projectDirectory)
+        downloads.set(this@registerReleaseTasks.layout.buildDirectory.dir("release/central"))
         release.set(versions.release)
         mavenGroup.set(providers.gradleProperty("GROUP"))
         modules.set(graph)

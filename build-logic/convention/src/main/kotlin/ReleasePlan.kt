@@ -8,14 +8,17 @@ data class ModuleChange(
     /** Its sources that changed, native ones included. */
     val sources: List<String>,
     /** What changed in its public API that breaks the modules built on it. */
-    val breaks: List<String>
+    val breaks: List<ApiBreak>
 )
 
 /**
  * The modules a release has to publish and why, and what is wrong with the ones chosen for it (GRASP
  * Pure Fabrication): no Gradle, no git, no network here.
+ *
+ * [brokenBy] says which modules use what breaks in the one given, null when it is not known: all those
+ * that use it, then.
  */
-class ReleasePlan(changes: Collection<ModuleChange>) {
+class ReleasePlan(changes: Collection<ModuleChange>, private val brokenBy: (String) -> Set<String>? = { null }) {
     private val modules = changes.associateBy { it.name }
 
     /** The modules to publish, each with the reason. */
@@ -25,7 +28,7 @@ class ReleasePlan(changes: Collection<ModuleChange>) {
             else if (module.sources.isNotEmpty()) put(module.name, "its sources changed (${module.sources.size} files since ${module.publishedAt})")
         }
         for (module in modules.values.filter { it.breaks.isNotEmpty() }) {
-            for (user in usersOf(module.name)) if (user !in this) put(user, "the public API of ${module.name}, which it uses, breaks")
+            for (user in brokenUsersOf(module.name)) if (user !in this) put(user, "it uses what breaks in the public API of ${module.name}")
         }
     }.toSortedMap()
 
@@ -34,6 +37,9 @@ class ReleasePlan(changes: Collection<ModuleChange>) {
 
     /** The modules built on a module, directly or through another. */
     fun usersOf(module: String): Set<String> = closure(module) { used -> modules.values.filter { used in it.dependencies }.map { it.name } }
+
+    /** The modules that use what breaks in the public API of a module. */
+    private fun brokenUsersOf(module: String): Set<String> = usersOf(module).let { users -> brokenBy(module)?.intersect(users) ?: users }
 
     /** Why a release of the modules [chosen] would not work: empty when it does. */
     fun problems(chosen: Set<String>): List<String> = buildList {
@@ -45,8 +51,8 @@ class ReleasePlan(changes: Collection<ModuleChange>) {
             }
         }
         for (module in chosen.sorted().mapNotNull { modules[it] }.filter { it.breaks.isNotEmpty() }) {
-            for (user in (usersOf(module.name) - chosen).sorted()) {
-                add("${module.name} breaks its public API, and $user, which uses it, is not published: ${module.breaks.first()}")
+            for (user in (brokenUsersOf(module.name) - chosen).sorted()) {
+                add("${module.name} breaks its public API, and $user, which uses what breaks, is not published: ${module.breaks.first().text}")
             }
         }
         for (pair in NativeSources.pairs) {

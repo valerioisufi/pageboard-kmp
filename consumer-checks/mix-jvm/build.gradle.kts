@@ -21,7 +21,7 @@ val libraries: List<String> = providers.fileContents(rootProject.layout.projectD
 dependencies {
     runtimeOnly(platform("io.github.valerioisufi:pageboard-bom:$pageboardVersion"))
     for (library in libraries) runtimeOnly("io.github.valerioisufi:$library")
-    implementation("org.ow2.asm:asm:9.8")
+    implementation(libs.asm)
 }
 
 application {

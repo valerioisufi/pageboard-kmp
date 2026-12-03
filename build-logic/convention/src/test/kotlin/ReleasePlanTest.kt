@@ -6,15 +6,15 @@ import org.gradle.api.GradleException
 
 class ReleasePlanTest {
     /** model <- store <- sync, and store <- search. */
-    private fun plan(changed: Set<String> = emptySet(), breaking: Set<String> = emptySet(), new: Set<String> = emptySet()): ReleasePlan {
+    private fun plan(changed: Set<String> = emptySet(), breaking: Set<String> = emptySet(), new: Set<String> = emptySet(), brokenBy: (String) -> Set<String>? = { null }): ReleasePlan {
         val dependencies = mapOf("model" to emptySet(), "store" to setOf("model"), "sync" to setOf("store"), "search" to setOf("store"))
         return ReleasePlan(dependencies.map { (name, uses) ->
             ModuleChange(
                 name, if (name in new) null else "0.1.0", uses,
                 if (name in changed) listOf("$name/src/commonMain/A.kt") else emptyList(),
-                if (name in breaking) listOf("gone: fun a()") else emptyList()
+                if (name in breaking) listOf(ApiBreak("gone: fun a()", BrokenPart.Unknown)) else emptyList()
             )
-        })
+        }, brokenBy)
     }
 
     @Test
@@ -26,6 +26,14 @@ class ReleasePlanTest {
     @Test
     fun aBreakNeedsEveryModuleThatUsesIt() =
         assertEquals(setOf("model", "store", "sync", "search"), plan(changed = setOf("model"), breaking = setOf("model")).needed.keys)
+
+    @Test
+    fun aBreakNeedsOnlyTheModulesThatUseWhatBreaks() {
+        val plan = plan(changed = setOf("model"), breaking = setOf("model")) { setOf("sync") }
+        assertEquals(setOf("model", "sync"), plan.needed.keys)
+        assertEquals(emptyList(), plan.problems(setOf("model", "sync")))
+        assertEquals(1, plan.problems(setOf("model")).size)
+    }
 
     @Test
     fun aModuleNeverPublishedIsNeeded() = assertEquals(setOf("sync"), plan(new = setOf("sync")).needed.keys)
