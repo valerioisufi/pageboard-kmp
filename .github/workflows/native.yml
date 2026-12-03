@@ -107,12 +107,13 @@ jobs:
 
       # The tests of darwin-x86_64 on the JDK above: the daemon keeps the JDK that
       # gradle-daemon-jvm.properties chooses, which was the arm64 one on some runs
+      # With the PDFium of every platform, as a release: by default it is the one of the daemon only
       - name: Test the native engines
         env:
           TEST_JAVA_HOME: ${{ steps.intel-jdk.outputs.path }}
         run: >
           ./gradlew :pageboard-ink:jvmTest :pageboard-canvas:jvmTest :pageboard-latex:jvmTest :pageboard-pdf:jvmTest :pageboard-lecture:jvmTest :pageboard-sync-iroh:jvmTest
-          -Ppageboard.native.prebuilt=true ${TEST_JAVA_HOME:+-Ppageboard.test.javaHome=$TEST_JAVA_HOME}
+          -Ppageboard.native.prebuilt=true ${TEST_JAVA_HOME:+-Ppageboard.test.javaHome=$TEST_JAVA_HOME -Ppageboard.pdfium.desktop=all}
 
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
