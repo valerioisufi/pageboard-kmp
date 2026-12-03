@@ -46,7 +46,7 @@ jobs:
           echo "$changed"
           changes() { if echo "$changed" | grep -qE "$1"; then echo true; else echo false; fi; }
           echo "consumers=$(changes '(^|/)api/|^build-logic/|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^gradle/|^gradle\.properties$|^consumer-checks/|^native/|^\.github/workflows/check\.yml$')" >> "$GITHUB_OUTPUT"
-          echo "iosLink=$(changes '^native/|^pageboard-native-|(^|/)nativeInterop/|^consumer-checks/|^build\.gradle\.kts$|^pageboard-(canvas|handwriting-pencilkit|handwriting-windows|ink|latex|lecture|pdf|sync-iroh)/build\.gradle\.kts$|^gradle/libs\.versions\.toml$')" >> "$GITHUB_OUTPUT"
+          echo "iosLink=$(changes '^native/|^pageboard-native-|(^|/)nativeInterop/|^build-logic/native/|^consumer-checks/|^build\.gradle\.kts$|^pageboard-(canvas|handwriting-pencilkit|handwriting-windows|ink|latex|lecture|pdf|sync-iroh)/build\.gradle\.kts$|^gradle/libs\.versions\.toml$')" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
   # The tests of the JVM and the checks that need no Apple target, on Linux: more cores and memory

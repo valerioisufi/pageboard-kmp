@@ -3,6 +3,8 @@ plugins {
 }
 
 dependencies {
+    // The classes of the native tasks, which the root script uses too
+    implementation(project(":native"))
     // The plugins are applied (and versioned) by the root build: compile only against them
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)

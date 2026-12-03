@@ -51,10 +51,10 @@ on:
       - pageboard-lecture/build.gradle.kts
       - pageboard-pdf/build.gradle.kts
       - pageboard-sync-iroh/build.gradle.kts
+      - build-logic/native/**
       - build-logic/convention/src/main/kotlin/AndroidAbis*
       - build-logic/convention/src/main/kotlin/AndroidNative*
       - build-logic/convention/src/main/kotlin/AndroidRust*
-      - build-logic/convention/src/main/kotlin/Cargo*
       - build-logic/convention/src/main/kotlin/JvmNatives*
       - .github/workflows/native.yml
       - .github/actions/native-caches/**

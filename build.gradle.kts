@@ -24,8 +24,8 @@ plugins {
     alias(libs.plugins.mavenPublish) apply false
     // The documentation of the libraries: each one, and all of them together (dokkaGenerate)
     alias(libs.plugins.dokka)
-    // The classes of the convention plugins, for the native tasks of this script
-    id("pageboard.publish") apply false
+    // The classes of the native tasks of this script, and only those (docs/plans/ci-pr-wait.md)
+    id("pageboard.native.tools") apply false
 }
 
 // The documentation of every library together: ./gradlew :dokkaGenerate (build/dokka/html)

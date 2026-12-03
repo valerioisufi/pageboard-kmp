@@ -5,7 +5,7 @@ it changes. This plan brings almost every pull request to about 15 minutes. No c
 some of them move to after the merge into `main`.
 
 It follows [ci-check-time.md](ci-check-time.md), which split the checks into parallel jobs, and
-starts from `main` as it is (`2d41cbfb`, 2026-12-03). The responsibilities are assigned following
+starts from `main` as it is (`6f8517c5`, 2026-12-03). The responsibilities are assigned following
 the GRASP principles, where they apply to a build: Information Expert, High Cohesion, Low Coupling,
 Pure Fabrication and Protected Variations.
 
@@ -47,7 +47,7 @@ cancelled before `check.yml` ended, and PR 3 of Dependabot, which fails within m
    last 7 pull requests that were not of Dependabot, and only 2 of them (PR 6 and 7) changed native
    code. It is the last workflow to end on each of the 6 code-only pushes. It starts 4 macOS jobs, up
    to 3 at the same time. Its tests for Intel Macs failed on 9 runs of 18 (one of the causes is fixed
-   by `2d41cbfb`).
+   by `0fb32154`).
 3. **The link of an iOS application** takes 6.5 to 9.3 minutes of each consumer check (8 runs), and
    nothing of it is kept for the next one.
 4. **Line 28 of `build.gradle.kts`**, `id("pageboard.publish") apply false`, makes every change of
@@ -81,7 +81,8 @@ without line 28.
 
 1. A pull request that changes only code, the version or `build-logic` gets every check in about 15
    minutes, once `main` has run on this plan and has saved its copies.
-2. A pull request that changes native code is checked as it is today.
+2. A pull request that changes native code is checked as it is today, except for the tests of Intel
+   Macs, which run on `main` and on Monday.
 3. Every check runs as today on the push to `main`, on Monday and on a `workflow_dispatch`.
 4. The checks required on `main` keep their names (`check`, `Android applications`).
 5. A filter that leaves out a check can only do so on a pull request.
@@ -106,8 +107,8 @@ On a pull request it starts only for:
 * `native/**`, `pageboard-native-*/**` and `**/nativeInterop/**`;
 * the `build.gradle.kts` of the modules with native code (canvas, handwriting-pencilkit,
   handwriting-windows, ink, latex, lecture, pdf, sync-iroh) and of the root, which builds the engines;
-* `build-logic/native/**` (until phase 5, the `Cargo.kt` of `convention`) and the files of
-  `convention` about native code (`AndroidAbis*`, `AndroidNative*`, `AndroidRust*`, `JvmNatives*`);
+* `build-logic/native/**` and the files of `convention` about native code (`AndroidAbis*`,
+  `AndroidNative*`, `AndroidRust*`, `JvmNatives*`);
 * `native.yml` itself and `.github/actions/native-caches/**`.
 
 The list of the push to `main` stays as it is, and so do the weekly run and `workflow_dispatch`.
@@ -119,11 +120,12 @@ under Rosetta 2, the slow and fragile part, run on `main` and on Monday only.
 ### 2. The link of iOS
 
 `changes` gets a second output, `iosLink`. On a pull request it is `true` when a file matches:
-`native/`, `pageboard-native-`, `nativeInterop/`, `consumer-checks/`, the `build.gradle.kts` of the
-modules above or of the root, or `gradle/libs.versions.toml`. Elsewhere it is always `true`.
+`native/`, `pageboard-native-`, `nativeInterop/`, `build-logic/native/` (it builds the Rust library
+that iOS links), `consumer-checks/`, the `build.gradle.kts` of the modules above or of the root, or
+`gradle/libs.versions.toml`. Elsewhere it is always `true`.
 
 `check.sh` takes the option `--no-ios-link`, which leaves out the link,
-`:library-ios:linkDebugFrameworkIosSimulatorArm64`. Without it, the check still compiles the iOS
+`:library-ios:linkDebugFrameworkIosSimulatorArm64`. With this option the check still compiles the iOS
 sources against the published libraries: `compileKotlinIosSimulatorArm64` runs, as tried on the Mac.
 Run by hand, `check.sh` does everything, as today.
 
@@ -164,9 +166,10 @@ Cargo's classes (`Cargo.kt`: the paths of cargo and Rust, the version of Xcode, 
 depends on it. The root script names the plugin of that project, `pageboard.native.tools`
 (`apply false`), instead of `pageboard.publish`.
 
-Tried on the clone: after a change of `convention` every compilation comes from the cache; after a
-change of `native` everything compiles again. Since 2026-11-19, 17 commits changed `build-logic` and
-only 3 touched the two files of the classes that move.
+Tried again on a clone with the real change, with 7 compilations (`model` and `platform` for JVM,
+Android and iOS, `html` for iOS): after a change of `convention` all 7 come from the cache, after a
+change of `native` all 7 run again. Since 2026-11-19, 17 commits changed `build-logic` and only 3
+touched the two files of the classes that move.
 
 ### 5. Dependabot
 
@@ -191,7 +194,7 @@ One commit per phase.
 | 2 | `native.yml` on a pull request only for native code, the tests of Intel Macs on `main` and on Monday | Done: of PR 5 to 14, 7 start it instead of 10 |
 | 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | Done: `--no-ios-link` passes on the Mac, its consumer part takes 13 seconds |
 | 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | Done: the sizes are read after the first run of `main` |
-| 5 | `build-logic/native`, and line 28 no longer loading the rest | To do |
+| 5 | `build-logic/native`, and line 28 no longer loading the rest | Done: the checks of `CLAUDE.md` pass (`libraryTrash`, a screenshot test, timed out once on a busy Mac and passes run again), and after a change of `convention` all the compilations tried come from the cache |
 | 6 | Dependabot | To do |
 | 7 | The times measured on Actions and written here; what did not pay removed | To do |
 
@@ -236,6 +239,8 @@ Taken alone, all revertible:
 * **The link of iOS also runs when `gradle/libs.versions.toml` changes.** The maintainer asked for
   native code only, but a new Kotlin or Compose can break the link without any of our code changing.
   Nobody waits for those pull requests of Dependabot.
+* **The link of iOS also runs when `build-logic/native` changes:** it builds the Rust library that iOS
+  links.
 * **The Intel Mac keeps building its library on a pull request:** the job of the jars needs it.
 * **A new NDK or CMake does not start `native.yml` on its pull request.** Their versions are in
   `gradle/libs.versions.toml`, which the Gradle updates of Dependabot change too, and they have not
