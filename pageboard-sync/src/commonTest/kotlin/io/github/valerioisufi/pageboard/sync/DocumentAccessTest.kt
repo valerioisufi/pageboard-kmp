@@ -15,6 +15,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -134,6 +137,21 @@ class DocumentAccessTest {
         assertTrue(left.mayWrite("rb", 4))
         assertFalse(left.mayWrite("rb", 5))
         assertTrue(left.mayWrite("rc", 5), "the members of the document's own sharing as before")
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aNoOpChangeDoesNotEmitChanged() = runTest {
+        val sharing = DocumentSharing(InMemorySharedDocuments(), DeviceIdentity.generate())
+        val emitted = mutableListOf<String>()
+        val collect = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            sharing.changed.collect { emitted += it }
+        }
+        sharing.share("doc-1", "r1", "Ada")
+        sharing.share("doc-1", "r1", "Ada")
+        sharing.revoke("doc-1", "missing")
+        assertEquals(listOf("doc-1"), emitted)
+        collect.cancel()
     }
 
     /** [SharingState] as a build of before decodes it. */

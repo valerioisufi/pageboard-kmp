@@ -238,6 +238,27 @@ class LanSyncTest {
     }
 
     @Test
+    fun aDocumentAnnouncedOnceIsNotAnnouncedAgainUnlessChangedOrForced() = lanTest { scope ->
+        val ada = Device("ada", scope, FakeNetwork())
+        ada.goOnline()
+        val before = ada.discovery.announcements
+        ada.lan.announce()
+        ada.lan.announce()
+        assertEquals(before, ada.discovery.announcements)
+
+        val document = ada.store.createDocument("Lab")
+        assertNotNull(ada.engine.invite(document.id, "Lab"))
+        ada.lan.announce()
+        awaitThat("Ada announced the shared document once", { ada.describe() }) { ada.discovery.announcements == before + 1 }
+        ada.lan.announce()
+        assertEquals(before + 1, ada.discovery.announcements)
+
+        ada.lan.refresh(networkChanged = true)
+        assertEquals(before + 2, ada.discovery.announcements)
+        ada.goOffline()
+    }
+
+    @Test
     fun aDeviceFoundWhereItIsNoMoreIsSaidNotToAnswer() = lanTest { scope ->
         val network = FakeNetwork()
         val (ada, bob) = listOf("ada", "bob").map { Device(it, scope, network) }
@@ -262,7 +283,7 @@ class LanSyncTest {
 
         // Announced where it is again: connected, the failures forgotten
         ada.discovery.frozen = false
-        ada.lan.announce()
+        ada.lan.refresh(networkChanged = true)
         bob.awaitSame(document.id, ada)
         awaitThat("Bob connected to Ada, the failures forgotten", { bob.describe() }) {
             bob.lan.devices.value.any { it.id == adaId && it.failures == 0 && it.connected }

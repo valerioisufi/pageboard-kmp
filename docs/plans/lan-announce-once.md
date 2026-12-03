@@ -42,7 +42,7 @@ The responsibilities are assigned following the GRASP principles.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | This plan | Done |
-| 2 | `DocumentSharing.edit`, `LanSync`, `BonjourLanDiscovery`, `JmdnsResponder`, and unit tests (`LanSyncTest`, `SyncEngineTest`). Checks of `CLAUDE.md` on sync modules (`jvmTest`, `iosSimulatorArm64Test`, `checkKotlinAbi`, `checkApiDependencies`, `checkNoPrints`, Android/iOS compile) | To do |
+| 2 | `DocumentSharing.edit`, `LanSync`, `BonjourLanDiscovery`, `JmdnsResponder`, and unit tests (`LanSyncTest`, `DocumentAccessTest`). Checks of `CLAUDE.md` on sync modules (`jvmTest`, `iosSimulatorArm64Test`, `checkKotlinAbi`, `checkApiDependencies`, `checkNoPrints`, Android/iOS compile) | Done: `aNoOpChangeDoesNotEmitChanged` and `aDocumentAnnouncedOnceIsNotAnnouncedAgainUnlessChangedOrForced` fail without the fix and pass with it; `:pageboard-sync:jvmTest`, `:pageboard-sync-lan:jvmTest`, `:pageboard-sync:iosSimulatorArm64Test`, `:pageboard-sync-lan:iosSimulatorArm64Test`, `checkKotlinAbi`, `checkApiDependencies`, `checkNoPrints`, `compileAndroidMain`, and `compileKotlinIosSimulatorArm64` all pass with zero ABI changes |
 
 ## Decisions
 

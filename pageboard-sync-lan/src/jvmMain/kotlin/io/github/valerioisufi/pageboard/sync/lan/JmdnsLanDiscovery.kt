@@ -145,12 +145,24 @@ internal interface MdnsResponder {
 internal class JmdnsResponder(address: InetAddress) : MdnsResponder {
     private val jmdns: JmDNS = JmDNS.create(address)
     private var announced: ServiceInfo? = null
+    private var announcedName: String? = null
+    private var announcedPort: Int = -1
+    private var announcedAttributes: Map<String, String>? = null
 
     override fun advertise(name: String, port: Int, attributes: Map<String, String>) {
-        announced?.let { jmdns.unregisterService(it) }
+        val current = announced
+        if (current != null && announcedName == name && announcedPort == port && announcedAttributes != attributes) {
+            current.setText(attributes)
+            announcedAttributes = attributes
+            return
+        }
+        current?.let { jmdns.unregisterService(it) }
         val info = ServiceInfo.create(TYPE, name, port, 0, 0, attributes)
         jmdns.registerService(info)
         announced = info
+        announcedName = name
+        announcedPort = port
+        announcedAttributes = attributes
     }
 
     override val services: Flow<List<LanService>> = callbackFlow {
@@ -180,6 +192,10 @@ internal class JmdnsResponder(address: InetAddress) : MdnsResponder {
     }
 
     override fun close() {
+        announced = null
+        announcedName = null
+        announcedPort = -1
+        announcedAttributes = null
         jmdns.unregisterAllServices()
         jmdns.close()
     }

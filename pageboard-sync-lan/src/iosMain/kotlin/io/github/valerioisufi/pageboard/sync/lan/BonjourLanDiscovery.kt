@@ -38,6 +38,10 @@ import platform.posix.AF_INET
 @OptIn(BetaInteropApi::class)
 public class BonjourLanDiscovery : LanDiscovery {
     private var announced: NSNetService? = null
+    private var announcedName: String? = null
+    private var announcedPort: Int = -1
+    private var announcedAttributes: Map<String, String>? = null
+    private var published: Boolean = false
     private val problemSet = DiscoveryProblems()
 
     override val problems: StateFlow<List<DiscoveryProblem>> get() = problemSet.problems
@@ -45,24 +49,37 @@ public class BonjourLanDiscovery : LanDiscovery {
     /** The announcement published, or why not (kept here: the delegate of a service is a weak reference). */
     private val publishDelegate = object : NSObject(), NSNetServiceDelegateProtocol {
         override fun netServiceDidPublish(sender: NSNetService) {
+            if (sender === announced) published = true
             problemSet.clear(DiscoveryProblem.AdvertiseFailed::class, DiscoveryProblem.PermissionDenied::class)
         }
 
         @ObjCSignatureOverride
         override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
+            if (sender === announced) published = false
             problemSet.report(bonjourProblem(errorCodeOf(didNotPublish), announcing = true))
         }
     }
 
     override suspend fun advertise(name: String, port: Int, attributes: Map<String, String>): Unit = withContext(Dispatchers.Main) {
         checkConfiguration()
-        announced?.stop()
+        val record: Map<Any?, *> = attributes.mapValues { (_, value) -> NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding) }
+        val txtData = NSNetService.dataFromTXTRecordDictionary(record)
+        val current = announced
+        if (published && current != null && announcedName == name && announcedPort == port && announcedAttributes != attributes) {
+            current.setTXTRecordData(txtData)
+            announcedAttributes = attributes
+            return@withContext
+        }
+        published = false
+        current?.stop()
         val service = NSNetService(domain = DOMAIN, type = TYPE, name = name, port = port)
         service.delegate = publishDelegate
-        val record: Map<Any?, *> = attributes.mapValues { (_, value) -> NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding) }
-        service.setTXTRecordData(NSNetService.dataFromTXTRecordDictionary(record))
+        service.setTXTRecordData(txtData)
         service.publish()
         announced = service
+        announcedName = name
+        announcedPort = port
+        announcedAttributes = attributes
     }
 
     override val services: Flow<List<LanService>> = callbackFlow {
@@ -140,9 +157,13 @@ public class BonjourLanDiscovery : LanDiscovery {
     }.flowOn(Dispatchers.Main)
 
     override fun close() {
+        published = false
         announced?.stop()
         announced?.delegate = null
         announced = null
+        announcedName = null
+        announcedPort = -1
+        announcedAttributes = null
         problemSet.clearAll()
     }
 

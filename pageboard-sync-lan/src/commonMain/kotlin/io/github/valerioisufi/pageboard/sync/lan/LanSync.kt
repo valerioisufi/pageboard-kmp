@@ -55,6 +55,7 @@ public class LanSync(
     private val connectTimeoutMs: Long = 5_000
 ) : SyncNetwork {
     private val mutex = Mutex()
+    private val announceMutex = Mutex()
 
     /** The connections opened by this device (being made or made): to a device, about a document. */
     private val connections = mutableMapOf<Pair<String, String>, Job>()
@@ -76,6 +77,7 @@ public class LanSync(
     /** The devices found sharing something with this one, and the addresses of invitations tried, at the last round. */
     private var sharing: Set<String> = emptySet()
     private var joinedAt: Set<String> = emptySet()
+    private var lastAnnounced: Pair<Int, Map<String, String>>? = null
 
     /** The devices found by the discovery last (this one included). */
     private val lastFound = MutableStateFlow<List<LanService>>(emptyList())
@@ -132,15 +134,17 @@ public class LanSync(
         val renewed = discovery.refresh()
         if (!transport.isListening) {
             transport.start()
-            announce()
+            announce(force = true)
         } else if (networkChanged || renewed) {
-            announce()
+            announce(force = true)
         }
         connect(missingOnly = true)
     }
 
-    /** Announces the documents shared now (after one is shared or joined). */
-    public suspend fun announce() {
+    /** Announces the documents shared now (after one is shared or joined), when changed. */
+    public suspend fun announce(): Unit = announce(force = false)
+
+    private suspend fun announce(force: Boolean): Unit = announceMutex.withLock {
         if (job == null) return
         val tags = engine.announcedTags().map { it.take(TAG_LENGTH) }.sorted()
         val attributes = mutableMapOf("v" to PROTOCOL.toString(), "n" to deviceName().take(MAX_NAME_LENGTH))
@@ -152,7 +156,10 @@ public class LanSync(
         } catch (_: Exception) {
             return
         }
-        discovery.advertise(deviceId, port, attributes)
+        val current = port to attributes.toMap()
+        if (!force && lastAnnounced == current) return
+        discovery.advertise(deviceId, port, current.second)
+        lastAnnounced = current
     }
 
     /**
@@ -176,6 +183,7 @@ public class LanSync(
             sharing = emptySet()
             joinedAt = emptySet()
         }
+        announceMutex.withLock { lastAnnounced = null }
         lastFound.value = emptyList()
         devicesState.value = emptyList()
         engine.stop()

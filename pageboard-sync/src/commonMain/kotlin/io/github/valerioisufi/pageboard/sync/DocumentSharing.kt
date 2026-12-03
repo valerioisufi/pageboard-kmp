@@ -190,26 +190,31 @@ internal class DocumentSharing(
     }
 
     /** Changes the accesses of [documentId] by [transform], and keeps them (the document shared no more once it has none). */
-    private suspend fun edit(documentId: String, transform: (DocumentAccess) -> DocumentAccess): Unit = mutex.withLock {
-        val accesses = accesses()
-        val before = accesses[documentId] ?: DocumentAccess()
-        val access = transform(before)
-        // The memberships of this document only checked again
-        open(documentId, access)
-        val memberships = opened[documentId]
-        val first = memberships?.values?.firstOrNull()
-        membershipsState.value = if (first == null) membershipsState.value - documentId else membershipsState.value + (documentId to first)
-        val kept = access.encode()
-        if (kept == null) {
-            accesses.remove(documentId)
-            shared.remove(documentId)
-        } else {
-            accesses[documentId] = access
-            // Read only when no access lets this device write
-            val role = memberships?.values?.mapNotNull { it.memberOf(device)?.role }?.minByOrNull { it.ordinal }
-            shared.save(documentId, kept, readOnly = role == Role.READER)
+    private suspend fun edit(documentId: String, transform: (DocumentAccess) -> DocumentAccess) {
+        val changed = mutex.withLock {
+            val accesses = accesses()
+            val before = accesses[documentId] ?: DocumentAccess()
+            val access = transform(before)
+            if (access === before || before.encode()?.encode() == access.encode()?.encode()) return@withLock false
+            // The memberships of this document only checked again
+            open(documentId, access)
+            val memberships = opened[documentId]
+            val first = memberships?.values?.firstOrNull()
+            membershipsState.value = if (first == null) membershipsState.value - documentId else membershipsState.value + (documentId to first)
+            val kept = access.encode()
+            if (kept == null) {
+                accesses.remove(documentId)
+                shared.remove(documentId)
+            } else {
+                accesses[documentId] = access
+                // Read only when no access lets this device write
+                val role = memberships?.values?.mapNotNull { it.memberOf(device)?.role }?.minByOrNull { it.ordinal }
+                shared.save(documentId, kept, readOnly = role == Role.READER)
+            }
+            true
         }
-    }.also { changedFlow.tryEmit(documentId) }
+        if (changed) changedFlow.tryEmit(documentId)
+    }
 
     /** Saves every access of [documentId] again (e.g. the document received: kept with it). */
     suspend fun saveAgain(documentId: String) {
