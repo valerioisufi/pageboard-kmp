@@ -7,7 +7,7 @@ their characters; `PdfWriter` writes PDFs (the export).
 
 ## On iOS
 
-PDFium is a dynamic framework that the application embeds, of the same version as the library:
+PDFium is a dynamic framework that the application embeds, of the release of the version of the BOM:
 `PDFium.xcframework.zip` of the release of GitHub (`pageboard-v<version>`, with its SHA-256 beside
 it). The klib links it by name (`-framework PDFium`), so an iOS application with `pageboard-pdf`, or
 with `pageboard-export` or `-export-ui` which take it, does not link without it:

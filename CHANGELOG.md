@@ -1,8 +1,9 @@
 # Changelog
 
-The changes of the Pageboard libraries (`io.github.valerioisufi:pageboard-*`), released together under
-one version. A 0.x version may break the public API in a minor version: every break is written
-here. PencilNotes has its own release notes in the stores.
+The changes of the Pageboard libraries (`io.github.valerioisufi:pageboard-*`), released together
+under one number, the version of `pageboard-bom`: a release publishes the modules it changed, named in
+its section, and the others stay at the version they had. A 0.x version may break the public API in a
+minor version: every break is written here. PencilNotes has its own release notes in the stores.
 
 ## Unreleased
 

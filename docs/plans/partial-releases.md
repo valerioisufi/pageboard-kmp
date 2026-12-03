@@ -143,7 +143,7 @@ deployment counts in the limits is not written by Sonatype.
 | 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | Done: the POMs and the metadata of a 0.1.1 with `pageboard-sync` alone looked at |
 | 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | Done: tried on changes made and undone (a fix, a break, a test, a native source) |
 | 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | To do |
-| 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | To do |
+| 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | Done: `release.yml` runs only on a tag, so its first run is the first partial release |
 | 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | To do |
 
 Nothing is uploaded by these phases. The first partial release is tagged when the maintainer says so.

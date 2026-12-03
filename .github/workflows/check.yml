@@ -71,7 +71,7 @@ jobs:
       # open windows (WindowDecorTest), which a Linux runner has none for. The screenshot tests are left
       # to the workflow Screenshots, which verifies them in their reference environment
       - name: Tests
-        run: xvfb-run --auto-servernum ./gradlew --continue jvmTest checkApiDependencies checkNoPrints -Ppageboard.screenshots.skip=true
+        run: xvfb-run --auto-servernum ./gradlew --continue :build-logic:convention:test jvmTest checkApiDependencies checkNoPrints -Ppageboard.screenshots.skip=true
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
         if: failure()

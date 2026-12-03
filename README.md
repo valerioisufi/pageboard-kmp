@@ -40,7 +40,7 @@ are given by the application, and a feature degrades when its engine is missing.
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.valerioisufi:pageboard-bom:0.1.0")) // one version for all
+    implementation(platform("io.github.valerioisufi:pageboard-bom:0.1.0")) // the one version to name
     implementation("io.github.valerioisufi:pageboard-explorer")   // the library and the editor
     implementation("io.github.valerioisufi:pageboard-store-room") // the notes in SQLite
     implementation("io.github.valerioisufi:pageboard-pdf")        // PDF pages, with PDFium

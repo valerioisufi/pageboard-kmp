@@ -125,6 +125,13 @@ These are in brief; the full version is in `docs/plans/modularization.md`.
     `tools/screenshots/run.sh record`.
 - **Stale results:** if a result looks stale, run again with `--rerun-tasks` on the module.
 
+## Releases of the libraries
+
+A release publishes the modules that changed and the BOM (`docs/plans/partial-releases.md`): Maven
+Central limits what is published in a month. `./gradlew releasePlan` says which; a new library gets a
+line in `gradle/module-versions.properties`. What is published cannot be taken back: the maintainer
+says when a tag is pushed.
+
 ## Worktrees
 
 `.worktreeinclude` copies `local.properties` (the Android SDK) and the `Local.xcconfig` files of
