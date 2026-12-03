@@ -1,5 +1,7 @@
 // The libraries of Pageboard as another developer uses them: resolved from mavenLocal()
-// (./consumer-checks/check.sh publishes them first), with only what each check declares.
+// (./consumer-checks/check.sh publishes them first), with only what each check declares. For a release
+// (check.sh --release), the modules it publishes come from the directory they were published to and
+// the others from Maven Central, as a user gets them (docs/plans/partial-releases.md).
 pluginManagement {
     repositories {
         google()
@@ -10,7 +12,8 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
+        val release = providers.gradleProperty("pageboard.releaseRepository").orNull
+        if (release != null) maven { url = uri(release) } else mavenLocal()
         google()
         mavenCentral()
     }
@@ -34,3 +37,4 @@ include(":ui-desktop")
 include(":library-desktop")
 include(":library-ios")
 include(":canvas-android")
+include(":mix-jvm")

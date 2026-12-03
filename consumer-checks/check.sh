@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
-# The libraries of Pageboard as another developer uses them: published to mavenLocal(), then
-# resolved by the separate build of consumer-checks/ (see its settings.gradle.kts).
-# --no-ios-link leaves out the link of the iOS framework, the slow part of these checks; its sources
-# are compiled all the same (docs/plans/ci-pr-wait.md).
+# The libraries of Pageboard as another developer uses them, built by the separate build of
+# consumer-checks/ (see its settings.gradle.kts):
+#   check.sh              every library of the checkout, published to mavenLocal()
+#   check.sh --release    a release (VERSION_NAME and gradle/module-versions.properties): checkRelease, then
+#                         the modules it publishes with the others from Maven Central
+#   check.sh --no-ios-link leaves out the link of the iOS framework, the slow part of these checks;
+#                         its sources are compiled all the same (docs/plans/ci-pr-wait.md).
+# Other arguments are given to both builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ios_link=true
-for option in "$@"; do
-  case "$option" in
-    --no-ios-link) ios_link=false ;;
-    *) echo "usage: consumer-checks/check.sh [--no-ios-link]" >&2; exit 1 ;;
+RELEASE=false
+IOS_LINK=true
+GRADLE_ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --release) RELEASE=true ;;
+    --no-ios-link) IOS_LINK=false ;;
+    *) GRADLE_ARGS+=("$arg") ;;
   esac
 done
 
-./gradlew publishToMavenLocal
-if [[ "$ios_link" == true ]]; then
-  # The PDFium of the iOS applications, which library-ios links (macOS only)
-  if [[ "$(uname -s)" == "Darwin" ]]; then ./gradlew assemblePdfiumXcframework; fi
-  ./gradlew -p consumer-checks check
+# The PDFium of the iOS applications, which library-ios links (macOS only)
+PDFIUM=()
+if [[ "$IOS_LINK" == true && "$(uname -s)" == "Darwin" ]]; then PDFIUM=(assemblePdfiumXcframework); fi
+CHECK_ARGS=()
+if [[ "$IOS_LINK" == false ]]; then CHECK_ARGS+=(-x :library-ios:linkDebugFrameworkIosSimulatorArm64); fi
+
+if [[ "$RELEASE" == true ]]; then
+    ./gradlew checkRelease ${PDFIUM[@]+"${PDFIUM[@]}"} ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"}
+    ./gradlew -p consumer-checks check "-Ppageboard.releaseRepository=$PWD/build/release/repository" ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"} ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"}
 else
-  ./gradlew -p consumer-checks check -x :library-ios:linkDebugFrameworkIosSimulatorArm64
+    ./gradlew publishToMavenLocal ${PDFIUM[@]+"${PDFIUM[@]}"} ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"}
+    ./gradlew -p consumer-checks check ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"} ${GRADLE_ARGS[@]+"${GRADLE_ARGS[@]}"}
 fi

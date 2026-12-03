@@ -288,6 +288,8 @@ fun Project.registerReleaseTasks() {
         directory.set(releaseDirectory)
         overLimits.set(providers.gradleProperty("pageboard.release.overLimits").map { it == "true" }.orElse(false))
         dependsOn(toDirectory)
+        // The breaks are read from the dumps: they are the ones of these sources
+        dependsOn(published.filter { it != ":$BOM" && project(it).file("api").isDirectory }.map { "$it:checkKotlinAbi" })
     }
     tasks.register("publishRelease") {
         group = "publishing"
