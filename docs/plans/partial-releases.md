@@ -107,6 +107,7 @@ release uses it**. Otherwise a published module would be built on code nobody ca
 * a module has no line in the file, or a line names a version that is neither this one nor on Maven Central;
 * a module has a line with the version of the release and its version is already on Maven Central;
 * a removed line of an API is not followed by the modules that use it;
+* the dumps of the API are not those of the sources (`checkKotlinAbi` of the modules published);
 * the files of the release are more than 1,000 or 80 MB
   (`-Ppageboard.release.overLimits=true` to publish anyway).
 
@@ -118,6 +119,11 @@ only: the maintainer reads in the Usage Center what the month already used.
 `consumer-checks` gets a second way to run, `check.sh --release`: the modules of the release come from
 a local repository that holds **only them**, all the others **from Maven Central**. It is what a user
 will download. The consumer projects run on it (desktop, Android, iOS), and the tests do not change.
+A new project, `mix-jvm`, takes every library of the desktop and checks that each class, method and
+field one uses is in the one that has it, since the other projects use only some of the libraries. iOS
+and Android have no such check: most of their sources are the same, and the dumps of the API cover
+them.
+
 `release.yml` runs it before the upload, on the machine that publishes.
 
 The public API does not say everything: a module can change what it does and keep its API. Two
@@ -142,9 +148,9 @@ deployment counts in the limits is not written by Sonatype.
 |---|---|---|
 | 1 | The versions: the file, `ModuleVersions`, the POM and the Gradle metadata of a module naming the right versions of the others, the BOM | Done: the POMs and the metadata of a 0.1.1 with `pageboard-sync` alone looked at |
 | 2 | `releasePlan`: the changed modules, the reasons, the native pairs, the API breaks; its tests | Done: tried on changes made and undone (a fix, a break, a test, a native source) |
-| 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | To do |
+| 3 | `checkRelease` and `publishRelease`; `check.sh --release` with Maven Central | Done: `checkRelease` fails on a module built on one that waits, on a dump not updated and on a break whose users are not published |
 | 4 | `release.yml`, `docs/reference.md`, `CLAUDE.md`, `CHANGELOG.md` (it says "released together under one version"), the versions set to 0.1.1-SNAPSHOT | Done: `release.yml` runs only on a tag, so its first run is the first partial release |
-| 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | To do |
+| 5 | A trial without upload on a real change: one module with a fix, its POMs and the consumer checks looked at | Done (2026-12-03): a 0.1.1 with `pageboard-sync-lan` alone has 120 files and 0.6 MB; the consumer projects build and run on it with the rest of 0.1.0 from Maven Central, on the desktop, Android and iOS; a break published without its users is found by `mix-jvm` too |
 
 Nothing is uploaded by these phases. The first partial release is tagged when the maintainer says so.
 
@@ -167,6 +173,8 @@ Each one is revertible until the first partial release.
   does not fit in a month.
 * Splitting a complete release over more months: refused, the modules would miss their dependencies
   in between.
-* Making the modules smaller: `-ui` is 20 MB, `-pdf` 22 MB.
+* Making the modules smaller: `-ui` is 20 MB (its resources are in each of its platforms), `-pdf` 22 MB (its
+  native libraries). The jar of `-pdf` carries the PDFium of Windows on ARM, for which no bridge is built.
+* `pageboard-lecture-testing` not published any more.
 * The unstable test of `pageboard-sync-lan` (`aDeviceStartedAgainIsConnectedAgainWithoutBeingFoundAgain`), red
   on `main` on 2026-12-03.
