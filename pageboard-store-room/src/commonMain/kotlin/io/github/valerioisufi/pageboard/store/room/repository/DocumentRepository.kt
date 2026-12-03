@@ -44,6 +44,7 @@ import io.github.valerioisufi.pageboard.store.PageOutline
 import io.github.valerioisufi.pageboard.store.room.db.CustomElementEntity
 import io.github.valerioisufi.pageboard.store.room.db.DocumentEntity
 import io.github.valerioisufi.pageboard.store.room.db.MAX_QUERY_IDS
+import io.github.valerioisufi.pageboard.store.room.db.decodeStored
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.db.ImageEntity
 import io.github.valerioisufi.pageboard.store.room.db.OperationBaseEntity
@@ -586,7 +587,7 @@ internal class DocumentRepository(
             .filter { it.sequence > (known[it.replica] ?: 0L) }
             .flatMap { operationDao.getAfter(documentId, it.replica, known[it.replica] ?: 0L) }
             .sortedBy { it.stamp }
-            .map { Operation(OperationId(it.replica, it.sequence), it.stamp, json.decodeFromString(DocumentChange.serializer(), it.change), it.author?.let(::decodeAuthor)) }
+            .map { Operation(OperationId(it.replica, it.sequence), it.stamp, json.decodeStored(DocumentChange.serializer(), it.change), it.author?.let(::decodeAuthor)) }
     }
 
     // ==========================================================

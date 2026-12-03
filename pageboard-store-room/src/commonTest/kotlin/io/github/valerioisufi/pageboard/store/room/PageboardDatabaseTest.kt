@@ -41,6 +41,8 @@ import io.github.valerioisufi.pageboard.model.text.wellFormed
 import io.github.valerioisufi.pageboard.platform.PlatformFiles
 import io.github.valerioisufi.pageboard.platform.newResourcePath
 import io.github.valerioisufi.pageboard.store.room.db.*
+import io.github.valerioisufi.pageboard.store.space.AddFolder
+import io.github.valerioisufi.pageboard.store.space.StoredSpace
 import io.github.valerioisufi.pageboard.store.room.repository.DocumentRepository
 import io.github.valerioisufi.pageboard.store.room.repository.FileRepository
 import io.github.valerioisufi.pageboard.store.testing.checkCatalogOfBefore
@@ -56,6 +58,7 @@ import io.github.valerioisufi.pageboard.store.testing.checkTrash
 import kotlin.test.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 
 class PageboardDatabaseTest {
 
@@ -505,6 +508,43 @@ class PageboardDatabaseTest {
     }
 
     @Test
+    fun aChangeDamagedByTheDriverBeforeIsReadBack() = runTest {
+        val document = repository.createDocument("Pubkey", 210f, 297f, PageBackground.Solid())
+        // What the driver stored for a title ending with \uD835: the half and the closing quote made
+        // one letter, the same as the whole one before it, and the quote lost
+        val damaged = "{\"type\":\"renameDocument\",\"title\":\"mod $LETTER$LETTER}"
+        database.operationDao().insert(OperationEntity(document.id, "bob", 1, Stamp(1, 0, "bob"), damaged))
+        assertEquals(RenameDocument("mod $LETTER\uFFFD"), repository.operationsAfter(document.id, emptyMap()).single().change)
+        // Repaired as it is read only
+        assertEquals(damaged, database.operationDao().getAfter(document.id, "bob", 0).single().change)
+    }
+
+    @Test
+    fun aChangeBeyondRepairFailsAsItIs() = runTest {
+        // No such letter, letters that do not mend it, too many of them
+        for (title in listOf("cut", "mod $LETTER cut", LETTER.repeat(11))) {
+            val document = repository.createDocument("Pubkey", 210f, 297f, PageBackground.Solid())
+            val damaged = "{\"type\":\"renameDocument\",\"title\":\"$title}"
+            database.operationDao().insert(OperationEntity(document.id, "bob", 1, Stamp(1, 0, "bob"), damaged))
+            assertFailsWith<SerializationException>(title) { repository.operationsAfter(document.id, emptyMap()) }
+            assertEquals(damaged, database.operationDao().getAfter(document.id, "bob", 0).single().change)
+        }
+    }
+
+    @Test
+    fun theDamagedRowsOfASharedFolderAreReadBack() = runTest {
+        val store = RoomDocumentStore(database, InkStrokeModeller)
+        store.saveSpace(StoredSpace("space", null, "", false))
+        val item = "{\"id\":\"a\",\"name\":\"mod $LETTER}"
+        val change = "{\"type\":\"addFolder\",\"id\":\"a\",\"name\":\"mod $LETTER,\"parent\":null}"
+        database.spaceDao().upsertItems(listOf(CatalogItemEntity("space", "a", item)))
+        database.spaceDao().insertOperation(CatalogOperationEntity("space", "bob", 1, Stamp(1, 0, "bob"), change))
+        assertEquals("mod \uFFFD", store.catalogItems("space").single().name)
+        assertEquals(AddFolder("a", "mod \uFFFD", null), store.catalogOperationsAfter("space", emptyMap()).single().change)
+        assertEquals(item, database.spaceDao().items("space").single().item)
+    }
+
+    @Test
     fun theVersionVectorsOfManyDocumentsAreTheOnesOfEachOne() = runTest {
         val store = RoomDocumentStore(database, InkStrokeModeller)
         val logged = store.createDocument("Logged")
@@ -620,3 +660,6 @@ class PageboardDatabaseTest {
         }
     }
 }
+
+/** A mathematical letter whose second half is what the driver made of a quote. */
+private const val LETTER = "\uD835\uDC22"

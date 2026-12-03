@@ -17,6 +17,7 @@ import io.github.valerioisufi.pageboard.store.room.db.CatalogProofEntity
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.db.FolderEntity
 import io.github.valerioisufi.pageboard.store.room.db.SpaceEntity
+import io.github.valerioisufi.pageboard.store.room.db.decodeStored
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -41,7 +42,7 @@ internal class SpaceRepository(private val database: PageboardDatabase) : SpaceS
     override suspend fun removeSpace(spaceId: String): Unit = withContext(Dispatchers.IO) { spaceDao.deleteSpace(spaceId) }
 
     override suspend fun catalogItems(spaceId: String): List<CatalogItem> = withContext(Dispatchers.IO) {
-        spaceDao.items(spaceId).mapNotNull { decodeOrNull { json.decodeFromString(CatalogItem.serializer(), it.item) } }
+        spaceDao.items(spaceId).mapNotNull { decodeOrNull { json.decodeStored(CatalogItem.serializer(), it.item) } }
     }
 
     override suspend fun saveCatalogChange(spaceId: String, items: Collection<CatalogItem>, operation: CatalogOperation): Unit =
@@ -73,7 +74,7 @@ internal class SpaceRepository(private val database: PageboardDatabase) : SpaceS
     override suspend fun catalogOperationsAfter(spaceId: String, known: Map<String, Long>): List<CatalogOperation> = withContext(Dispatchers.IO) {
         spaceDao.lastSequences(spaceId).flatMap { spaceDao.operationsAfter(spaceId, it.replica, known[it.replica] ?: 0L) }
             .mapNotNull { entity ->
-                decodeOrNull { json.decodeFromString(CatalogChange.serializer(), entity.change) }
+                decodeOrNull { json.decodeStored(CatalogChange.serializer(), entity.change) }
                     ?.let { CatalogOperation(OperationId(entity.replica, entity.sequence), entity.stamp, it) }
             }
             .sortedBy { it.stamp }
