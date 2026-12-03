@@ -23,7 +23,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: version
         run: |
           version=$(grep '^PENCILNOTES_VERSION=' gradle.properties | cut -d= -f2)
@@ -32,11 +32,11 @@ jobs:
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: The same version on every platform
         run: ./gradlew checkPencilNotesVersion
 
@@ -46,12 +46,12 @@ jobs:
     runs-on: ubuntu-24.04
     environment: pencilnotes-release
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - uses: ./.github/actions/native-caches
         with:
           key: native-android
@@ -79,7 +79,7 @@ jobs:
       - name: Forget the upload key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pencilnotes-android
           path: |
@@ -105,19 +105,19 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - uses: ./.github/actions/native-caches
         with:
           key: native-desktop-${{ matrix.format }}
       # Unsigned and not notarized: the certificates are the maintainer's (left for later)
       - name: The package of this system
         run: ./gradlew buildDesktopNativeLibs :pencilnotes-desktop:packageDistributionForCurrentOS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pencilnotes-desktop-${{ matrix.format }}
           path: pencilnotes/desktopApp/build/compose/binaries/main/${{ matrix.format }}/*
@@ -128,12 +128,12 @@ jobs:
     needs: version
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - uses: ./.github/actions/native-caches
         with:
           key: native-ios
@@ -144,7 +144,7 @@ jobs:
           -sdk iphoneos SYMROOT="$PWD/build/xcode" CODE_SIGNING_ALLOWED=NO build
       - name: The application in a zip
         run: cd build/xcode/Release-iphoneos && zip -qr "$GITHUB_WORKSPACE/PencilNotes-ios-unsigned.zip" *.app
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pencilnotes-ios
           path: PencilNotes-ios-unsigned.zip
@@ -157,8 +157,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           pattern: pencilnotes-*
