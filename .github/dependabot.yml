@@ -1,15 +1,21 @@
-# The updates of the dependencies, once a month and grouped, so that a few pull requests come at a
-# time. The security updates come on their own as soon as an alert is raised.
+# The updates of the dependencies, once a month, grouped, and each kind on a day of its own, so that a
+# few pull requests come at a time. The security updates come on their own as soon as an alert is raised.
+# rebase-strategy: disabled, because each rebase starts all the checks of a pull request again and they
+# hold the Macs that the other pull requests wait for (docs/plans/ci-pr-wait.md). One in conflict is
+# updated by hand, with the comment @dependabot rebase.
 #
 # Not here: the image of tools/screenshots/Dockerfile, whose fonts and JDK draw the reference
 # screenshots (a new image means recording them again, docs/plans/ci-screenshots.md).
 version: 2
 updates:
+  # On the 1st of the month. Three groups and two pull requests at a time: the third waits until one of
+  # the two is closed
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    rebase-strategy: disabled
     groups:
       kotlin-and-compose:
         patterns: ["org.jetbrains.kotlin*", "org.jetbrains.compose*", "org.jetbrains.kotlinx*", "androidx.compose*"]
@@ -18,19 +24,25 @@ updates:
       other:
         patterns: ["*"]
 
+  # On the 8th of the month
   - package-ecosystem: github-actions
     directories: ["/", "/.github/actions/*"]
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 5 8 * *"
+    rebase-strategy: disabled
     groups:
       actions:
         patterns: ["*"]
 
+  # On the 15th of the month
   - package-ecosystem: cargo
     directory: /native/iroh-bridge
     schedule:
-      interval: monthly
+      interval: cron
+      cronjob: "0 5 15 * *"
     open-pull-requests-limit: 2
+    rebase-strategy: disabled
     groups:
       cargo:
         patterns: ["*"]

@@ -195,7 +195,7 @@ One commit per phase.
 | 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | Done: `--no-ios-link` passes on the Mac, its consumer part takes 13 seconds |
 | 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | Done: the sizes are read after the first run of `main` |
 | 5 | `build-logic/native`, and line 28 no longer loading the rest | Done: the checks of `CLAUDE.md` pass (`libraryTrash`, a screenshot test, timed out once on a busy Mac and passes run again), and after a change of `convention` all the compilations tried come from the cache |
-| 6 | Dependabot | To do |
+| 6 | Dependabot | Done: parsed as YAML; Dependabot reads it after the merge |
 | 7 | The times measured on Actions and written here; what did not pay removed | To do |
 
 ### How each phase is checked
