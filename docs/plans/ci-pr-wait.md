@@ -122,10 +122,10 @@ under Rosetta 2, the slow and fragile part, run on `main` and on Monday only.
 `native/`, `pageboard-native-`, `nativeInterop/`, `consumer-checks/`, the `build.gradle.kts` of the
 modules above or of the root, or `gradle/libs.versions.toml`. Elsewhere it is always `true`.
 
-`check.sh` takes the option `--no-ios-link`, which skips `assemblePdfiumXcframework` and leaves out
-`:library-ios:linkDebugFrameworkIosSimulatorArm64`. Without the link, the check still compiles the
-iOS sources against the published libraries: the graph of the tasks, tried on the clone, keeps
-`compileKotlinIosSimulatorArm64`. Run by hand, `check.sh` does everything, as today.
+`check.sh` takes the option `--no-ios-link`, which leaves out the link,
+`:library-ios:linkDebugFrameworkIosSimulatorArm64`. Without it, the check still compiles the iOS
+sources against the published libraries: `compileKotlinIosSimulatorArm64` runs, as tried on the Mac.
+Run by hand, `check.sh` does everything, as today.
 
 ### 3. The copies
 
@@ -184,7 +184,7 @@ One commit per phase.
 |---|---|---|
 | 1 | This plan | Done |
 | 2 | `native.yml` on a pull request only for native code, the tests of Intel Macs on `main` and on Monday | Done: of PR 5 to 14, 7 start it instead of 10 |
-| 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | To do |
+| 3 | The link of iOS on a pull request only when it can change, `check.sh --no-ios-link` | Done: `--no-ios-link` passes on the Mac, its consumer part takes 13 seconds |
 | 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | To do |
 | 5 | `build-logic/native`, and line 28 no longer loading the rest | To do |
 | 6 | Dependabot | To do |

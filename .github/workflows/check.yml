@@ -18,12 +18,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether a pull request changes what another developer sees: the published API, the build, the
-  # dependencies or the native engines. Everything else runs the consumer checks every time
+  # What a pull request needs checked beyond the rest; everywhere else both are true
+  # - consumers: it changes what another developer sees (the published API, the build, the
+  #   dependencies or the native engines);
+  # - iosLink: it changes what the link of an iOS application can break (docs/plans/ci-pr-wait.md)
   changes:
     runs-on: ubuntu-24.04
     outputs:
       consumers: ${{ steps.filter.outputs.consumers }}
+      iosLink: ${{ steps.filter.outputs.iosLink }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,15 +38,15 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
             echo "consumers=true" >> "$GITHUB_OUTPUT"
+            echo "iosLink=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
           echo "$changed"
-          if echo "$changed" | grep -qE '(^|/)api/|^build-logic/|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^gradle/|^gradle\.properties$|^consumer-checks/|^native/|^\.github/workflows/check\.yml$'; then
-            echo "consumers=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "consumers=false" >> "$GITHUB_OUTPUT"
-          fi
+          changes() { if echo "$changed" | grep -qE "$1"; then echo true; else echo false; fi; }
+          echo "consumers=$(changes '(^|/)api/|^build-logic/|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^gradle/|^gradle\.properties$|^consumer-checks/|^native/|^\.github/workflows/check\.yml$')" >> "$GITHUB_OUTPUT"
+          echo "iosLink=$(changes '^native/|^pageboard-native-|(^|/)nativeInterop/|^consumer-checks/|^build\.gradle\.kts$|^pageboard-(canvas|handwriting-pencilkit|handwriting-windows|ink|latex|lecture|pdf|sync-iroh)/build\.gradle\.kts$|^gradle/libs\.versions\.toml$')" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
   # The tests of the JVM and the checks that need no Apple target, on Linux: more cores and memory
   # than the macOS runner
@@ -98,9 +101,11 @@ jobs:
           key: check
       - name: Public API and every platform
         run: ./gradlew --continue checkKotlinAbi compileKotlinIosSimulatorArm64
+      # Without the link of the iOS application, the slow part, on a pull request that cannot break it:
+      # its sources are compiled all the same
       - name: The libraries as another developer uses them
         if: needs.changes.outputs.consumers == 'true'
-        run: ./consumer-checks/check.sh
+        run: ./consumer-checks/check.sh ${{ needs.changes.outputs.iosLink == 'false' && '--no-ios-link' || '' }}
 
   # The name the ruleset of main requires: green when every job above is
   check:
