@@ -182,7 +182,16 @@ Each one is revertible until the first partial release.
 
 ## Left for later
 
-* Fewer breaks: a class that takes a new field may keep its old constructor and `copy`.
+* Fewer breaks: a class that takes a new field may keep its old constructor and `copy`. It is not a
+  rule: a release of all the modules would not need it. It is for the case of a field that makes a
+  release too big.
+  * The field is the last one and has a default value. Tried on `Stamp` and undone, on 2026-12-03.
+  * With the old forms written by hand and hidden, the libraries of 0.1.0 work on the desktop and an iOS
+    application links.
+  * With `@IntroducedAt` of Kotlin (experimental) the dumps of the API lose nothing; it was not run
+    with the libraries of 0.1.0.
+  * Before using either one, `apiBreaks` has to learn that a declaration that only becomes `synthetic`
+    in a dump of the JVM is not gone.
 * The request to Sonatype for higher limits: still worth sending, since a break of a base module
   does not fit in a month.
 * Splitting a complete release over more months: refused, the modules would miss their dependencies
