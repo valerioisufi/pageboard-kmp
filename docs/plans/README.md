@@ -71,6 +71,7 @@ who uses the applications or the libraries.
 | [internet-sync](internet-sync.md) | Synchronization over the internet |
 | [real-network-tests](real-network-tests.md) | What the maintainer runs on real networks (phase 7 of internet-sync) |
 | [ios-stability](ios-stability.md) | The crashes and the lag of the iPhone |
+| [lan-announce-once](lan-announce-once.md) | Announcing on the local network only when it changes |
 | [last-place](last-place.md) | The last place of a document |
 | [lecture-assistant](lecture-assistant.md) | Lecture assistant: the transcription model chosen, the review on request |
 | [lecture-backends](lecture-backends.md) | The lecture models behind one backend per provider |
