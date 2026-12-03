@@ -4,6 +4,7 @@ import dev.whyoleg.cryptography.random.CryptographyRandom
 import io.github.valerioisufi.pageboard.model.AttachmentChange
 import io.github.valerioisufi.pageboard.model.AttachmentReceiver
 import io.github.valerioisufi.pageboard.model.DocumentAttachments
+import io.github.valerioisufi.pageboard.model.DocumentResource
 import io.github.valerioisufi.pageboard.model.Stamp
 import io.github.valerioisufi.pageboard.model.change.ChangeObserver
 import io.github.valerioisufi.pageboard.model.change.ChangeOrigin
@@ -2413,9 +2414,14 @@ public class SyncEngine(
      * (the same content, in another document) are not asked for; a download interrupted goes on.
      */
     private suspend fun requestResources(link: Link, sync: DocumentSync) {
-        val missing = sync.open.edit { session -> session.document.resources.filter { it.path.isEmpty() }.map { it.id to it.hash } }
+        val candidates = sync.open.edit { session ->
+            session.document.resources
+                .filter { it.type == DocumentResource.ResourceType.PDF || it.type == DocumentResource.ResourceType.IMAGE }
+                .map { Triple(it.id, it.hash, it.path) }
+        }
+        val missing = candidates.filter { (_, _, path) -> path.isEmpty() || !files.exists(path) }
         val asks = mutableListOf<ResourceAsk>()
-        for ((id, hash) in missing) {
+        for ((id, hash, _) in missing) {
             documents.fileWithContent(hash)?.takeIf { files.exists(it) }?.let { path ->
                 sync.open.resourceReceived(id, path)
                 continue

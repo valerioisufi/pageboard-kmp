@@ -94,6 +94,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -184,8 +185,17 @@ class SyncEngineTest {
     /** Files kept in memory. */
     private class MemoryFiles : ResourceFiles {
         val files = mutableMapOf<String, ByteArray>()
-        override fun read(path: String): ByteArray? = files[path]
-        override fun write(bytes: ByteArray, extension: String): String = "mem://${files.size}.$extension".also { files[it] = bytes }
+        val reads = mutableListOf<String>()
+        val checks = mutableListOf<String>()
+        override fun read(path: String): ByteArray? {
+            reads += path
+            return files[path]
+        }
+        override fun exists(path: String): Boolean {
+            checks += path
+            return path in files
+        }
+        override fun write(bytes: ByteArray, extension: String): String = "/mem/${files.size}.$extension".also { files[it] = bytes }
     }
 
     /**
@@ -2066,6 +2076,74 @@ class SyncEngineTest {
         assertEquals("/bob/photo.jpg", open.edit { it.document.findResource("photo")?.path })
         bob.documents.close(open)
         assertEquals(1, bob.files.files.size, "not written again")
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aFileGoneFromWhereItWasIsReceivedAgain() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val bob = Device("bob", work, this, network)
+        val document = ada.store.createDocument("Slides")
+        val bytes = Random(3).nextBytes(300_000)
+        ada.files.files["/ada/slides.pdf"] = bytes
+        ada.change(document.id) { AddResource.of("slides", DocumentResource.ResourceType.PDF, "/ada/slides.pdf") }
+        val invitation = ada.share(document.id, "Slides")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        val received = assertNotNull(bob.resourcePath(document.id, "slides"))
+
+        // Its path kept, its file gone (e.g. from the device before)
+        bob.disconnect()
+        advanceUntilIdle()
+        bob.files.files.remove(received)
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        val again = assertNotNull(bob.resourcePath(document.id, "slides"))
+        assertContentEquals(bytes, bob.files.files[again])
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aResourceWhoseFileIsThereIsNotAskedForAgain() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val bob = Device("bob", work, this, network)
+        val document = ada.store.createDocument("Slides")
+        val bytes = Random(4).nextBytes(300_000)
+        ada.files.files["/ada/slides.pdf"] = bytes
+        ada.change(document.id) { AddResource.of("slides", DocumentResource.ResourceType.PDF, "/ada/slides.pdf") }
+        val invitation = ada.share(document.id, "Slides")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        val received = assertNotNull(bob.resourcePath(document.id, "slides"))
+        assertNotNull(bob.files.files[received])
+
+        ada.files.reads.clear()
+        bob.disconnect()
+        advanceUntilIdle()
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        assertTrue(ada.files.reads.isEmpty(), "file still present is not asked for again")
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aColorResourceIsNeverAskedFor() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val bob = Device("bob", work, this, network)
+        val document = ada.store.createDocument("Palette")
+        ada.change(document.id) { AddResource.of("bg", DocumentResource.ResourceType.COLOR, "#ff0000") }
+        val invitation = ada.share(document.id, "Palette")
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        bob.disconnect()
+        advanceUntilIdle()
+        bob.join(invitation, "ada")
+        advanceUntilIdle()
+        assertFalse("#ff0000" in ada.files.reads, "color is never asked for")
+        assertTrue(bob.files.checks.isEmpty(), "color path is never checked on disk")
     }
 
     @Test
