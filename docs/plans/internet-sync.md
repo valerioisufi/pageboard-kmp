@@ -28,7 +28,7 @@ Variations).
   the connection (`SyncEngine.otherVersionMet`).
 * Two devices on different networks never synchronize, and neither do two devices on a network
   isolating its clients (guest Wi-Fi, many university networks): see the risks of
-  [collaboration.md](collaboration.md).
+  [collaboration.md](archive/collaboration.md).
 * The native code is C and C++ only: one Android library per engine (`drawview-native-*`, CMake
   through the NDK), JNI libraries in the desktop jars (`buildDesktopNativeLibs`, five platforms
   built by the CI for a release), static libraries and cinterop on iOS (`build_ios.sh`). There is
@@ -131,7 +131,7 @@ Variations).
 ### Protocol (version 2)
 
 The version went back to 1 later, with these formats and the signed operations of
-[untrusted-members.md](untrusted-members.md): the decision of the maintainer, the applications being on
+[untrusted-members.md](archive/untrusted-members.md): the decision of the maintainer, the applications being on
 two devices of theirs only.
 
 * Changes: `Hello.addresses`, the message `DeviceAddresses`, the addresses of the invitation (the
@@ -587,7 +587,7 @@ to run.
 * Nothing says how long a connection took, when it went direct, or how many bytes went through the
   relay: the measures of the table of phase 7 would be taken by hand, with a stopwatch, and the
   traffic of the relay only from the metrics of the machine, for every device at once.
-* The check of the local network (`Collaboration.check`, [sync-diagnostics.md](sync-diagnostics.md))
+* The check of the local network (`Collaboration.check`, [sync-diagnostics.md](archive/sync-diagnostics.md))
   writes a report the user can copy. It says nothing of the internet.
 
 **Requirements.**

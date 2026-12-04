@@ -3,7 +3,7 @@
 Maven Central limits what is published in a month, and one complete release of Pageboard is over the
 limits. This plan makes a release publish only the modules that changed, with a check that the mix
 of old and new modules works. It changes how the libraries are released
-([release-builds.md](release-builds.md), [release-readiness.md](release-readiness.md)); it does not
+([release-builds.md](archive/release-builds.md), [release-readiness.md](release-readiness.md)); it does not
 touch the code of the libraries, the stored formats or the sync protocol.
 
 The responsibilities are assigned following the GRASP principles, where they apply to a build.

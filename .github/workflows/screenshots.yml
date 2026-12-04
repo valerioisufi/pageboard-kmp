@@ -12,7 +12,7 @@
 #   It records, verifies what it recorded and commits the changed references on the branch. A push
 #   of GITHUB_TOKEN starts no workflow, so it then starts check.yml and the verification of this one
 #   on the branch (workflow_dispatch, the event that GITHUB_TOKEN may start): their checks are those
-#   of the new commit of the pull request (docs/plans/ci-check-time.md).
+#   of the new commit of the pull request (docs/plans/archive/ci-check-time.md).
 # - gh workflow run screenshots.yml --ref <branch>, without a branch to record, verifies.
 #   The branch of a fork cannot be pushed to: its author takes screenshots-new instead.
 name: Screenshots
@@ -53,7 +53,7 @@ jobs:
 
       - name: Verify the screenshots
         run: tools/screenshots/run.sh verify
-      # The Gradle home for the next runs, from main only (docs/plans/ci-check-time.md)
+      # The Gradle home for the next runs, from main only (docs/plans/archive/ci-check-time.md)
       - name: Save the Gradle home
         if: always() && github.ref == 'refs/heads/main' && steps.environment.outputs.gradle-key != ''
         uses: actions/cache/save@v4

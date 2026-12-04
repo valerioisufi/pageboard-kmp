@@ -1,7 +1,7 @@
 # The store images of PencilNotes
 
 The scripts that made the listing of `apps/pencilnotes/androidApp/fastlane/metadata/android/` and the
-images of `docs/images/`. How they are used: `docs/plans/store-listing.md`.
+images of `docs/images/`. How they are used: `docs/plans/archive/store-listing.md`.
 
 * `slides.py <out.pdf>`: the demo slides, a PDF with a real text layer.
 * `strokes.py <out dir> <shape> <args...>`: strokes as touchscreen events of an emulator

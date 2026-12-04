@@ -35,7 +35,7 @@ class ScreenshotsConventionPlugin : Plugin<Project> {
             systemProperty("user.timezone", "UTC")
             systemProperty("file.encoding", "UTF-8")
             // The checks of a pull request leave the screenshot tests to the workflow Screenshots,
-            // which verifies them in the reference environment (docs/plans/ci-check-time.md)
+            // which verifies them in the reference environment (docs/plans/archive/ci-check-time.md)
             if (skipScreenshots) filter.excludeTestsMatching("*ScreenshotTest")
         }
 

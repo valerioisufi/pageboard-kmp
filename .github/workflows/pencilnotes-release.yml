@@ -2,7 +2,7 @@
 # the libraries have tags pageboard-v* of their own, see release.yml): the Android bundle and APK,
 # the desktop packages of each system, the iOS application built unsigned, attached to a draft
 # release of GitHub. Nothing goes to a store: the maintainer publishes the draft and uploads the
-# files to Google Play and the App Store by hand (docs/plans/release-builds.md).
+# files to Google Play and the App Store by hand (docs/plans/archive/release-builds.md).
 #
 # Secrets, of the environment pencilnotes-release, all optional (without them the Android release
 # is unsigned): PENCILNOTES_SIGNING_STORE_BASE64 (the upload key store, in base64),

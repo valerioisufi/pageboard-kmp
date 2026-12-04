@@ -2,7 +2,7 @@
 
 What a review of the build, the API, the native libraries and the workflows found on 2026-11-22,
 before the first release of the libraries on Maven Central (0.1.0, phase 6 of
-[open-source.md](open-source.md)), and how each finding is fixed. This document starts from the
+[open-source.md](archive/open-source.md)), and how each finding is fixed. This document starts from the
 code as it is: `fix/ci-main` at `ac224997`, two commits ahead of `main`. On 2026-11-28 the branch
 was rebased on `main` at `ef43739a` (see "The rebase on main" below).
 
@@ -42,7 +42,7 @@ Variations).
 * `release.yml` runs on the tags `pageboard-v*`, which a ruleset keeps from being moved or deleted.
   Each run uploads to the Central Portal (`publishToMavenCentral`, released there by hand), creates
   the release of GitHub and deploys the documentation. A release candidate cannot be uploaded,
-  checked and dropped (phase 6 of [open-source.md](open-source.md)) without spending the tag of its
+  checked and dropped (phase 6 of [open-source.md](archive/open-source.md)) without spending the tag of its
   version.
 * Its actions are not pinned (`softprops/action-gh-release@v2`, `gradle/actions/setup-gradle@v4`,
   ...) in the jobs that hold the keys of Maven Central and of the signature; `native-caches` pins
@@ -127,10 +127,10 @@ Variations).
   `pageboard-sync-ui` (a foreground service of type `dataSync`), `pageboard-sync-lan` (`INTERNET`,
   `ACCESS_LOCAL_NETWORK`), `pageboard-ui` (a `FileProvider`). Google Play asks the application to
   declare its foreground services.
-* Texts out of date: `CHANGELOG.md` has a section `0.1.0` already; [open-source.md](open-source.md)
+* Texts out of date: `CHANGELOG.md` has a section `0.1.0` already; [open-source.md](archive/open-source.md)
   speaks of the tags `drawview-v*`; `gradle.properties` says "To change when the repository has its
   remote"; `CLAUDE.md` describes `EditorExtension` as built from lambdas, without a hook in the
-  text box, while it is an abstract class with `textSuggestions` ([editor-ports.md](editor-ports.md)).
+  text box, while it is an abstract class with `textSuggestions` ([editor-ports.md](archive/editor-ports.md)).
 * Fine as they are: the POM (name, description, URL, MIT, developer, SCM), the sources and javadoc
   jars, the licenses in `META-INF/pageboard/<module>/`, the ABI dump of every library, the strict
   explicit API mode.
@@ -354,7 +354,7 @@ Variations).
   application to declare.
 * The README and the reference: the platforms of requirement 2, Kotlin 2.4 or later, the BOM, the
   two `init` calls, PDFium on iOS, the size of the desktop jars.
-* `CHANGELOG.md`, [open-source.md](open-source.md) (the tags `pageboard-v*`, its phase 6 with the
+* `CHANGELOG.md`, [open-source.md](archive/open-source.md) (the tags `pageboard-v*`, its phase 6 with the
   candidate), the comment of `gradle.properties`, `CLAUDE.md` (`EditorExtension`).
 
 ## Phases
@@ -372,7 +372,7 @@ Windows machine the klib dumps of the Compose and Room modules are written by ha
 | 5 | The API between the modules: `@InternalPageboardApi`, the resources internal and `PageboardStrings`, MicroTeX in the package of Pageboard, the targets of the readers | Done: `LatexNativeTest` renders a formula through the JNI names of the new package (Windows libraries built again); the sample titles itself (it took the name of `pageboard-ui`); the klib dumps of `pageboard-ui` and `pageboard-latex` written by hand, the one of `pageboard-latex` equal to what Windows writes. On Windows the known failures only (`TextHeightTest`, the klib dumps of the Compose and Room modules) |
 | 6 | The interface: Material 3, `PageboardIcons` in place of the Material icons, the screenshots | Done: the Material icons were imported and no longer drawn (the code draws `PageboardIcons` already), so their imports and `materialIconsExtended` leave `pageboard-ui` and `pageboard-lecture-ui` and no screenshot changes. No stable Material 3 goes with Compose Multiplatform 1.12 (1.9.0 is the last stable one, 1.13.0 a release candidate): the alpha stays, said in the catalog, in the README and in the changelog (phase 12) |
 | 7 | The logs (`PageboardLog`, `checkNoPrints`) and the key of the environment given by PencilNotes | Done: `PageboardLog` (Logcat, `System.Logger`, `NSLog`), the 44 prints through it, by id and without names or paths, `checkNoPrints` passing in every library; PencilNotes gives the key (`environmentGeminiKey`). The tests of the lecture no longer read the `GEMINI_API_KEY` of the machine, as on the CI: on Windows `LectureSharingTest.theAudioIsSharedAsTheDevicesChoose` then fails with three tests of its class, before this change too. The klib dumps of `pageboard-lecture` and `-lecture-ui` written by hand |
-| 8 | The versions together: `pageboard-bom` | Done, then taken over by `main`: `main` made its own `pageboard-bom` meanwhile ([release-builds.md](release-builds.md)), kept in the rebase; this phase now adds only the BOM imported by every library (the POM of each one, in `dependencyManagement`), so that their versions are aligned |
+| 8 | The versions together: `pageboard-bom` | Done, then taken over by `main`: `main` made its own `pageboard-bom` meanwhile ([release-builds.md](archive/release-builds.md)), kept in the rebase; this phase now adds only the BOM imported by every library (the POM of each one, in `dependencyManagement`), so that their versions are aligned |
 | 9 | The native libraries: Linux in `manylinux_2_28` with its check, `darwin-x86_64` tested under Rosetta 2, `androidNative()` | Done as far as Windows runs it: `androidNative()` in the five libraries (the Android libraries built as before); the C++ runtime linked statically on Linux, `native/scripts/check_linux_libraries.sh`, the Linux jobs of `native.yml` and `release.yml` in `manylinux_2_28` (their tests on the runner, after), the tests of `darwin-x86_64` under Rosetta 2. The workflows run on the pull request; the glibc of the libraries of today is not measured, the check measures the new ones |
 | 10 | iOS: PDFium in the documentation and in the release, the consumer check `ios` | Done: "On iOS" in the page of `pageboard-pdf` (Embed & Sign, `-lc++`, or `-F` for a dynamic framework), a line in the README and in the page of `pageboard-export`; the SHA-256 of `PDFium.xcframework.zip` beside it in the release; `library-ios` (a dynamic framework for the simulator, linked by `check.yml` on macOS after `assemblePdfiumXcframework`). Not run here: iOS links on macOS only |
 | 11 | The release: the candidates, the release on validation, the actions pinned, no build cache, the signature required; the empty javadoc, the `sourceLink` of the version | Done: `release.yml` tells a candidate (`-rc.N`: `publishToMavenCentral`, no release of GitHub, no documentation) from a version (`publishAndReleaseToMavenCentral`); its actions pinned at the latest release of the majors of `native.yml`, with `cache-disabled` and `--no-build-cache`. The javadoc jars are empty (261 bytes for `pageboard-model`, 4.7 MB before); a release without `signingInMemoryKey` stops at `prepareMavenCentralPublishing`, before the upload (tried with `0.1.0-rc.1`). The workflow itself runs at the first tag |
@@ -383,7 +383,7 @@ o\such\dir`), three `LectureSharingTest`, `TextHeightTest`, the klib dumps of th
 
 Left to the maintainer: `main` fast-forwarded to `fix/ci-main`, which this branch starts from; the
 namespace `io.github.valerioisufi` verified on the Central Portal and the four secrets of the
-environment `maven-central` (phase 6 of [open-source.md](open-source.md)); the tags. No screenshot
+environment `maven-central` (phase 6 of [open-source.md](archive/open-source.md)); the tags. No screenshot
 changes (phase 6): the label `record-screenshots` is not needed.
 
 ## The rebase on main

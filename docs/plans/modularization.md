@@ -95,7 +95,7 @@ until the release (see the release checklist at the end).
 6. A third-party element type uses the same API as the built-in ones.
 7. The tests never use the data of the user: every `Test` task runs on `build/test-data/<task>`
    (`pageboard.test.data`, applied by `pageboard.kmp.library` and by the modules of the
-   applications; see [test-data.md](test-data.md)).
+   applications; see [test-data.md](archive/test-data.md)).
 
 ## Target modules
 
@@ -132,7 +132,7 @@ until the release (see the release checklist at the end).
 | `pageboard-handwriting-ui` | "Convert to text" on a selection of strokes | handwriting, ui | yes | — |
 | `pageboard-search` | search index (FTS5 and vectors), sources, indexer, engine, `NotesAnswerer` | ml, store, handwriting | no | SQLite |
 | `pageboard-search-ui` | `ContentSearch` of the library, PDF source, model settings, "Ask your notes" card | search, explorer, ui | yes | — |
-| `pageboard-agent` | what an external model reads and proposes: tools, proposals, access, its messages (see [agent-tools.md](agent-tools.md)) | store | no | — |
+| `pageboard-agent` | what an external model reads and proposes: tools, proposals, access, its messages (see [agent-tools.md](archive/agent-tools.md)) | store | no | — |
 | `pageboard-agent-ui` | the review of the proposals in the editor, the access of the clients | agent, session | yes | — |
 | `pageboard-export` | export use case, PDF and image exporters | canvas, store, pdf | yes (graphics) | — |
 | `pageboard-export-ui` | export dialog and extension | export, ui | yes | — |

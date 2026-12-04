@@ -1,6 +1,6 @@
 # The checks of every change: the tests of the JVM, the public API of the libraries (api/), the
 # compilation of every platform and the libraries as another developer uses them. The jobs run side
-# by side, each on the runner it needs (docs/plans/ci-check-time.md); the job check gathers them under
+# by side, each on the runner it needs (docs/plans/archive/ci-check-time.md); the job check gathers them under
 # the name that the ruleset of main requires.
 name: Check
 

@@ -3,9 +3,9 @@
 A pull request waits about an hour for `check.yml`, and again after every push. This plan makes the
 checks of a pull request run side by side, on the runners that suit them, only when they can change
 the result, and makes the caches of `main` survive so that a pull request reuses them. It follows
-[ci-time.md](ci-time.md), which made `native.yml` run only when it has something to check, and
+[ci-time.md](../ci-time.md), which made `native.yml` run only when it has something to check, and
 starts from `main` as it is (`ef43739a`, 2026-11-29). Its runs are measured on the pull request of
-[release-readiness.md](release-readiness.md) (PR 7) and on the pushes of `main` before it.
+[release-readiness.md](../release-readiness.md) (PR 7) and on the pushes of `main` before it.
 
 The responsibilities are assigned following the GRASP principles, where they apply to a build:
 High Cohesion, Low Coupling, Information Expert and Protected Variations.
@@ -196,5 +196,5 @@ Taken alone, all revertible:
 
 * The consumer checks in a job of their own, once the build cache of `main` serves a pull request:
   then the publication would not compile everything again.
-* Larger runners: not before these savings are measured (as in [ci-time.md](ci-time.md)).
-* Phase 6 of [ci-time.md](ci-time.md), the measures of `native.yml`, which this plan does not touch.
+* Larger runners: not before these savings are measured (as in [ci-time.md](../ci-time.md)).
+* Phase 6 of [ci-time.md](../ci-time.md), the measures of `native.yml`, which this plan does not touch.
