@@ -27,7 +27,7 @@ runs:
         tags: pageboard-screenshots
         load: true
         cache-from: type=gha,scope=screenshots
-        # Written by main only (docs/plans/ci-check-time.md)
+        # Written by main only (docs/plans/archive/ci-check-time.md)
         cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=screenshots,mode=max' || '' }}
     # The dependencies and the build cache (the JNI libraries of the same sources among them), read
     # here and saved by the job verify on main only: a pull request

@@ -1,6 +1,6 @@
 # The live notes of a local model: measured on more lectures, filtered before the student sees them
 
-Phase 4 of [docs/plans/local-models.md](./local-models.md) would put the assistant on the device, and the
+Phase 4 of [docs/plans/local-models.md](../local-models.md) would put the assistant on the device, and the
 only measure of its live notes says they are not good enough: on one lecture, Gemma 4 E4B wrote 53
 notes, 6 that add to the slides, 35 that repeat them and 10 wrong. This plan finds out, before any of
 that code is written, whether a local model with checks after it can write notes worth showing. It
@@ -52,7 +52,7 @@ Variations).
    lectures, the differences read beyond the noise of the grader.
 2. Every check is tried and chosen on dev. The 5 test lectures are measured once, on the choice made.
 3. A verdict comes out with the thresholds below: go on with phase 4 of
-   [docs/plans/local-models.md](./local-models.md), or keep the live notes off the local models.
+   [docs/plans/local-models.md](../local-models.md), or keep the live notes off the local models.
 4. **Spending:** at most $6 of Gemini in all, the grader and the runs stopping at that cap and saying
    what they spent. A phase says its estimate first. Only the text of the slides, the notes and the
    transcript go to Gemini, as the assistant sends them already: no audio.
@@ -99,7 +99,7 @@ Summed over the lectures, on the notes that reach the student:
 | A note with the words of the lecturer it comes from | A configuration of `NotesBench` (`-said`), adding `said` to the schema of the request | Protected Variations (the schema of the application is not touched) |
 | The grades, by lecture and configuration, kept by the text of a note so that it is never paid twice; the estimate; the cap; test refused without `--test`; the sums against the thresholds | `tools/notes-bench/grade_notes.py` | Information Expert, High Cohesion |
 
-If the verdict is to go on, phase 4 of [docs/plans/local-models.md](./local-models.md) moves `NoteChecks`
+If the verdict is to go on, phase 4 of [docs/plans/local-models.md](../local-models.md) moves `NoteChecks`
 into `drawview-lecture`, behind `DeviceBackend`, with its own design.
 
 ### The candidates
@@ -147,7 +147,7 @@ that fails its check stops the plan there, with what was learned.
 | 2 | The baseline on the 4 dev lectures: Gemini and `e4b-text`, each run and graded twice | The lecture of 2026-10-15 close to the figures of the Starting point, and the noise written down | Done; the check holds, except that E4B writes more notes (67 against 53) |
 | 3 | The rules: `NoteChecks`, `RepeatCheck`, the threshold from the stable verdicts | Measured against the baseline | Done: closer on the notes that add and per hour, no change on the wrong ones, too much lost on one lecture |
 | 4 | The words said, then the model as a judge, then the cap if needed; the choice | One candidate passes the thresholds on dev, or the verdict is written. If none does, one run of Gemma 4 12B on 2 lectures, to tell the limit of the model from the limit of the checks | No candidate passes, so the verdict is written; the maintainer chose not to run 12B |
-| 5 | The test, once: the choice and Gemini on the 5 test lectures; the verdict in [docs/plans/local-models.md](./local-models.md) | The thresholds on test. They are not tuned on it: a miss is the verdict | Not run: no choice to test, and the 5 test lectures stay unseen |
+| 5 | The test, once: the choice and Gemini on the 5 test lectures; the verdict in [docs/plans/local-models.md](../local-models.md) | The thresholds on test. They are not tuned on it: a miss is the verdict | Not run: no choice to test, and the 5 test lectures stay unseen |
 
 ### Phase 1 results (2026-11-04)
 
@@ -160,7 +160,7 @@ that fails its check stops the plan there, with what was learned.
 * **The time, on the lecture of 2026-10-15** (`e4b-text`, 15 requests, 67 notes): 2,560 s in all, 171 s
   a request, 214 s the longest. It keeps up with an interval of 300 s, but not with the 100 s of the
   check. The bench of the models says why: on this JVM **the GPU of the PC cannot be used**, as
-  [docs/plans/local-models.md](./local-models.md) already found, so E4B runs on the 24 processors. The
+  [docs/plans/local-models.md](../local-models.md) already found, so E4B runs on the 24 processors. The
   threshold of 100 s was set without looking at that, so this figure says more of the desktop JVM than
   of what a computer with its GPU can do.
 * **2 answers of 15 could not be read** as the JSON of the notes (both broken at about 4,000 characters), so those 10 minutes wrote no note.
@@ -260,7 +260,7 @@ Summed over the 4 dev lectures, the verdicts of the two passes pooled:
   a wrong note from a right one, and E4B on the processor does not judge its own notes. The checks do not
   make the notes of E4B good enough; they are 25% that add against the 81% to 88% of Gemini, with the same
   questions within 5 points, so most of what E4B writes the student already has on the slides.
-* **The run of 12B cannot be done on this computer.** [docs/plans/local-models.md](./local-models.md) found that
+* **The run of 12B cannot be done on this computer.** [docs/plans/local-models.md](../local-models.md) found that
   on the processor it does not finish an answer of 256 tokens within the ten minutes of a session of
   LiteRT-LM, and this JVM has no GPU. It needs the Mac, with a copy of the workspace, and it is not
   downloaded (6,883 MB). Its grades would cost about $0.20.
@@ -269,7 +269,7 @@ Summed over the 4 dev lectures, the verdicts of the two passes pooled:
 ## Verdict (2026-11-05)
 
 **The live notes stay off the local models.** The application keeps writing them with Gemini, and
-phase 4 of [docs/plans/local-models.md](./local-models.md) does not move them onto the device.
+phase 4 of [docs/plans/local-models.md](../local-models.md) does not move them onto the device.
 
 * **On what it rests:** the 4 dev lectures, Gemma 4 E4B on the processor of the PC, graded by Gemini. The
   best candidate reaches 34% of notes that add and 10% wrong, against 50% and 5%.

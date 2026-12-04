@@ -6,7 +6,7 @@ are online together: a laptop closed while the phone is used, a classmate who op
 the evening. This plan adds a **store**: a service that keeps what the devices leave for each
 other, sealed, without reading it, and gives it to a device when it comes back. It is the "Store
 and forward" of the "Left for later" of [internet-sync.md](internet-sync.md), and it confirms the
-constraint recorded by [shared-access.md](shared-access.md): one document has several accesses, so
+constraint recorded by [shared-access.md](archive/shared-access.md): one document has several accesses, so
 the store holds it under several of them.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -19,7 +19,7 @@ Written on 2026-11-25 from `feat/shared-access` (`e7c24dd8`, protocol 4). Brough
 2026-11-27 on `feat/store-and-forward`, from `feat/pre-release` (`39c538f7`): shared access, the
 reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is built.
 
-**What changed since the first writing** (protocol 4 to 6, [protocol-6.md](protocol-6.md)):
+**What changed since the first writing** (protocol 4 to 6, [protocol-6.md](archive/protocol-6.md)):
 
 * `PROTOCOL_VERSION` is 6, and the ALPN of iroh `pageboard/sync/6`.
 * An operation may carry an author (`Operation.author`, `ChangeAuthor.Model`): it is inside the
@@ -36,7 +36,7 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
 * `WaitingChanges` says why changes of another device wait (`UNKNOWN_DEVICE`, `DEVICES_DISAGREE`,
   `EARLIER_MISSING`). The changes taken from the store wait for the same reasons, and are told the
   same way.
-* `SyncEngine` is 2,700 lines; the split of [sync-engine-split.md](sync-engine-split.md) (steps 2
+* `SyncEngine` is 2,700 lines; the split of [sync-engine-split.md](archive/sync-engine-split.md) (steps 2
   and 3) is still to do, so phase 2 (one intake) comes first as planned.
 
 * **What travels between two devices.**
@@ -63,7 +63,7 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
     giver it confirmed, else the device that brought it (`mayGive`). The files of the resources
     and of the attachments travel apart (up to 512 MiB and 4 GiB).
 * **The replica is one per device and store, the same in every document**
-  ([shared-folders.md](shared-folders.md)). In clear at a store, it would say which device writes
+  ([shared-folders.md](archive/shared-folders.md)). In clear at a store, it would say which device writes
   in which document, across every document and every epoch.
 * **How the devices meet.**
   * `LanSync` on the local network.
@@ -75,11 +75,11 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
   * `RelayConfig(urls, token)`. PencilNotes keeps `InternetSettings` (on or off, relay, token;
     format 1) in the `SecureStore`. The user gives the relay and the token of their own.
 * **What another device sends is bounded and checked** ([internet-sync.md](internet-sync.md),
-  "Limits before authentication"; [untrusted-members.md](untrusted-members.md)): the size of what
+  "Limits before authentication"; [untrusted-members.md](archive/untrusted-members.md)): the size of what
   is read before authorization, the CBOR nesting before decoding, the signatures, the roles, the
   stamps (an hour ahead at most). A frame, message or operation not understood closes the
   connection, never the application.
-* **Shared access** ([shared-access.md](shared-access.md)):
+* **Shared access** ([shared-access.md](archive/shared-access.md)):
   * a document is reached through its own sharing and through each shared folder around it, up to
     `maxNesting` (8);
   * each access has its own key, epochs and membership, and a connection is about one access;
@@ -94,7 +94,7 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
   * Until they meet, neither compacts its log.
   * The engine has no other source of operations than a connection: every check lives in the
     handling of the messages of a `Link` (`SyncEngine`, 2 500 lines; step 3 of
-    [sync-engine-split.md](sync-engine-split.md) is still to do).
+    [sync-engine-split.md](archive/sync-engine-split.md) is still to do).
 
 ## Requirements
 
@@ -107,7 +107,7 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
 2. **Every access carries it.**
    * The store carries a document under its own sharing and under each shared folder around it.
    * A device removed from one access gets nothing new of that access from the store, even when
-     another access still lets it in (requirement 4 of [shared-access.md](shared-access.md)).
+     another access still lets it in (requirement 4 of [shared-access.md](archive/shared-access.md)).
 3. **The store reads nothing.** It never sees a content, a document or folder identifier, a title,
    a device, a replica, a name, a role or a membership. It cannot change or make anything a device
    takes.
@@ -231,7 +231,7 @@ reliability fixes and protocol 6 are in, Room is at 29. Nothing of this plan is 
   connections. An author leaves its own in its accesses itself.
 * **The changes of a catalog** made here go to the folder's mailbox. The ones a device relays
   between nested folders are its own changes there, signed by it
-  ([shared-access.md](shared-access.md), "Folders inside shared folders").
+  ([shared-access.md](archive/shared-access.md), "Folders inside shared folders").
 * **The membership.**
   * The owner leaves each new membership in the slot of the mailbox of its epoch.
   * The membership that opens a new epoch also goes to the slot of the epoch before: a device
@@ -351,7 +351,7 @@ To two parties, each for its own purpose:
 
 ### Several accesses: one copy each
 
-The decision recorded by [shared-access.md](shared-access.md) is confirmed, with mailboxes in
+The decision recorded by [shared-access.md](archive/shared-access.md) is confirmed, with mailboxes in
 place of tags:
 
 * **One copy per access, under its key, in its mailbox.** No key for the store per document.
@@ -499,7 +499,7 @@ Frames of CBOR with their length, on one bidirectional stream per visit:
 * **The reaction stays with the source** (Polymorphism):
   * a `Link` closes the connection on a refusal and keeps what waits on the connection;
   * a visit drops the record and keeps the positions of what waits.
-* It is a part of step 3 of [sync-engine-split.md](sync-engine-split.md) ("`DocumentReplication`"),
+* It is a part of step 3 of [sync-engine-split.md](archive/sync-engine-split.md) ("`DocumentReplication`"),
   done first and without any change of behaviour (phase 2).
 
 ### What the user sees
@@ -675,7 +675,7 @@ records padded, one copy per access.
    online).
 8. **Records padded to powers of two** from 1 KiB (proposed): up to twice the size, for sizes that
    tell less.
-9. **The confirmation of the decision of [shared-access.md](shared-access.md):** one sealed copy per
+9. **The confirmation of the decision of [shared-access.md](archive/shared-access.md):** one sealed copy per
    access, in that access's mailbox, rather than a key for the store per document.
 
 ### Taken by me (revertible)
@@ -935,7 +935,7 @@ Nothing is deployed. What is ready:
   member, and gives them on, where the others refuse them. Undoing them when the removal arrives
   needs a plan of its own. The store can make the window longer.
 * **Hiding the times and the addresses** (cover traffic, mixing).
-* **A replica bound to its device key** ([shared-access.md](shared-access.md), "Left for later",
+* **A replica bound to its device key** ([shared-access.md](archive/shared-access.md), "Left for later",
   planned apart): nothing here changes, since replicas never reach the store in clear.
 * The presence (cursors, ink being drawn) never goes through the store: it is of the moment.
 * **A background service on Android** visiting the store while the application is closed

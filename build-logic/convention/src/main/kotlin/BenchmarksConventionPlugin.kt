@@ -4,7 +4,7 @@ import org.gradle.api.tasks.testing.Test
 
 /**
  * The benchmarks of a module: the test classes whose name ends with `Benchmark` (see
- * `docs/plans/performance.md`). They are left out of the tests, and run alone with
+ * `docs/plans/archive/performance.md`). They are left out of the tests, and run alone with
  * `-Ppageboard.benchmarks=true`, every time (their results are what they print).
  */
 class BenchmarksConventionPlugin : Plugin<Project> {

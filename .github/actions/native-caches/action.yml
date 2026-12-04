@@ -1,7 +1,7 @@
 # What cargo and the C++ compilers built on the earlier runs (docs/plans/ci-time.md). Not for release.yml:
 # what is published is built from its sources alone. Saved by the runs of main only, read by every run:
 # the pull requests filled the 10 GB of the repository and pushed the caches of main out
-# (docs/plans/ci-check-time.md). The builds of Rust and of the C++ engines are the large ones: check.yml
+# (docs/plans/archive/ci-check-time.md). The builds of Rust and of the C++ engines are the large ones: check.yml
 # saves them, native.yml only reads them (docs/plans/ci-pr-wait.md).
 name: Native caches
 description: Restores and saves the builds of the Rust bridge and of the C++ engines

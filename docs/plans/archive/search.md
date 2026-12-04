@@ -5,7 +5,7 @@ the PDFs, the handwriting (formulas included), the lectures. A search finds the 
 (full-text) and the same meaning said otherwise (embeddings of EmbeddingGemma 2), and leads to the
 place: the page and its area, or the minute of the lecture. "Ask your notes" answers a question
 with the passages found, citing them (retrieval-augmented generation). Everything runs on the
-device, on the runtime of [docs/plans/local-models.md](local-models.md).
+device, on the runtime of [docs/plans/local-models.md](../local-models.md).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
 Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected
@@ -175,7 +175,7 @@ indexes again what arrives. `PROTOCOL_VERSION` does not change.
 
 ## Phases
 
-0. **Measure** (with phase 2 of [docs/plans/local-models.md](local-models.md)), on a copy of some
+0. **Measure** (with phase 2 of [docs/plans/local-models.md](../local-models.md)), on a copy of some
    notebooks in a scratch directory:
    * 20 to 30 searches of the student, in Italian, each with the page it should find;
    * the first five results and the rank of the right one, for the words, for the vectors (512
@@ -198,10 +198,10 @@ indexes again what arrives. `PROTOCOL_VERSION` does not change.
    `LectureSearchSource`.
 3. **The meaning**: EmbeddingGemma 2 through `Embedder` (`drawview-ml`), the vectors, the merge,
    the model downloaded from the settings of the search. After phases 1 and 3 of
-   [docs/plans/local-models.md](local-models.md).
+   [docs/plans/local-models.md](../local-models.md).
 4. **The handwriting of every notebook**: `InkBlock` in `drawview-model`, `InkRenderer`,
    `HandwritingRecognizer` on Gemma 4, `IndexingConditions`, the progress. After phase 4 of
-   [docs/plans/local-models.md](local-models.md).
+   [docs/plans/local-models.md](../local-models.md).
 5. **The results**:
    * the snippets and the kind of each result;
    * the editor opened at the page and its area (a place given to `drawview-session` and to the
@@ -209,7 +209,7 @@ indexes again what arrives. `PROTOCOL_VERSION` does not change.
    * the screenshots.
 6. **Ask your notes**: `NotesAnswerer`, the pane with the citations, Gemini on request.
 7. **Documentation**: README, `docs/plans/modularization.md`, CLAUDE.md, the `Module.md` of the new
-   modules; the models on iOS when phase 7 of [docs/plans/local-models.md](local-models.md) is done.
+   modules; the models on iOS when phase 7 of [docs/plans/local-models.md](../local-models.md) is done.
 
 ## Progress
 
@@ -227,7 +227,7 @@ indexes again what arrives. `PROTOCOL_VERSION` does not change.
 ### Phase 0 results (2026-10-18)
 
 On the Mac of the student (M5, 16 GB), by `SearchBench` of the bench of the assistant
-(`drawview-lecture`, see phase 2 of [docs/plans/local-models.md](local-models.md)):
+(`drawview-lecture`, see phase 2 of [docs/plans/local-models.md](../local-models.md)):
 
 * **The corpus**: the 427 pages of the 11 notebooks of the lectures of the workspace of
   lecture-eval (a read-only copy): the text of the slides and the notes typed on them, a chunk a
@@ -255,9 +255,9 @@ On the Mac of the student (M5, 16 GB), by `SearchBench` of the bench of the assi
   di rate monotonic": two names of algorithms the slides of that course repeat on many pages); the
   words miss eleven the vectors find.
 * **Time**: the vectors of the 427 pages in 16.7 s on the GPU of the Mac (39 ms a page, the load
-  of the model included). The tablet in phase 3 of [docs/plans/local-models.md](local-models.md).
+  of the model included). The tablet in phase 3 of [docs/plans/local-models.md](../local-models.md).
 * **The handwriting**: none in the notebooks of the student; Gemma 4 on handwritten formulas is
-  measured in phase 2 of [docs/plans/local-models.md](local-models.md).
+  measured in phase 2 of [docs/plans/local-models.md](../local-models.md).
 
 ## Checks
 

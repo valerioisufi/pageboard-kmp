@@ -109,7 +109,7 @@ What is there today (`main` at `a366e7ec`, protocol 3, Room schema 25):
   made reader or removed) and `knows(replica)` answer for one membership. A membership is decoded
   with `ignoreUnknownKeys`: a field a build does not know is dropped silently.
 * Store-and-forward relay: not built. `SealedOperation` was designed so that a relay can hold the
-  operations of a tag without reading them ([internet-sync.md](internet-sync.md)).
+  operations of a tag without reading them ([internet-sync.md](../internet-sync.md)).
 * The rules of [untrusted-members.md](untrusted-members.md) hold for one membership: an operation
   is taken only signed by the device its membership names for the replica, a key only as the
   owner named it, a document from its owner (or, in a space, from the owner of the space or the

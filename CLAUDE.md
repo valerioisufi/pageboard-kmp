@@ -2,16 +2,16 @@
 
 Kotlin Multiplatform libraries for drawing and note-taking (Android, desktop JVM, iOS), published
 as `io.github.valerioisufi:pageboard-*`, plus two applications built on them: PencilNotes and the
-sample. The libraries were named DrawView until November 2026 (`docs/plans/pageboard.md`): the
+sample. The libraries were named DrawView until November 2026 (`docs/plans/archive/pageboard.md`): the
 plans written before keep the old names. Start from:
 
 - `docs/reference.md`: the modules, the features, how to build, run and test (`README.md` is the
   short version for visitors).
 - `docs/plans/modularization.md`: the module table, the dependency graph and the rules the libraries
   follow (the "Rules" and "Design" sections).
-- The plan of the area you work on, in `docs/plans/`: `collaboration.md` (sync),
-  `internet-sync.md` (sync over the internet), `lecture-assistant.md`, `export.md`,
-  `text-editing.md`, `adaptive-ui.md`, `ui-design.md`.
+- The plan of the area you work on, in `docs/plans/`: `archive/collaboration.md` (sync),
+  `internet-sync.md` (sync over the internet), `archive/lecture-assistant.md`, `archive/export.md`,
+  `archive/text-editing.md`, `archive/adaptive-ui.md`, `archive/ui-design.md`.
 
 ## How work is done
 
@@ -56,7 +56,7 @@ plans written before keep the old names. Start from:
     and never allocate a length announced before its bytes come.
   - A frame, message or operation not understood fails the connection (a `SyncException`), never
     the application; its CBOR nesting is checked before it is decoded (`cborNestsWithin`).
-  - Members are not trusted either (`docs/plans/untrusted-members.md`): an operation is taken only signed
+  - Members are not trusted either (`docs/plans/archive/untrusted-members.md`): an operation is taken only signed
     by the device of its replica, a key only as the owner named it, a document from its owner
     only, what a member has from that member only.
 - **No web targets.** No JS or Wasm, ever: the targets are Android, JVM, `iosArm64` and
@@ -74,10 +74,10 @@ These are in brief; the full version is in `docs/plans/modularization.md`.
   - `pageboard-platform`, `-model`, `-html`, `-ink`, `-store`, `-store-room`;
   - `-sync-protocol`, `-sync`, `-sync-lan`, `-sync-iroh`;
   - `-ml`, `-ml-litert`, `-search` (the local models and the search in the notes, see
-    docs/plans/local-models.md and docs/plans/search.md);
+    docs/plans/local-models.md and docs/plans/archive/search.md);
   - `-handwriting`, `-handwriting-mlkit`, `-handwriting-pencilkit`, `-handwriting-windows` (the handwriting read, see
-    docs/plans/handwriting.md);
-  - `-agent` (what an external model reads and proposes, see docs/plans/agent-tools.md).
+    docs/plans/archive/handwriting.md);
+  - `-agent` (what an external model reads and proposes, see docs/plans/archive/agent-tools.md).
 
   `pageboard-lecture` keeps the Compose runtime only.
 - A native library ships with the module that uses it, and only with it: `pageboard-native-*` on
@@ -136,7 +136,7 @@ says when a tag is pushed.
 
 `.worktreeinclude` copies `local.properties` (the Android SDK) and the `Local.xcconfig` files of
 the iOS apps (the Apple team) into a new worktree. The native libraries of the desktop, of iOS and
-of cargo come from the build cache when their sources are the same (`docs/plans/build-speed.md`); the
+of cargo come from the build cache when their sources are the same (`docs/plans/archive/build-speed.md`); the
 CMake of Android runs in each checkout, which takes a while. In `local.properties`,
 `android.debug.abis=arm64-v8a` leaves it one ABI, and `rust.targetDir` shares the directory of cargo.
 
@@ -162,8 +162,8 @@ Each one gets its own plan.
   - Left: the models measured on the iPad and the iPhone; the lectures already recorded are user
     data: any change of their format needs a migration.
 - **Completion and suggestions while writing.**
-  - The hook is `EditorExtension.textSuggestions` (`docs/plans/text-box-hook.md`), and the words of
-    the notes suggest the end of a word (`docs/plans/writing-suggestions.md`). `EditorExtension` is
+  - The hook is `EditorExtension.textSuggestions` (`docs/plans/archive/text-box-hook.md`), and the words of
+    the notes suggest the end of a word (`docs/plans/archive/writing-suggestions.md`). `EditorExtension` is
     an abstract class: a new contribution is an open member with a default, so the extensions
-    compiled before keep working (`docs/plans/editor-ports.md`).
+    compiled before keep working (`docs/plans/archive/editor-ports.md`).
   - Left: the next words from a local model, in a plan of its own.

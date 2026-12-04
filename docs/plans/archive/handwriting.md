@@ -33,13 +33,13 @@ Variations).
    * `HandwritingReader` (`pageboard-lecture`, internal) renders a block (`NotebookSource.renderInk`)
      and sends it, `ModelLimits.handwritingBatch` at a time, to the model of the live notes: Gemini,
      Ollama, or Gemma 4 on the device (`DeviceBackend`: desktop and Android, not iOS, whose phase 7
-     of [local-models.md](local-models.md) is not started). The texts are kept by block key in
+     of [local-models.md](../local-models.md) is not started). The texts are kept by block key in
      `lectures/doc-<id>/handwriting.json` (at most 5,000), shared with the devices of the notebook.
    * What it read is used by `LectureSearchSource` (`SearchChunkKind.HANDWRITING`), by the external
      models (`AgentEngines.handwriting`, given by PencilNotes from
      `LectureAssistant.handwritingByPage`) and by the writing suggestions (`NoteVocabulary` counts
      the words a document has besides its typed texts).
-3. **What was measured** ([local-models.md](local-models.md); `FormulaBench`, which reads
+3. **What was measured** ([local-models.md](../local-models.md); `FormulaBench`, which reads
    MathWriting as InkML; 60 formulas of its test split): Gemma 4 E4B reads 15–16 % of the formulas
    exactly, in 4–6 s a request; the 12B 26–33 %, in 16–25 s. The models write plausible text that is
    not on the page. Italian handwriting was not measured: the notebooks measured held almost none

@@ -5,7 +5,7 @@ during a lecture, the review, the speech recognized, the embeddings of the searc
 runtime, [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), on Android, on the desktop
 (Windows, macOS, Linux) and on iOS, with the models of the Gemma family: Gemma 4 for the
 generation (text, images, audio) and EmbeddingGemma 2 for the embeddings (see
-[docs/plans/search.md](search.md)). Today the local models are reached through Ollama, on the computer
+[docs/plans/search.md](archive/search.md)). Today the local models are reached through Ollama, on the computer
 only, and the speech through whisper.cpp, on the desktop only; a tablet has no local model.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -200,7 +200,7 @@ Gemma 4 may replace whisper.cpp: it runs on the tablets too (none transcribes to
 course vocabulary goes in its prompt. Against it: 30 seconds a clip, no times (a segment per
 piece, as the speech models of Gemini without times), a quality not measured on Italian lectures.
 whisper.cpp stays until phase 2 measures both on the same ten minutes of
-[docs/plans/lecture-assistant.md](lecture-assistant.md); removing it is a decision of its own.
+[docs/plans/lecture-assistant.md](archive/lecture-assistant.md); removing it is a decision of its own.
 
 ### Ollama
 
@@ -219,7 +219,7 @@ the student reached from a tablet on the local network. It is no longer the defa
    (the student chooses them): Gemma 4 E2B and E4B on the handwriting and the formulas (image
    budgets 280, 560, 1,120), how often the answers follow their JSON schema, Gemma 4 against
    whisper.cpp on ten minutes of lecture, EmbeddingGemma 2 for the search (with phase 0 of
-   [docs/plans/search.md](search.md)). The results go here; the defaults follow.
+   [docs/plans/search.md](archive/search.md)). The results go here; the defaults follow.
 3. **Android**: `litertlm-android` in `drawview-ml-litert`, GPU and CPU, measured on the tablet of
    the student.
 4. **The assistant on the device**: the settings version 2 and their migration, `DeviceBackend`,
@@ -241,8 +241,8 @@ the student reached from a tablet on the local network. It is no longer the defa
 | 1. The runtime on the desktop | done |
 | 2. Measure on the desktop | done |
 | 3. Android | done in code (the bench on the tablet left to run) |
-| 4. The assistant on the device | done in [docs/plans/lecture-backends.md](./lecture-backends.md): `DeviceBackend`, the settings version 2 and their migration; the live notes stay on Gemini by default ([docs/plans/local-notes.md](./local-notes.md)) |
-| 5. The settings | the engine and the models of the catalog with their size, memory and download, in [docs/plans/lecture-backends.md](./lecture-backends.md) |
+| 4. The assistant on the device | done in [docs/plans/lecture-backends.md](archive/lecture-backends.md): `DeviceBackend`, the settings version 2 and their migration; the live notes stay on Gemini by default ([docs/plans/local-notes.md](archive/local-notes.md)) |
+| 5. The settings | the engine and the models of the catalog with their size, memory and download, in [docs/plans/lecture-backends.md](archive/lecture-backends.md) |
 | 6. The speech on the device | done ([Phases 6 to 9](#phases-6-to-9-2026-11-27)): Gemma 4 on tablets and phones, whisper.cpp kept on the desktop |
 | 7. iOS | done (below) |
 | 8. Documentation | done (below) |
@@ -309,7 +309,7 @@ by its SHA-256):
   (cosine 0.752) than to a recipe (0.525), with the prompts of the model card.
 * Left for the rest of phase 2: the handwriting and the formulas of real notebooks, the answers
   of the assistant on its own prompts, the speech against whisper.cpp, the search (with phase 0
-  of [docs/plans/search.md](search.md)).
+  of [docs/plans/search.md](archive/search.md)).
 
 ### Phase 2: the measures on the Mac (2026-10-18)
 
@@ -371,13 +371,13 @@ Written on `feat/local-models-finish`, from `feat/pre-release` (`39c538f7`: prot
 * **The speech** is whisper.cpp only (`Transcribers`, `WhisperTranscriber`), on the desktop only:
   `whisperEngine()` is `null` on Android and iOS, so a tablet or a phone records and never
   transcribes (`AssistantSettings.consistent(canTranscribe = false)`), and writes no notes from the
-  speech either ([local-notes.md](local-notes.md)). The audio never goes to Google
+  speech either ([local-notes.md](archive/local-notes.md)). The audio never goes to Google
   (`LectureTask.TRANSCRIPTION` is `LOCAL` always); that stays.
 * **`SpeechBench`** measures whisper.cpp against the transcript Gemini wrote when the lecture was
   recorded (the words wrong, the time) on ten minutes of a lecture of the bench material. It has no
   row for Gemma 4, and phase 2 never ran it: Gemma 4 and whisper.cpp were not compared.
 * **Since the plan**, whisper.cpp gained a queue of transcriptions and the Core ML encoder on macOS
-  ([transcription-queue.md](transcription-queue.md), 2026-11-13): it is the best-tuned part of the
+  ([transcription-queue.md](archive/transcription-queue.md), 2026-11-13): it is the best-tuned part of the
   assistant on the Mac.
 * **LiteRT-LM** is 0.18.0 on Android and the JVM. Since then: 0.19.0 (2 November) made the C API
   1.0.0, breaking; 0.20.0 (23 November) is the latest, C API 1.1.0. Each release publishes
@@ -672,7 +672,7 @@ transcript, so the words wrong are an upper bound for every engine):
 
 * The live notes stay off the local models: on 4 lectures, Gemma 4 E4B with checks after it reached
   34% of notes that add and 10% wrong, against thresholds of 50% and 5%
-  ([docs/plans/local-notes.md](./local-notes.md), the student, 2026-11-05). Gemma 4 12B and E2B were not
+  ([docs/plans/local-notes.md](archive/local-notes.md), the student, 2026-11-05). Gemma 4 12B and E2B were not
   measured, and a model that passes those thresholds reopens it. The other requests of phase 4 were
   not measured there.
 

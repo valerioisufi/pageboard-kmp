@@ -72,7 +72,7 @@ minor version may break.
 | 3 | `README.md` rewritten (screenshots from the Roborazzi images, the reference in `docs/`); `pencilnotes/TRADEMARK.md`; `SECURITY.md`, `CONTRIBUTING.md`, the issue templates, `CHANGELOG.md` | Done |
 | 4 | `release.yml` on the tags `drawview-v*`; `@ExperimentalSyncApi` on the sync modules (ABI recorded on purpose); Dokka on GitHub Pages | Done |
 | 5 | The repository made public and its settings: protection of `main`, Discussions, private vulnerability reporting, Dependabot, secret scanning; `dependabot.yml`, the template of the pull requests, `CODE_OF_CONDUCT.md`, the badges, the environment `maven-central` | Done |
-| 6 | Maven Central: the namespace `io.github.valerioisufi` verified, the PGP key and the four secrets (the maintainer's); a release candidate uploaded without publishing, checked and dropped (the tag `pageboard-v0.1.0-rc.1`, [release-readiness.md](release-readiness.md)); then `pageboard-v0.1.0` | To do |
+| 6 | Maven Central: the namespace `io.github.valerioisufi` verified, the PGP key and the four secrets (the maintainer's); a release candidate uploaded without publishing, checked and dropped (the tag `pageboard-v0.1.0-rc.1`, [release-readiness.md](../release-readiness.md)); then `pageboard-v0.1.0` | To do |
 
 Open Collective and `FUNDING.yml` come after phase 5, on their own.
 

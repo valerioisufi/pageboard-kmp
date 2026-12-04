@@ -4,7 +4,7 @@ A pull request still waits from 15 minutes to more than an hour for its checks, 
 it changes. This plan brings almost every pull request to about 15 minutes. No check is removed:
 some of them move to after the merge into `main`.
 
-It follows [ci-check-time.md](ci-check-time.md), which split the checks into parallel jobs, and
+It follows [ci-check-time.md](archive/ci-check-time.md), which split the checks into parallel jobs, and
 starts from `main` as it is (`6f8517c5`, 2026-12-03). The responsibilities are assigned following
 the GRASP principles, where they apply to a build: Information Expert, High Cohesion, Low Coupling,
 Pure Fabrication and Protected Variations.

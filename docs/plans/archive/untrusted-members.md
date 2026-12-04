@@ -13,7 +13,7 @@ Variations).
 
 Asked by the maintainer on 2026-10-22, the third point of a review of what publishing the applications
 to other users needs (the second, the limits before authentication, is phase 8 of
-[internet-sync.md](internet-sync.md)). It starts from `feat/internet-sync` (protocol 2), on the
+[internet-sync.md](../internet-sync.md)). It starts from `feat/internet-sync` (protocol 2), on the
 branch `feat/untrusted-members`.
 
 What a member can do today with a modified application:
