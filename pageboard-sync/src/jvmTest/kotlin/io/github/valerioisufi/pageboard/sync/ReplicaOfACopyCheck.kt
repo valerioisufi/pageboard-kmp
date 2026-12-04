@@ -5,7 +5,9 @@ import io.github.valerioisufi.pageboard.ink.InkStrokeModeller
 import io.github.valerioisufi.pageboard.store.room.RoomDocumentStore
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.db.createPageboardDatabase
+import io.github.valerioisufi.pageboard.model.change.OperationId
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import java.io.File
 import java.nio.file.Files
@@ -51,36 +53,56 @@ class ReplicaOfACopyCheck {
                     val documentIds = store.library().documents.mapTo(mutableSetOf()) { it.id } + documentMemberships.keys
 
                     val countsByReplica = mutableMapOf<String, Int>()
-                    for (documentId in documentIds) {
-                        val memberships = documentMemberships[documentId].orEmpty()
-                        for (op in store.operationsAfter(documentId, emptyMap())) {
-                            val replica = op.id.replica
+                    val unprovenHistorical = mutableMapOf<Pair<String, String>, Int>()
+
+                    fun inspectOps(
+                        scopeLabel: String,
+                        ids: List<OperationId>,
+                        memberships: List<Membership>,
+                        proofs: Map<OperationId, ByteArray>
+                    ) {
+                        for (id in ids) {
+                            val replica = id.replica
                             countsByReplica[replica] = (countsByReplica[replica] ?: 0) + 1
-                            if (memberships.isNotEmpty()) {
-                                check(replica in ownReplicas || memberships.any { it.knows(replica) }) {
-                                    "Replica $replica in document $documentId is neither own nor in any membership"
+                            if (memberships.isNotEmpty() && replica !in ownReplicas && memberships.none { it.knows(replica) }) {
+                                check(id !in proofs) {
+                                    "Unknown replica $replica in $scopeLabel has a stored proof and would be relayed"
                                 }
+                                val key = replica to scopeLabel
+                                unprovenHistorical[key] = (unprovenHistorical[key] ?: 0) + 1
                             }
                         }
                     }
 
-                    for (space in spaces) {
-                        val membership = space.sharing.takeIf { it.isNotBlank() }?.let(SharingState::decode)?.members
-                        for (op in store.catalogOperationsAfter(space.id, emptyMap())) {
-                            val replica = op.id.replica
-                            countsByReplica[replica] = (countsByReplica[replica] ?: 0) + 1
-                            if (membership != null) {
-                                check(replica in ownReplicas || membership.knows(replica)) {
-                                    "Replica $replica in space ${space.id} is neither own nor in space membership"
-                                }
-                            }
+                    for (documentId in documentIds) {
+                        val memberships = documentMemberships[documentId].orEmpty()
+                        val opIds = store.operationsAfter(documentId, emptyMap()).map { it.id }
+                        val proofs = if (memberships.isEmpty()) emptyMap() else {
+                            store.proofs(documentId, opIds.filter { it.replica !in ownReplicas })
                         }
+                        inspectOps("document $documentId", opIds, memberships, proofs)
+                    }
+
+                    for (space in spaces) {
+                        val memberships = listOfNotNull(space.sharing.takeIf { it.isNotBlank() }?.let(SharingState::decode)?.members)
+                        val opIds = store.catalogOperationsAfter(space.id, emptyMap()).map { it.id }
+                        val proofs = if (memberships.isEmpty()) emptyMap() else {
+                            store.catalogProofs(space.id, opIds.filter { it.replica !in ownReplicas })
+                        }
+                        inspectOps("space ${space.id}", opIds, memberships, proofs)
                     }
 
                     println("Bound derived replica $derived (slot ${store.identitySlot()}); ${former.size} former replica(s)")
                     println("Checked ${documentIds.size} documents and ${spaces.size} spaces")
                     for (r in former) {
                         println("  former replica $r: ${countsByReplica[r] ?: 0} operation(s)")
+                    }
+                    if (unprovenHistorical.isEmpty()) {
+                        println("  no unproven unknown replicas")
+                    } else {
+                        for ((key, count) in unprovenHistorical) {
+                            println("  unproven legacy replica ${key.first} in ${key.second}: $count operation(s), 0 proofs (not relayed)")
+                        }
                     }
                 }
             } finally {
