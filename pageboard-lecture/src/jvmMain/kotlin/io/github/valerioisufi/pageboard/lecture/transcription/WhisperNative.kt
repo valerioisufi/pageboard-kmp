@@ -2,7 +2,7 @@ package io.github.valerioisufi.pageboard.lecture.transcription
 
 import io.github.valerioisufi.pageboard.platform.JvmNativeLibraries
 
-/** JNI entry points of libwhisper_bridge (native/bridge/whisper_bridge_jni.cpp, whisper.cpp inside). */
+/** JNI entry points of libwhisper_bridge (native/bridges/lecture/whisper_bridge_jni.cpp, whisper.cpp inside). */
 internal object WhisperNative : WhisperEngine {
     /** Loads the bridge (whisper.cpp is linked statically into it). */
     val isAvailable: Boolean by lazy { JvmNativeLibraries.load(WhisperNative::class.java, "whisper_bridge") }

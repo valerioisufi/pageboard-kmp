@@ -3,7 +3,7 @@ package io.github.valerioisufi.pageboard.ink
 import io.github.valerioisufi.pageboard.ink.InkNativeApi
 
 /**
- * JNI binding of `native/bridge/ink_bridge_jni.cpp`
+ * JNI binding of `native/bridges/ink/ink_bridge_jni.cpp`
  * (symbols `Java_io_github_valerioisufi_pageboard_ink_InkNative_*`).
  */
 internal object InkNative {

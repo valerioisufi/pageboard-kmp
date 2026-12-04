@@ -42,7 +42,7 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 
 /**
- * PDFium C API (native/bridge/pdfium_bridge.h), linked statically; PDFium itself is the
+ * PDFium C API (native/bridges/pdfium/pdfium_bridge.h), linked statically; PDFium itself is the
  * PDFium.xcframework embedded by the app.
  */
 @OptIn(ExperimentalForeignApi::class)

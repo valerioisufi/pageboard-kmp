@@ -66,7 +66,7 @@ class ReleasePlanTest {
 
     @Test
     fun theTwoHalvesOfANativeLibraryGoTogether() {
-        val changes = listOf("pageboard-ink", "pageboard-native-ink").map { ModuleChange(it, "0.1.0", emptySet(), listOf("native/bridge/ink_bridge.cpp"), emptyList()) }
+        val changes = listOf("pageboard-ink", "pageboard-native-ink").map { ModuleChange(it, "0.1.0", emptySet(), listOf("native/bridges/ink/ink_bridge.cpp"), emptyList()) }
         assertEquals(1, ReleasePlan(changes).problems(setOf("pageboard-ink")).size)
         assertEquals(emptyList(), ReleasePlan(changes).problems(setOf("pageboard-ink", "pageboard-native-ink")))
     }
@@ -77,15 +77,15 @@ class ReleasePlanTest {
             listOf(
                 "pageboard-ink/src/commonMain/kotlin/A.kt", "pageboard-ink/src/commonTest/kotlin/B.kt", "pageboard-ink/src/jvmTest/C.kt",
                 "pageboard-ink/Module.md", "pageboard-ink/api/pageboard-ink.klib.api", "pageboard-canvas/build.gradle.kts",
-                "native/bridge/ink_bridge.cpp", "native/iroh-bridge/tests/a.rs", "native/CMakeLists.txt", "native/litertlm/litertlm.properties",
+                "native/bridges/ink/ink_bridge.cpp", "native/iroh-bridge/tests/a.rs", "native/CMakeLists.txt", "native/litertlm/litertlm.properties",
                 "build-logic/convention/src/main/kotlin/A.kt", "build-logic/convention/src/test/kotlin/B.kt", "docs/a.md", "pencilnotes/shared/A.kt"
             ),
             setOf("pageboard-ink", "pageboard-canvas", "pageboard-native-ink", "pageboard-sync-iroh")
         )
         assertEquals(
             mapOf(
-                "pageboard-ink" to listOf("native/bridge/ink_bridge.cpp", "pageboard-ink/src/commonMain/kotlin/A.kt"),
-                "pageboard-native-ink" to listOf("native/bridge/ink_bridge.cpp"),
+                "pageboard-ink" to listOf("native/bridges/ink/ink_bridge.cpp", "pageboard-ink/src/commonMain/kotlin/A.kt"),
+                "pageboard-native-ink" to listOf("native/bridges/ink/ink_bridge.cpp"),
                 "pageboard-canvas" to listOf("pageboard-canvas/build.gradle.kts")
             ),
             paths.ofModules

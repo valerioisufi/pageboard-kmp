@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import io.github.valerioisufi.pageboard.model.PdfTextLayout
 
 /**
- * Native PDFium entry points (native/bridge/pdfium_bridge.h): JNI on the desktop JVM and on
+ * Native PDFium entry points (native/bridges/pdfium/pdfium_bridge.h): JNI on the desktop JVM and on
  * Android, cinterop on iOS.
  */
 internal expect object PdfiumBindings {

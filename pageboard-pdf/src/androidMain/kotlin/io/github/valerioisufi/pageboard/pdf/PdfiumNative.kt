@@ -3,7 +3,7 @@ package io.github.valerioisufi.pageboard.pdf
 import io.github.valerioisufi.pageboard.platform.PageboardLog
 
 /**
- * JNI entry points of libpdfium_bridge.so (native/bridge/pdfium_bridge_jni.cpp), built by
+ * JNI entry points of libpdfium_bridge.so (native/bridges/pdfium/pdfium_bridge_jni.cpp), built by
  * :pageboard-native-pdfium together with the prebuilt libpdfium.so.
  */
 internal object PdfiumNative {

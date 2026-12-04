@@ -1,5 +1,5 @@
 // Reads every InkML file of a directory with the handwriting recognizer of PencilKit, through the
-// bridge of Pageboard (native/bridge/pencilkit_bridge.swift), and writes a line a file: its name, the
+// bridge of Pageboard (native/bridges/pencilkit/pencilkit_bridge.swift), and writes a line a file: its name, the
 // reading, the candidates (the indexable content, its lines split by "|"), the milliseconds. The
 // format the bench of pageboard-handwriting scores (HandwritingBench, `score`).
 //

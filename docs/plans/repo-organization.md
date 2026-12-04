@@ -58,7 +58,7 @@ One commit per phase.
 | Phase | Content | Status |
 |---|---|---|
 | 1 | Branch `feat/repo-organization` and this plan | Done |
-| 2 | Group `native/bridge/` into `native/bridges/<subsystem>/` | To do |
+| 2 | Group `native/bridge/` into `native/bridges/<subsystem>/` | Done |
 | 3 | Move root native build tasks from `build.gradle.kts` to `build-logic/native` | To do |
 | 4 | Move `pageboard-*` under `libraries/` and `pencilnotes`/`sample` under `apps/`, with path-agnostic release tooling | To do |
 | 5 | Move completed plans to `docs/plans/archive/` and refresh `docs/plans/README.md` | To do |

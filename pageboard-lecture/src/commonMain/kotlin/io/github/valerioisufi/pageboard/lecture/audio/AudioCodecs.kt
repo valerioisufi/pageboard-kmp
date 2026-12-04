@@ -1,7 +1,7 @@
 package io.github.valerioisufi.pageboard.lecture.audio
 
 /**
- * The Opus encoder of the recordings (libopus, see `native/bridge/audio_bridge.c`): frames of
+ * The Opus encoder of the recordings (libopus, see `native/bridges/audio/audio_bridge.c`): frames of
  * mono 16-bit PCM at [sampleRate] (20 ms: [OPUS_FRAME_MS]), speech at [bitrate] bit/s.
  */
 internal expect class OpusEncoder(sampleRate: Int, bitrate: Int) {

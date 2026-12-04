@@ -9,7 +9,7 @@ import io.github.valerioisufi.pageboard.model.StrokePoint
 import io.github.valerioisufi.pageboard.model.geometry.Rect
 
 /**
- * Low level binding of the C API declared in `native/bridge/ink_bridge.h`. Handles are opaque
+ * Low level binding of the C API declared in `native/bridges/ink/ink_bridge.h`. Handles are opaque
  * native pointers.
  */
 internal interface InkNativeApi {

@@ -2,7 +2,7 @@ package io.github.valerioisufi.pageboard.lecture.audio
 
 import io.github.valerioisufi.pageboard.platform.JvmNativeLibraries
 
-/** JNI entry points of libaudio_codec_bridge (native/bridge/audio_codec_mac.c, macOS only). */
+/** JNI entry points of libaudio_codec_bridge (native/bridges/lecture/audio_codec_mac.c, macOS only). */
 internal object AudioCodecNative : AudioCodec {
     val isAvailable: Boolean by lazy {
         System.getProperty("os.name").lowercase().contains("mac") &&

@@ -78,15 +78,15 @@ class ReleasePlan(changes: Collection<ModuleChange>, private val brokenBy: (Stri
 /** Which modules hold what is built from `native/` (GRASP Information Expert). */
 internal object NativeSources {
     private val owners: List<Pair<Regex, List<String>>> = listOf(
-        Regex("native/(bridge/ink_bridge.*|ink/.*|external/.*)") to listOf("pageboard-ink", "pageboard-native-ink"),
+        Regex("native/(bridges/ink/.*|ink/.*|external/.*)") to listOf("pageboard-ink", "pageboard-native-ink"),
         Regex("native/tex/.*") to listOf("pageboard-latex", "pageboard-native-tex"),
-        Regex("native/(bridge/pdfium_bridge.*|pdfium/.*)") to listOf("pageboard-pdf", "pageboard-native-pdfium"),
-        Regex("native/(bridge/audio_bridge.*|opus/.*|aac/.*)") to listOf("pageboard-lecture", "pageboard-native-audio"),
+        Regex("native/(bridges/pdfium/.*|pdfium/.*)") to listOf("pageboard-pdf", "pageboard-native-pdfium"),
+        Regex("native/(bridges/audio/.*|opus/.*|aac/.*)") to listOf("pageboard-lecture", "pageboard-native-audio"),
         Regex("native/iroh-bridge/.*") to listOf("pageboard-sync-iroh", "pageboard-native-iroh"),
-        Regex("native/(bridge/(whisper_bridge|audio_codec_mac).*|whisper/.*)") to listOf("pageboard-lecture"),
-        Regex("native/(bridge/(trackpad_bridge|touch_observer).*|scripts/build_touch_observer.*)") to listOf("pageboard-canvas"),
-        Regex("native/bridge/ink_recognizer_windows.*") to listOf("pageboard-handwriting-windows"),
-        Regex("native/(bridge/pencilkit_bridge.*|scripts/build_pencilkit.*)") to listOf("pageboard-handwriting-pencilkit"),
+        Regex("native/(bridges/lecture/.*|whisper/.*)") to listOf("pageboard-lecture"),
+        Regex("native/(bridges/canvas/.*|scripts/build_touch_observer.*)") to listOf("pageboard-canvas"),
+        Regex("native/bridges/windows-ink/.*") to listOf("pageboard-handwriting-windows"),
+        Regex("native/(bridges/pencilkit/.*|scripts/build_pencilkit.*)") to listOf("pageboard-handwriting-pencilkit"),
         // Not in a library: an application embeds it
         Regex("native/litertlm/.*") to emptyList()
     )
