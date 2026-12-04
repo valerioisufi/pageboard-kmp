@@ -102,10 +102,14 @@ def captioned(name, locale, title, subtitle):
     os.makedirs(out, exist_ok=True)
     canvas.convert("RGB").save(os.path.join(out, name.split("-", 1)[1] + ".png"), optimize=True)
     if not phone and name in ("tablet-1-annotate", "tablet-2-library", "tablet-5-ask"):
-        # The same for the seven-inch tablets, as Play asks for them apart
+        # The same for the seven-inch tablets, as Play asks for them apart (symlinked, not copied)
         out7 = os.path.join(META, locale, "images", "sevenInchScreenshots")
         os.makedirs(out7, exist_ok=True)
-        canvas.convert("RGB").save(os.path.join(out7, name.split("-", 1)[1] + ".png"), optimize=True)
+        filename = name.split("-", 1)[1] + ".png"
+        dst7 = os.path.join(out7, filename)
+        if os.path.lexists(dst7):
+            os.remove(dst7)
+        os.symlink(os.path.join("..", "tenInchScreenshots", filename), dst7)
 
 
 def feature_graphic(locale, tagline):
@@ -131,7 +135,13 @@ def feature_graphic(locale, tagline):
 def icon_512(locale):
     out = os.path.join(META, locale, "images")
     os.makedirs(out, exist_ok=True)
-    Image.open(ICON).convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(out, "icon.png"), optimize=True)
+    dst = os.path.join(out, "icon.png")
+    if locale == "en-US":
+        Image.open(ICON).convert("RGB").resize((512, 512), Image.LANCZOS).save(dst, optimize=True)
+    else:
+        if os.path.lexists(dst):
+            os.remove(dst)
+        os.symlink(os.path.join("..", "..", "en-US", "images", "icon.png"), dst)
 
 
 def social_preview():

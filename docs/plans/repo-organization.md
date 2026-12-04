@@ -62,6 +62,9 @@ One commit per phase.
 | 3 | Move root native build tasks from `build.gradle.kts` to `build-logic/native` | Done |
 | 4 | Move `pageboard-*` under `libraries/` and `pencilnotes`/`sample` under `apps/`, with path-agnostic release tooling | Done |
 | 5 | Move completed plans to `docs/plans/archive/` and refresh `docs/plans/README.md` | Done |
+| 6 | Deduplicate identical store listing PNGs in `apps/pencilnotes/androidApp/fastlane/` with symlinks | Done |
+| 7 | Fold micro-modules `pageboard-lecture-testing` into `pageboard-lecture` and `pageboard-session` into `pageboard-explorer` | To do |
+| 8 | Verify full local iOS link (`consumer-checks/check.sh` and `xcodebuild`) and open the pull request | To do |
 
 ## Decisions
 
@@ -75,8 +78,15 @@ One commit per phase.
   continue to avoid invalidating Kotlin/Android compilation caches.
 * **Leave KDoc `docs/plans/` comments inside `libraries/*/src/*Main/` unchanged** and document the
   archive convention in `docs/plans/README.md`.
+* **Keep Roborazzi reference PNGs (`libraries/*/screenshots/*.png`) untouched** while deduplicating
+  identical fastlane PNGs with symlinks: re-encoding all 203 Roborazzi PNGs with Pillow lossless
+  compression saved only 0.20 MB (2.4% of 8.44 MB), which does not justify rewriting 203 binary
+  files in Git history when `recordRoborazziJvm` regenerates them directly.
+* **Fold `pageboard-lecture-testing` and `pageboard-session` keeping package names unchanged**
+  (`io.github.valerioisufi.pageboard.lecture.testing` inside `pageboard-lecture` and
+  `io.github.valerioisufi.pageboard.session` inside `pageboard-explorer`), so caller imports stay
+  identical and `pageboard-ui` stays free of any dependency on `pageboard-store`.
 
 ## Left for later
 
-* Evaluate compressing or deduplicating binary screenshots (`libraries/pageboard-*-ui/screenshots/`
-  and `apps/pencilnotes/androidApp/fastlane/`) if repository size becomes a concern.
+None.
