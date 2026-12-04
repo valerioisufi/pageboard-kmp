@@ -7,6 +7,11 @@ minor version: every break is written here. PencilNotes has its own release note
 
 ## Unreleased
 
+* Folded `pageboard-session` into `pageboard-explorer` (the `io.github.valerioisufi.pageboard.session`
+  package is unchanged).
+* Folded `pageboard-lecture-testing` into `pageboard-lecture` (the
+  `io.github.valerioisufi.pageboard.lecture.testing` package is unchanged).
+
 ## 0.1.0 (2026-12-03)
 
 The first release on Maven Central.

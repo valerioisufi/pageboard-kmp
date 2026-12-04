@@ -7,7 +7,7 @@ layout (`AdaptiveRoot`) and the theme (`PageboardTheme`).
 
 An application adds its own content to the editor with an `EditorExtension` (top bar actions,
 panels, commands, overlays), which receives the `EditorContext` of the document shown. No store:
-see `pageboard-session` for the documents of a store.
+see `pageboard-explorer` for `EditorSessionScreen` and the documents of a store.
 
 The texts of the pages are drawn by `ComposeTextTileAdapter` (Markdown, formulas, blocks of code
 laid out by `CodeBlockLayout`); `MarkdownText` shows the Markdown of a note out of the page as the

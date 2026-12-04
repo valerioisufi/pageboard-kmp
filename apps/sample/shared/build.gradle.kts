@@ -45,8 +45,7 @@ kotlin {
             api(project(":pageboard-canvas"))
             api(project(":pageboard-store-room"))
             api(project(":pageboard-ui"))
-            api(project(":pageboard-session"))
-            implementation(project(":pageboard-explorer"))
+            api(project(":pageboard-explorer"))
             // The engines of the PDF pages and of the formulas
             implementation(project(":pageboard-pdf"))
             implementation(project(":pageboard-latex"))

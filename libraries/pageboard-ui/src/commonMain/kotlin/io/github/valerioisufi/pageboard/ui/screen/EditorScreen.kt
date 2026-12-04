@@ -29,7 +29,7 @@ import io.github.valerioisufi.pageboard.ui.extension.TextSuggestions
  * changed in the editor). The editor takes the room of the system bars where it gains some
  * (the status bar stays beside a notch or an island).
  *
- * Whoever keeps the document creates its editor; `EditorSessionScreen` of `pageboard-session`
+ * Whoever keeps the document creates its editor; `EditorSessionScreen` of `pageboard-explorer`
  * does it for the documents of a store.
  */
 @Composable
