@@ -220,8 +220,9 @@ class LectureSharingTest {
         withContext(stateContext) { computer.show("doc", askedSummary) }
         val lecture = await("the second lecture shown on the computer") { computer.shownLecture("doc")?.takeIf { it.id == asked.id } }
         withContext(stateContext) { computer.requestAudio(lecture) }
-        // Written with the request: the file is already there, from the change of the sharing above
-        await("the request of the audio saved in sharing.json") { File(computer.library.documentDirectory("doc"), "sharing.json").takeIf { it.exists() }?.readText()?.contains(asked.id) }
+        // Written with the request: the file is already there, from the change of the sharing above.
+        // Read as the library reads it: Windows refuses to open the file while it is being replaced
+        await("the request of the audio saved in sharing.json") { asked.id in computer.library.sharingOf("doc").requestedAudio }
         awaitMeeting("the audio asked for on the computer", tablet, computer) { File(directory, "audio.opus").length() == File(asked.directory, "audio.opus").length() }
         assertContentEquals(File(asked.directory, "audio.opus").readBytes(), File(directory, "audio.opus").readBytes())
         // The first one, shared afterwards from the tablet
