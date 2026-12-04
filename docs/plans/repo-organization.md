@@ -64,7 +64,7 @@ One commit per phase.
 | 5 | Move completed plans to `docs/plans/archive/` and refresh `docs/plans/README.md` | Done |
 | 6 | Deduplicate identical store listing PNGs in `apps/pencilnotes/androidApp/fastlane/` with symlinks | Done |
 | 7 | Fold micro-modules `pageboard-lecture-testing` into `pageboard-lecture` and `pageboard-session` into `pageboard-explorer` | Done |
-| 8 | Verify full local iOS link (`consumer-checks/check.sh` and `xcodebuild`) and open the pull request | To do |
+| 8 | Verify full local iOS link (`consumer-checks/check.sh` and `xcodebuild`) and open the pull request | Done: `./consumer-checks/check.sh` (`:library-ios:linkDebugFrameworkIosSimulatorArm64`) and `xcodebuild` (`apps/sample/iosApp` with `PDFium.framework` embedded) passed |
 
 ## Decisions
 
