@@ -54,6 +54,7 @@ import io.github.valerioisufi.pageboard.store.testing.checkInk
 import io.github.valerioisufi.pageboard.store.testing.checkRestyledStrokes
 import io.github.valerioisufi.pageboard.store.testing.checkOutline
 import io.github.valerioisufi.pageboard.store.testing.checkPageFingerprint
+import io.github.valerioisufi.pageboard.store.testing.checkReplicas
 import io.github.valerioisufi.pageboard.store.testing.checkTrash
 import kotlin.test.*
 import kotlinx.coroutines.flow.first
@@ -570,6 +571,11 @@ class PageboardDatabaseTest {
     @Test
     fun theProofsOfTheOperationsAreKept() = runTest {
         checkOperationProofs(RoomDocumentStore(database, InkStrokeModeller)) { RoomDocumentStore(database, InkStrokeModeller) }
+    }
+
+    @Test
+    fun theReplicasAreBoundAndKept() = runTest {
+        checkReplicas(RoomDocumentStore(database, InkStrokeModeller)) { RoomDocumentStore(database, InkStrokeModeller) }
     }
 
     @Test

@@ -69,8 +69,11 @@ public abstract interface class io/github/valerioisufi/pageboard/store/DocumentS
 }
 
 public final class io/github/valerioisufi/pageboard/store/DocumentStore$DefaultImpls {
+	public static fun bindReplica (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun closeDocument (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;)V
 	public static fun flush (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun formerReplicaIds (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun identitySlot (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun insertDocument$default (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lio/github/valerioisufi/pageboard/model/Document;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun loadInk (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun loadOutline (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -78,6 +81,7 @@ public final class io/github/valerioisufi/pageboard/store/DocumentStore$DefaultI
 	public static fun pageFingerprint (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun proofs (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveProofs (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun storedReplicaId (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun versionVectors (Lio/github/valerioisufi/pageboard/store/DocumentStore;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -150,6 +154,7 @@ public final class io/github/valerioisufi/pageboard/store/KeyValueDocumentStore 
 	public fun <init> (Lio/github/valerioisufi/pageboard/store/KeyValueStorage;Lkotlinx/coroutines/CoroutineScope;JLkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/model/StrokeModeller;Lkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/store/KeyValueStorage;Lkotlinx/coroutines/CoroutineScope;JLkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/model/StrokeModeller;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun appendOperation (Lio/github/valerioisufi/pageboard/model/Document;Lio/github/valerioisufi/pageboard/model/change/Operation;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun bindReplica (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogItems (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogOperationsAfter (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogProofs (Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -164,6 +169,7 @@ public final class io/github/valerioisufi/pageboard/store/KeyValueDocumentStore 
 	public fun deleteForGood (Lio/github/valerioisufi/pageboard/model/Document;Lio/github/valerioisufi/pageboard/model/PurgedContent;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fileWithContent (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun formerReplicaIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public synthetic fun getDocuments ()Lkotlinx/coroutines/flow/Flow;
 	public fun getDocuments ()Lkotlinx/coroutines/flow/StateFlow;
 	public synthetic fun getFolders ()Lkotlinx/coroutines/flow/Flow;
@@ -172,6 +178,7 @@ public final class io/github/valerioisufi/pageboard/store/KeyValueDocumentStore 
 	public fun getStrokeModeller ()Lio/github/valerioisufi/pageboard/model/StrokeModeller;
 	public synthetic fun getTrash ()Lkotlinx/coroutines/flow/Flow;
 	public fun getTrash ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun identitySlot (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun insertDocument (Lio/github/valerioisufi/pageboard/model/Document;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isDocumentNameAvailable (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isReadOnly (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -211,6 +218,7 @@ public final class io/github/valerioisufi/pageboard/store/KeyValueDocumentStore 
 	public fun setSharingSecret (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun sharingSecrets (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun spaces (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun storedReplicaId (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun touchDocument (Lio/github/valerioisufi/pageboard/model/Document;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun transaction (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun trashDocument (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -307,19 +315,27 @@ public final class io/github/valerioisufi/pageboard/store/OpenDocuments {
 }
 
 public abstract interface class io/github/valerioisufi/pageboard/store/OperationLog {
+	public fun bindReplica (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun compactOperations (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun compactedOperations (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun formerReplicaIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun identitySlot (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun operationsAfter (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun proofs (Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun replicaId (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun saveProofs (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun storedReplicaId (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun versionVector (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun versionVectors (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/github/valerioisufi/pageboard/store/OperationLog$DefaultImpls {
+	public static fun bindReplica (Lio/github/valerioisufi/pageboard/store/OperationLog;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun formerReplicaIds (Lio/github/valerioisufi/pageboard/store/OperationLog;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun identitySlot (Lio/github/valerioisufi/pageboard/store/OperationLog;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun proofs (Lio/github/valerioisufi/pageboard/store/OperationLog;Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun saveProofs (Lio/github/valerioisufi/pageboard/store/OperationLog;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun storedReplicaId (Lio/github/valerioisufi/pageboard/store/OperationLog;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun versionVectors (Lio/github/valerioisufi/pageboard/store/OperationLog;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

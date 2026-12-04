@@ -43,6 +43,7 @@ import io.github.valerioisufi.pageboard.store.LoadedPage
 import io.github.valerioisufi.pageboard.store.PageOutline
 import io.github.valerioisufi.pageboard.store.room.db.CustomElementEntity
 import io.github.valerioisufi.pageboard.store.room.db.DocumentEntity
+import io.github.valerioisufi.pageboard.store.room.db.FormerReplicaEntity
 import io.github.valerioisufi.pageboard.store.room.db.MAX_QUERY_IDS
 import io.github.valerioisufi.pageboard.store.room.db.decodeStored
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
@@ -512,6 +513,36 @@ internal class DocumentRepository(
         replicaDao.get() ?: run {
             replicaDao.insert(ReplicaEntity(replicaId = newElementId()))
             checkNotNull(replicaDao.get())
+        }
+    }
+
+    /** The replica kept by this store right now, without creating one. */
+    suspend fun storedReplicaId(): String? = withContext(Dispatchers.IO) {
+        replicaDao.get()
+    }
+
+    /** The slot in `SecureStore` holding the device identity bound to this store, if any. */
+    suspend fun identitySlot(): String? = withContext(Dispatchers.IO) {
+        replicaDao.identitySlot()
+    }
+
+    /** The replicas previously used by this store before it was bound to its current identity. */
+    suspend fun formerReplicaIds(): Set<String> = withContext(Dispatchers.IO) {
+        replicaDao.formerReplicaIds().toSet()
+    }
+
+    /** Binds this store to [replicaId] and [identitySlot], keeping any prior replica among [formerReplicaIds]. */
+    suspend fun bindReplica(replicaId: String, identitySlot: String): Unit = withContext(Dispatchers.IO) {
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                val current = replicaDao.entity()
+                if (current != null && current.replicaId != replicaId) {
+                    replicaDao.insertFormer(FormerReplicaEntity(current.replicaId, currentTimeMillis()))
+                }
+                if (current?.replicaId != replicaId || current.identitySlot != identitySlot) {
+                    replicaDao.upsert(ReplicaEntity(id = 1, replicaId = replicaId, identitySlot = identitySlot))
+                }
+            }
         }
     }
 

@@ -128,9 +128,13 @@ final class io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity { // i
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.toString|toString(){}[0]
 
     final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion|null[0]
+        final const val DEFAULT_SLOT // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.DEFAULT_SLOT|{}DEFAULT_SLOT[0]
+            final fun <get-DEFAULT_SLOT>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.DEFAULT_SLOT.<get-DEFAULT_SLOT>|<get-DEFAULT_SLOT>(){}[0]
+
         final fun fingerprint(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.fingerprint|fingerprint(kotlin.String){}[0]
         final fun generate(): io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.generate|generate(){}[0]
         final fun ofThisDevice(): io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.ofThisDevice|ofThisDevice(){}[0]
+        final fun ofThisDevice(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.ofThisDevice|ofThisDevice(kotlin.String){}[0]
         final fun verify(kotlin/String, kotlin/ByteArray, kotlin/ByteArray): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity.Companion.verify|verify(kotlin.String;kotlin.ByteArray;kotlin.ByteArray){}[0]
     }
 }
@@ -686,6 +690,12 @@ final object io.github.valerioisufi.pageboard.sync.protocol/Capability { // io.g
         final fun <get-PLACE_IN_SPACES>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Capability.PLACE_IN_SPACES.<get-PLACE_IN_SPACES>|<get-PLACE_IN_SPACES>(){}[0]
     final const val SHARE_INSIDE // io.github.valerioisufi.pageboard.sync.protocol/Capability.SHARE_INSIDE|{}SHARE_INSIDE[0]
         final fun <get-SHARE_INSIDE>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Capability.SHARE_INSIDE.<get-SHARE_INSIDE>|<get-SHARE_INSIDE>(){}[0]
+}
+
+final object io.github.valerioisufi.pageboard.sync.protocol/Replica { // io.github.valerioisufi.pageboard.sync.protocol/Replica|null[0]
+    final fun isDerived(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Replica.isDerived|isDerived(kotlin.String){}[0]
+    final fun isOf(kotlin/String, kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Replica.isOf|isOf(kotlin.String;kotlin.String){}[0]
+    final fun of(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Replica.of|of(kotlin.String){}[0]
 }
 
 final const val io.github.valerioisufi.pageboard.sync.protocol/MAX_FRAME_SIZE // io.github.valerioisufi.pageboard.sync.protocol/MAX_FRAME_SIZE|{}MAX_FRAME_SIZE[0]

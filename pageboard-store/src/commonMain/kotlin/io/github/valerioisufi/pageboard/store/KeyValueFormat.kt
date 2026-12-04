@@ -15,6 +15,10 @@ import kotlinx.serialization.Serializable
 internal data class StoredIndex(
     /** This device in the changes of the documents (see `DocumentSession.replica`). */
     val replicaId: String = "",
+    /** The slot in `SecureStore` holding the device identity bound to this store. */
+    val identitySlot: String? = null,
+    /** The replicas used by this store before it was bound to its current identity. */
+    val formerReplicaIds: Set<String> = emptySet(),
     val documents: List<StoredSummary> = emptyList(),
     val folders: List<StoredFolder> = emptyList(),
     /** The secrets of the documents shared, by document (see [DocumentStore.sharingSecrets]). */

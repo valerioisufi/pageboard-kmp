@@ -94,8 +94,12 @@ abstract interface io.github.valerioisufi.pageboard.store/OperationLog { // io.g
     abstract suspend fun operationsAfter(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>): kotlin.collections/List<io.github.valerioisufi.pageboard.model.change/Operation> // io.github.valerioisufi.pageboard.store/OperationLog.operationsAfter|operationsAfter(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
     abstract suspend fun replicaId(): kotlin/String // io.github.valerioisufi.pageboard.store/OperationLog.replicaId|replicaId(){}[0]
     abstract suspend fun versionVector(kotlin/String): kotlin.collections/Map<kotlin/String, kotlin/Long> // io.github.valerioisufi.pageboard.store/OperationLog.versionVector|versionVector(kotlin.String){}[0]
+    open suspend fun bindReplica(kotlin/String, kotlin/String) // io.github.valerioisufi.pageboard.store/OperationLog.bindReplica|bindReplica(kotlin.String;kotlin.String){}[0]
+    open suspend fun formerReplicaIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.store/OperationLog.formerReplicaIds|formerReplicaIds(){}[0]
+    open suspend fun identitySlot(): kotlin/String? // io.github.valerioisufi.pageboard.store/OperationLog.identitySlot|identitySlot(){}[0]
     open suspend fun proofs(kotlin/String, kotlin.collections/Collection<io.github.valerioisufi.pageboard.model.change/OperationId>): kotlin.collections/Map<io.github.valerioisufi.pageboard.model.change/OperationId, kotlin/ByteArray> // io.github.valerioisufi.pageboard.store/OperationLog.proofs|proofs(kotlin.String;kotlin.collections.Collection<io.github.valerioisufi.pageboard.model.change.OperationId>){}[0]
     open suspend fun saveProofs(kotlin/String, kotlin.collections/Map<io.github.valerioisufi.pageboard.model.change/OperationId, kotlin/ByteArray>) // io.github.valerioisufi.pageboard.store/OperationLog.saveProofs|saveProofs(kotlin.String;kotlin.collections.Map<io.github.valerioisufi.pageboard.model.change.OperationId,kotlin.ByteArray>){}[0]
+    open suspend fun storedReplicaId(): kotlin/String? // io.github.valerioisufi.pageboard.store/OperationLog.storedReplicaId|storedReplicaId(){}[0]
     open suspend fun versionVectors(kotlin.collections/Collection<kotlin/String>): kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> // io.github.valerioisufi.pageboard.store/OperationLog.versionVectors|versionVectors(kotlin.collections.Collection<kotlin.String>){}[0]
 }
 
@@ -916,6 +920,7 @@ final class io.github.valerioisufi.pageboard.store/KeyValueDocumentStore : io.gi
 
     final fun closeDocument(kotlin/String) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.closeDocument|closeDocument(kotlin.String){}[0]
     final suspend fun appendOperation(io.github.valerioisufi.pageboard.model/Document, io.github.valerioisufi.pageboard.model.change/Operation) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.appendOperation|appendOperation(io.github.valerioisufi.pageboard.model.Document;io.github.valerioisufi.pageboard.model.change.Operation){}[0]
+    final suspend fun bindReplica(kotlin/String, kotlin/String) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.bindReplica|bindReplica(kotlin.String;kotlin.String){}[0]
     final suspend fun catalogItems(kotlin/String): kotlin.collections/List<io.github.valerioisufi.pageboard.store.space/CatalogItem> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.catalogItems|catalogItems(kotlin.String){}[0]
     final suspend fun catalogOperationsAfter(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>): kotlin.collections/List<io.github.valerioisufi.pageboard.store.space/CatalogOperation> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.catalogOperationsAfter|catalogOperationsAfter(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
     final suspend fun catalogProofs(kotlin/String, kotlin.collections/Collection<io.github.valerioisufi.pageboard.model.change/OperationId>): kotlin.collections/Map<io.github.valerioisufi.pageboard.model.change/OperationId, kotlin/ByteArray> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.catalogProofs|catalogProofs(kotlin.String;kotlin.collections.Collection<io.github.valerioisufi.pageboard.model.change.OperationId>){}[0]
@@ -928,6 +933,8 @@ final class io.github.valerioisufi.pageboard.store/KeyValueDocumentStore : io.gi
     final suspend fun deleteFolder(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.deleteFolder|deleteFolder(kotlin.String){}[0]
     final suspend fun fileWithContent(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.fileWithContent|fileWithContent(kotlin.String){}[0]
     final suspend fun flush() // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.flush|flush(){}[0]
+    final suspend fun formerReplicaIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.formerReplicaIds|formerReplicaIds(){}[0]
+    final suspend fun identitySlot(): kotlin/String? // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.identitySlot|identitySlot(){}[0]
     final suspend fun insertDocument(io.github.valerioisufi.pageboard.model/Document, kotlin/String?, kotlin.collections/Map<kotlin/String, kotlin/Long>) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.insertDocument|insertDocument(io.github.valerioisufi.pageboard.model.Document;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
     final suspend fun isDocumentNameAvailable(kotlin/String, kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.isDocumentNameAvailable|isDocumentNameAvailable(kotlin.String;kotlin.String){}[0]
     final suspend fun isReadOnly(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.isReadOnly|isReadOnly(kotlin.String){}[0]
@@ -967,6 +974,7 @@ final class io.github.valerioisufi.pageboard.store/KeyValueDocumentStore : io.gi
     final suspend fun setSharingSecret(kotlin/String, kotlin/String?, kotlin/Boolean) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.setSharingSecret|setSharingSecret(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
     final suspend fun sharingSecrets(): kotlin.collections/Map<kotlin/String, kotlin/String> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.sharingSecrets|sharingSecrets(){}[0]
     final suspend fun spaces(): kotlin.collections/List<io.github.valerioisufi.pageboard.store.space/StoredSpace> // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.spaces|spaces(){}[0]
+    final suspend fun storedReplicaId(): kotlin/String? // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.storedReplicaId|storedReplicaId(){}[0]
     final suspend fun touchDocument(io.github.valerioisufi.pageboard.model/Document, kotlin/Long) // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.touchDocument|touchDocument(io.github.valerioisufi.pageboard.model.Document;kotlin.Long){}[0]
     final suspend fun trashDocument(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.trashDocument|trashDocument(kotlin.String){}[0]
     final suspend fun trashFolder(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.store/KeyValueDocumentStore.trashFolder|trashFolder(kotlin.String){}[0]

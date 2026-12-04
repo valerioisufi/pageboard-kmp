@@ -456,15 +456,30 @@ internal interface PurgeDao {
 }
 
 /**
- * Data Access Object for the identity of this device.
+ * Data Access Object for the identity and replica history of this device.
  */
 @Dao
 internal interface ReplicaDao {
     @Query("SELECT replicaId FROM replica WHERE id = 1")
     suspend fun get(): String?
 
+    @Query("SELECT * FROM replica WHERE id = 1")
+    suspend fun entity(): ReplicaEntity?
+
+    @Query("SELECT identitySlot FROM replica WHERE id = 1")
+    suspend fun identitySlot(): String?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(replica: ReplicaEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(replica: ReplicaEntity)
+
+    @Query("SELECT replicaId FROM former_replicas")
+    suspend fun formerReplicaIds(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFormer(former: FormerReplicaEntity)
 }
 
 /** The most identifiers a query takes at once: below the variables SQLite allows in one statement (999 before 3.32). */

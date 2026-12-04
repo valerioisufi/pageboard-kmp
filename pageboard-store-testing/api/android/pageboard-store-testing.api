@@ -22,6 +22,10 @@ public final class io/github/valerioisufi/pageboard/store/testing/PageFingerprin
 	public static final fun checkPageFingerprint (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/github/valerioisufi/pageboard/store/testing/ReplicasContractKt {
+	public static final fun checkReplicas (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/store/testing/RestyledStrokesContractKt {
 	public static final fun checkRestyledStrokes (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

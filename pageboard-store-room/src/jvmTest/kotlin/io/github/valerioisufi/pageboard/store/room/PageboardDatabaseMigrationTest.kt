@@ -33,6 +33,7 @@ import io.github.valerioisufi.pageboard.store.room.db.Migration25To26
 import io.github.valerioisufi.pageboard.store.room.db.Migration26To27
 import io.github.valerioisufi.pageboard.store.room.db.Migration27To28
 import io.github.valerioisufi.pageboard.store.room.db.Migration28To29
+import io.github.valerioisufi.pageboard.store.room.db.Migration29To30
 import io.github.valerioisufi.pageboard.model.change.ChangeAuthor
 import io.github.valerioisufi.pageboard.model.change.Operation
 import io.github.valerioisufi.pageboard.model.change.RenameDocument
@@ -661,6 +662,77 @@ class PageboardDatabaseMigrationTest {
             val written = Operation(OperationId("a10804a2", 2), stamp(2), RenameDocument("Notes"), ChangeAuthor.Model("Claude"))
             DocumentRepository(database, InkStrokeModeller).appendOperation(document, written)
             assertEquals(listOf(null, ChangeAuthor.Model("Claude")), store.operationsAfter(DOCUMENT, emptyMap()).sortedBy { it.id.sequence }.map { it.author })
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun version29ReplicasKeepTheirOperationsWhenBoundInVersion30() = runTest {
+        val oldUuid = "a10804a2-6191-46be-950d-3394ba97cfef"
+        val peerUuid = "b20905b3-6191-46be-950d-3394ba97cfef"
+        val spaceId = "space-1"
+        helper.createDatabase(29).use { connection ->
+            connection.execSQL("INSERT INTO replica (id, replicaId) VALUES (1, '$oldUuid')")
+            connection.execSQL(
+                "INSERT INTO documents (id, name, folderId, createdAt, modifiedAt, lastOpenedAt, defaultBackground, " +
+                    "defaultWidth, defaultHeight, defaultsVersion, titleVersion, trashedAt) VALUES ('$DOCUMENT', 'Lectures', NULL, " +
+                    "1, 2, NULL, '{\"type\":\"Solid\"}', 210.0, 297.0, '$STAMP', '$STAMP', NULL)"
+            )
+            connection.execSQL("INSERT INTO shared_documents (documentId, secret, readOnly) VALUES ('$DOCUMENT', 'secret', 0)")
+            connection.execSQL(
+                "INSERT INTO operations (documentId, replica, sequence, stamp, change, author) VALUES " +
+                    "('$DOCUMENT', '$oldUuid', 1, '$STAMP', '{\"type\":\"renameDocument\",\"title\":\"Lectures\"}', NULL), " +
+                    "('$DOCUMENT', '$peerUuid', 2, '01a11f9462ad.00000000.$peerUuid', '{\"type\":\"renameDocument\",\"title\":\"Shared\"}', NULL)"
+            )
+            connection.execSQL(
+                "INSERT INTO operation_bases (documentId, replica, sequence, stamp) VALUES ('$DOCUMENT', '$peerUuid', 1, '01a11f9462ac.00000000.$peerUuid')"
+            )
+            connection.execSQL(
+                "INSERT INTO operation_proofs (documentId, replica, sequence, proof) VALUES ('$DOCUMENT', '$peerUuid', 2, X'010203')"
+            )
+            connection.execSQL(
+                "INSERT INTO spaces (id, rootFolderId, sharing, readOnly) VALUES ('$spaceId', NULL, 'space-secret', 0)"
+            )
+            connection.execSQL(
+                "INSERT INTO catalog_items (spaceId, itemId, item) VALUES ('$spaceId', '$DOCUMENT', " +
+                    "'{\"id\":\"$DOCUMENT\",\"kind\":\"DOCUMENT\",\"name\":\"Lectures\",\"added\":\"$STAMP\",\"renamed\":\"$STAMP\",\"moved\":\"$STAMP\",\"broughtBy\":\"$oldUuid\",\"giver\":\"$peerUuid\"}')"
+            )
+            connection.execSQL(
+                "INSERT INTO catalog_operations (spaceId, replica, sequence, stamp, change) VALUES " +
+                    "('$spaceId', '$oldUuid', 1, '$STAMP', '{\"type\":\"renameFolder\",\"id\":\"$FOLDER\",\"name\":\"Physics\"}')"
+            )
+        }
+
+        helper.runMigrationsAndValidate(30, listOf(Migration29To30)).close()
+
+        val database = createPageboardDatabase(Room.databaseBuilder<PageboardDatabase>(databaseFile.toString()))
+        try {
+            val store = RoomDocumentStore(database, InkStrokeModeller)
+            assertEquals(oldUuid, store.storedReplicaId())
+            assertNull(store.identitySlot())
+            assertTrue(store.formerReplicaIds().isEmpty())
+            assertEquals(mapOf(DOCUMENT to "secret"), store.sharingSecrets())
+            assertEquals(1, store.operationsAfter(DOCUMENT, emptyMap()).count { it.id.replica == oldUuid })
+            assertEquals(mapOf(peerUuid to 1L), store.compactedOperations(DOCUMENT))
+            assertEquals(1, store.proofs(DOCUMENT, listOf(OperationId(peerUuid, 2))).size)
+            assertEquals(1, store.spaces().size)
+            assertEquals(1, store.catalogOperationsAfter(spaceId, emptyMap()).size)
+
+            val derived = "0123456789abcdef0123456789abcdef"
+            store.bindReplica(derived, "pageboard-sync-identity")
+            assertEquals(derived, store.replicaId())
+            assertEquals("pageboard-sync-identity", store.identitySlot())
+            assertEquals(setOf(oldUuid), store.formerReplicaIds())
+            assertEquals(
+                listOf(OperationId(oldUuid, 1), OperationId(peerUuid, 2)),
+                store.operationsAfter(DOCUMENT, emptyMap()).map { it.id }.sortedBy { it.sequence }
+            )
+
+            val document = assertNotNull(store.loadDocument(DOCUMENT))
+            val next = Operation(OperationId(derived, 1), Stamp(3, 0, derived), RenameDocument("Bound"))
+            DocumentRepository(database, InkStrokeModeller).appendOperation(document, next)
+            assertEquals(mapOf(oldUuid to 1L, peerUuid to 2L, derived to 1L), store.versionVector(DOCUMENT))
         } finally {
             database.close()
         }

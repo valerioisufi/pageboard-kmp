@@ -12,6 +12,22 @@ public interface OperationLog {
     /** This device in the changes of the documents (see `DocumentSession.replica`). */
     public suspend fun replicaId(): String
 
+    /** The replica kept by this store right now, without making one when there is none yet. */
+    public suspend fun storedReplicaId(): String? = null
+
+    /** The slot in `SecureStore` holding the device identity bound to this store, or `null` when not bound yet. */
+    public suspend fun identitySlot(): String? = null
+
+    /** The replicas previously used by this store before it was bound to its current identity (kept to sign pending operations of before). */
+    public suspend fun formerReplicaIds(): Set<String> = emptySet()
+
+    /**
+     * Binds this store to [replicaId] and [identitySlot], keeping any prior replica among
+     * [formerReplicaIds] in the same atomic step.
+     */
+    public suspend fun bindReplica(replicaId: String, identitySlot: String): Unit =
+        throw UnsupportedOperationException("This store does not support binding its replica to a device identity")
+
     /** The last operation of every replica in the log of the document [documentId]. */
     public suspend fun versionVector(documentId: String): Map<String, Long>
 

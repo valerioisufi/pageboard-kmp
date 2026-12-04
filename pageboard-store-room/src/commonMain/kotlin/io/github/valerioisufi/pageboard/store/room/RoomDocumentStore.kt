@@ -137,6 +137,14 @@ public class RoomDocumentStore(
 
     override suspend fun replicaId(): String = repository.replicaId()
 
+    override suspend fun storedReplicaId(): String? = repository.storedReplicaId()
+
+    override suspend fun identitySlot(): String? = repository.identitySlot()
+
+    override suspend fun formerReplicaIds(): Set<String> = repository.formerReplicaIds()
+
+    override suspend fun bindReplica(replicaId: String, identitySlot: String): Unit = repository.bindReplica(replicaId, identitySlot)
+
     override suspend fun versionVector(documentId: String): Map<String, Long> = repository.versionVector(documentId)
 
     override suspend fun versionVectors(documentIds: Collection<String>): Map<String, Map<String, Long>> =

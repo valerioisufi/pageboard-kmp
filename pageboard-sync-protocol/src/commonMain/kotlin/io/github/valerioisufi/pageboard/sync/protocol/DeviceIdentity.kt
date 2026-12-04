@@ -22,7 +22,8 @@ public class DeviceIdentity private constructor(private val privateKey: ECDSA.Pr
     override fun toString(): String = "DeviceIdentity(${fingerprint(publicKey)})"
 
     public companion object {
-        private const val SECRET_NAME = "pageboard-sync-identity"
+        /** The default slot in [SecureStore] keeping the device identity of before. */
+        public const val DEFAULT_SLOT: String = "pageboard-sync-identity"
         private val ecdsa get() = CryptographyProvider.Default.get(ECDSA)
         private val base64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
@@ -32,11 +33,14 @@ public class DeviceIdentity private constructor(private val privateKey: ECDSA.Pr
             return DeviceIdentity(pair.privateKey, base64.encode(pair.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.DER)))
         }
 
-        /** The identity of this device, kept in the [SecureStore] (made the first time). */
-        public fun ofThisDevice(): DeviceIdentity {
-            SecureStore.read(SECRET_NAME)?.let { stored -> decode(stored)?.let { return it } }
+        /** The identity kept in the [SecureStore] under [DEFAULT_SLOT] (made the first time). */
+        public fun ofThisDevice(): DeviceIdentity = ofThisDevice(DEFAULT_SLOT)
+
+        /** The identity kept in the [SecureStore] under [slot] (made the first time). */
+        public fun ofThisDevice(slot: String): DeviceIdentity {
+            SecureStore.read(slot)?.let { stored -> decode(stored)?.let { return it } }
             val identity = generate()
-            SecureStore.write(SECRET_NAME, identity.encode())
+            SecureStore.write(slot, identity.encode())
             return identity
         }
 

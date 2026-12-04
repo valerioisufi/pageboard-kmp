@@ -1,5 +1,6 @@
 public final class io/github/valerioisufi/pageboard/store/room/RoomDocumentStore : io/github/valerioisufi/pageboard/store/DocumentStore, io/github/valerioisufi/pageboard/store/PreferenceStore, io/github/valerioisufi/pageboard/store/space/SpaceStore {
 	public fun <init> (Lio/github/valerioisufi/pageboard/store/room/db/PageboardDatabase;Lio/github/valerioisufi/pageboard/model/StrokeModeller;)V
+	public fun bindReplica (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogItems (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogOperationsAfter (Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun catalogProofs (Ljava/lang/String;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -12,11 +13,13 @@ public final class io/github/valerioisufi/pageboard/store/room/RoomDocumentStore
 	public fun deleteDocument (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteFolder (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun formerReplicaIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getDocuments ()Lkotlinx/coroutines/flow/Flow;
 	public fun getFolders ()Lkotlinx/coroutines/flow/Flow;
 	public fun getPersistence ()Lio/github/valerioisufi/pageboard/model/change/DocumentPersistence;
 	public fun getStrokeModeller ()Lio/github/valerioisufi/pageboard/model/StrokeModeller;
 	public fun getTrash ()Lkotlinx/coroutines/flow/Flow;
+	public fun identitySlot (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun insertDocument (Lio/github/valerioisufi/pageboard/model/Document;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isDocumentNameAvailable (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun isReadOnly (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -48,6 +51,7 @@ public final class io/github/valerioisufi/pageboard/store/room/RoomDocumentStore
 	public fun setSharingSecret (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun sharingSecrets (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun spaces (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun storedReplicaId (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun trashDocument (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun trashFolder (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun updateLastOpened (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

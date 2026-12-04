@@ -38,6 +38,7 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/DeviceAddress$
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity$Companion;
+	public static final field DEFAULT_SLOT Ljava/lang/String;
 	public final fun getPublicKey ()Ljava/lang/String;
 	public final fun sign ([B)[B
 	public fun toString ()Ljava/lang/String;
@@ -47,6 +48,7 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity
 	public final fun fingerprint (Ljava/lang/String;)Ljava/lang/String;
 	public final fun generate ()Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;
 	public final fun ofThisDevice ()Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;
+	public final fun ofThisDevice (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;
 	public final fun verify (Ljava/lang/String;[B[B)Z
 }
 
@@ -410,6 +412,13 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/RecordSeal {
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/RecordSeal$Companion {
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/Replica {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/protocol/Replica;
+	public final fun isDerived (Ljava/lang/String;)Z
+	public final fun isOf (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun of (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/Role : java/lang/Enum {

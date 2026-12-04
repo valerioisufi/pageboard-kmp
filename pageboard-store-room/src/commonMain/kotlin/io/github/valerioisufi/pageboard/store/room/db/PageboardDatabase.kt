@@ -24,6 +24,7 @@ import androidx.room.TypeConverters
         OperationProofEntity::class,
         SharedDocumentEntity::class,
         ReplicaEntity::class,
+        FormerReplicaEntity::class,
         PreferenceEntity::class,
         SpaceEntity::class,
         CatalogItemEntity::class,
@@ -31,7 +32,7 @@ import androidx.room.TypeConverters
         CatalogProofEntity::class
     ],
     // Every new version comes with its migration (see PAGEBOARD_DATABASE_MIGRATIONS)
-    version = 29
+    version = 30
 )
 @TypeConverters(
     PageBackgroundConverter::class,

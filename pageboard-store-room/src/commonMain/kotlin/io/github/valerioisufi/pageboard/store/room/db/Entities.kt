@@ -506,12 +506,23 @@ internal class OperationProofEntity(
 )
 
 /**
- * This device in the changes of the documents (a single row).
+ * This device in the changes of the documents (a single row), bound to the identity at [identitySlot].
  */
 @Entity(tableName = "replica")
 internal data class ReplicaEntity(
     @PrimaryKey val id: Int = 1,
-    val replicaId: String
+    val replicaId: String,
+    val identitySlot: String? = null
+)
+
+/**
+ * Replicas used by this store before it was bound to its current device identity (`docs/plans/replica-from-device-key.md`),
+ * kept so pending operations from before can still be signed by this device.
+ */
+@Entity(tableName = "former_replicas")
+internal data class FormerReplicaEntity(
+    @PrimaryKey val replicaId: String,
+    val until: Long
 )
 
 /** A preference of the applications: text by key (see `PreferenceStore`). */

@@ -31,6 +31,7 @@ import io.github.valerioisufi.pageboard.store.testing.checkInk
 import io.github.valerioisufi.pageboard.store.testing.checkRestyledStrokes
 import io.github.valerioisufi.pageboard.store.testing.checkOutline
 import io.github.valerioisufi.pageboard.store.testing.checkPageFingerprint
+import io.github.valerioisufi.pageboard.store.testing.checkReplicas
 import io.github.valerioisufi.pageboard.store.testing.checkTrash
 import io.github.valerioisufi.pageboard.store.testing.checkOperationProofs
 import io.github.valerioisufi.pageboard.store.testing.checkSharedFolders
@@ -432,5 +433,29 @@ class KeyValueDocumentStoreTest {
         val reloaded = KeyValueDocumentStore(storage, scope = backgroundScope)
         assertEquals("{\"isStylusOnlyMode\":true}", reloaded.preference("pageboard.editor"))
         assertNull(reloaded.preference("other"))
+    }
+
+    @Test
+    fun theReplicasAreBoundAndKept() = runTest {
+        val storage = InMemoryKeyValueStorage()
+        checkReplicas(KeyValueDocumentStore(storage, scope = backgroundScope)) { KeyValueDocumentStore(storage, scope = backgroundScope) }
+    }
+
+    @Test
+    fun anIndexOfBeforeIsReadUnboundAndKeepsItsUuidWhenBound() = runTest {
+        val uuid = "a10804a2-6191-46be-950d-3394ba97cfef"
+        val storage = InMemoryKeyValueStorage()
+        storage.set("pageboard.index", """{"replicaId":"$uuid"}""")
+        val store = KeyValueDocumentStore(storage, scope = backgroundScope)
+        assertEquals(uuid, store.storedReplicaId())
+        assertNull(store.identitySlot())
+        assertTrue(store.formerReplicaIds().isEmpty())
+
+        val derived = "0123456789abcdef0123456789abcdef"
+        store.bindReplica(derived, "pageboard-sync-identity")
+        val reloaded = KeyValueDocumentStore(storage, scope = backgroundScope)
+        assertEquals(derived, reloaded.replicaId())
+        assertEquals("pageboard-sync-identity", reloaded.identitySlot())
+        assertEquals(setOf(uuid), reloaded.formerReplicaIds())
     }
 }

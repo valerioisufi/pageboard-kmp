@@ -38,7 +38,7 @@ import kotlinx.serialization.json.putJsonObject
 
 /** The migrations from version 16 to [PageboardDatabase]'s version. */
 internal val PAGEBOARD_DATABASE_MIGRATIONS: Array<Migration> =
-    arrayOf(Migration16To17, Migration17To18, Migration18To19, Migration19To20, Migration20To21, Migration21To22, Migration22To23, Migration23To24, Migration24To25, Migration25To26, Migration26To27, Migration27To28, Migration28To29)
+    arrayOf(Migration16To17, Migration17To18, Migration18To19, Migration19To20, Migration20To21, Migration21To22, Migration22To23, Migration23To24, Migration24To25, Migration25To26, Migration26To27, Migration27To28, Migration28To29, Migration29To30)
 
 /** 17: the elements of the types added by the applications. */
 internal object Migration16To17 : Migration(16, 17) {
@@ -441,5 +441,19 @@ internal object Migration27To28 : Migration(27, 28) {
 internal object Migration28To29 : Migration(28, 29) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE `operations` ADD COLUMN `author` TEXT")
+    }
+}
+
+/**
+ * 30: the store's replica bound to a device identity slot (`replica.identitySlot`) and the
+ * replicas used before (`former_replicas`, `docs/plans/replica-from-device-key.md`).
+ */
+internal object Migration29To30 : Migration(29, 30) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `replica` ADD COLUMN `identitySlot` TEXT")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `former_replicas` (`replicaId` TEXT NOT NULL, `until` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`replicaId`))"
+        )
     }
 }

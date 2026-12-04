@@ -502,6 +502,28 @@ public class KeyValueDocumentStore(
         }
     }
 
+    override suspend fun storedReplicaId(): String? = syncLock(lock) {
+        index.replicaId.ifEmpty { null }
+    }
+
+    override suspend fun identitySlot(): String? = syncLock(lock) {
+        index.identitySlot
+    }
+
+    override suspend fun formerReplicaIds(): Set<String> = syncLock(lock) {
+        index.formerReplicaIds
+    }
+
+    override suspend fun bindReplica(replicaId: String, identitySlot: String) {
+        syncLock(lock) {
+            val previous = index.replicaId
+            val former = if (previous.isNotEmpty() && previous != replicaId) index.formerReplicaIds + previous else index.formerReplicaIds
+            if (previous == replicaId && index.identitySlot == identitySlot && former == index.formerReplicaIds) return@syncLock
+            index = index.copy(replicaId = replicaId, identitySlot = identitySlot, formerReplicaIds = former)
+            writeIndexLocked()
+        }
+    }
+
     override suspend fun sharingSecrets(): Map<String, String> = syncLock(lock) { index.sharingSecrets }
 
     override suspend fun setSharingSecret(documentId: String, secret: String?, readOnly: Boolean) {

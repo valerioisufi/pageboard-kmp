@@ -584,6 +584,12 @@ public final class io/github/valerioisufi/pageboard/sync/SpaceRoot$NewFolder : i
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/StoreIdentity {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/StoreIdentity;
+	public final fun of (Lio/github/valerioisufi/pageboard/store/OperationLog;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun of$default (Lio/github/valerioisufi/pageboard/sync/StoreIdentity;Lio/github/valerioisufi/pageboard/store/OperationLog;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/StoreSharedDocuments : io/github/valerioisufi/pageboard/sync/SharedDocuments {
 	public fun <init> (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lio/github/valerioisufi/pageboard/store/OpenDocuments;)V
 	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/store/DocumentStore;Lio/github/valerioisufi/pageboard/store/OpenDocuments;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

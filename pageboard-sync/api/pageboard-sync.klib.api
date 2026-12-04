@@ -818,3 +818,7 @@ sealed class io.github.valerioisufi.pageboard.sync/PutResult { // io.github.vale
         final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/PutResult.Full.toString|toString(){}[0]
     }
 }
+
+final object io.github.valerioisufi.pageboard.sync/StoreIdentity { // io.github.valerioisufi.pageboard.sync/StoreIdentity|null[0]
+    final suspend fun of(io.github.valerioisufi.pageboard.store/OperationLog, kotlin/Function1<kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity> = ...): io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity // io.github.valerioisufi.pageboard.sync/StoreIdentity.of|of(io.github.valerioisufi.pageboard.store.OperationLog;kotlin.Function1<kotlin.String,io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity>){}[0]
+}
