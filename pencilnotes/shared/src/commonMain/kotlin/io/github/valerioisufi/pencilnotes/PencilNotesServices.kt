@@ -79,7 +79,12 @@ object PencilNotesServices {
      * the internet (iroh) once the user turns it on in the sharing.
      */
     val collaboration: Collaboration =
-        createCollaboration(PencilNotesData.documents, attachments = lectureAssistant.attachments, internet = IrohInternet)
+        createCollaboration(
+            PencilNotesData.documents,
+            identity = PencilNotesData.identity,
+            attachments = lectureAssistant.attachments,
+            internet = IrohInternet
+        )
 
     /**
      * The documents exported as PDF, as the image of a page or as Markdown (with the notes of their

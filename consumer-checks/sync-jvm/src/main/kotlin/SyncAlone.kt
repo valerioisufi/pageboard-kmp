@@ -4,6 +4,7 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
 import io.github.valerioisufi.pageboard.sync.AccessSource
 import io.github.valerioisufi.pageboard.sync.InMemorySharedDocuments
+import io.github.valerioisufi.pageboard.sync.StoreIdentity
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
@@ -28,17 +29,21 @@ import kotlinx.coroutines.withTimeout
 fun main() = runBlocking {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val network = InMemoryNetwork()
-    class Device(val name: String) {
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+    class Device(val name: String, val store: KeyValueDocumentStore, identity: DeviceIdentity) {
         val library = SpaceLibrary(store, store, scope)
-        val engine = SyncEngine(OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope), InMemorySharedDocuments(), scope, { name }, identity = DeviceIdentity.generate(), spaces = library)
+        val engine = SyncEngine(OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope), InMemorySharedDocuments(), scope, { name }, identity = identity, spaces = library)
         val transport = network.transport(name)
         init {
             scope.launch { transport.incoming.collect { engine.accept(it) } }
         }
     }
-    val ada = Device("ada")
-    val bob = Device("bob")
+    suspend fun device(name: String): Device {
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val identity = StoreIdentity.of(store) { DeviceIdentity.generate() }
+        return Device(name, store, identity)
+    }
+    val ada = device("ada")
+    val bob = device("bob")
     ada.library.start()
     bob.library.start()
     check(ada.store.createFolder("Course", null))
