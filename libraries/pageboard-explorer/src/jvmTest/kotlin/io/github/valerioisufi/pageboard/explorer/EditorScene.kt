@@ -138,6 +138,10 @@ internal fun capture(
         }
     }
     waitForIdle()
+    // The library collects the store on viewModelScope (another thread on the JVM), which
+    // waitForIdle does not wait for
+    awaitInRealTime { viewModels.library().currentDirectoryFiles.size == 5 }
+    waitForIdle()
     actions(viewModels)
     awaitPagesDrawn(viewModels, thumbnails.value)
     beforeCapture()
