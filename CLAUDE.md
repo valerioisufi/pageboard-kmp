@@ -16,7 +16,7 @@ plans written before keep the old names. Start from:
 ## How work is done
 
 - **Every feature, refactor or UI change starts with a plan.** Design it with the GRASP patterns
-  in `docs/<feature>.md` before writing code. The plan holds:
+  in `docs/plans/<feature>.md` before writing code. The plan holds:
   - the starting point;
   - the requirements;
   - the design, with the patterns named;
@@ -36,7 +36,7 @@ plans written before keep the old names. Start from:
 ## Non-negotiable
 
 - **People keep real notes in PencilNotes. Never lose them.**
-  - Every change to the Room schema (`pageboard-store-room/schemas`, `Migrations.kt`) needs a
+  - Every change to the Room schema (`libraries/pageboard-store-room/schemas`, `Migrations.kt`) needs a
     migration tested with `MigrationTestHelper`.
   - Every change to a stored format (documents, preferences, lecture records, attachments)
     needs a tested migration too.
@@ -94,7 +94,7 @@ These are in brief; the full version is in `docs/plans/modularization.md`.
   - Internals used by public inline functions are `@PublishedApi internal`.
   - Members called from JNI stay public, because `internal` names are mangled on the JVM.
 - A third-party element type uses the same API as the built-in ones.
-- **A new library:**
+- **A new library** (under `libraries/`):
   - Apply `pageboard.kmp.library` or `pageboard.compose.library` (plus `pageboard.android.native` /
     `pageboard.jvm.natives` for native code).
   - Add it to `settings.gradle.kts` and to the Dokka aggregate in `build.gradle.kts`.

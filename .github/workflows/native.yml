@@ -18,14 +18,14 @@ on:
     branches: [main]
     paths:
       - native/**
-      - pageboard-native-*/**
-      - pageboard-ink/**
-      - pageboard-canvas/**
-      - pageboard-latex/**
-      - pageboard-pdf/**
-      - pageboard-lecture/**
-      - pageboard-lecture-testing/**
-      - pageboard-sync-iroh/**
+      - libraries/pageboard-native-*/**
+      - libraries/pageboard-ink/**
+      - libraries/pageboard-canvas/**
+      - libraries/pageboard-latex/**
+      - libraries/pageboard-pdf/**
+      - libraries/pageboard-lecture/**
+      - libraries/pageboard-lecture-testing/**
+      - libraries/pageboard-sync-iroh/**
       - build-logic/**
       - build.gradle.kts
       - settings.gradle.kts
@@ -33,24 +33,24 @@ on:
       - gradle.properties
       - gradlew
       - gradlew.bat
-      - sample/**
-      - pencilnotes/androidApp/**
+      - apps/sample/**
+      - apps/pencilnotes/androidApp/**
       - .github/workflows/native.yml
       - .github/actions/**
   pull_request:
     paths:
       - native/**
-      - pageboard-native-*/**
+      - libraries/pageboard-native-*/**
       - '**/nativeInterop/**'
       - build.gradle.kts
-      - pageboard-canvas/build.gradle.kts
-      - pageboard-handwriting-pencilkit/build.gradle.kts
-      - pageboard-handwriting-windows/build.gradle.kts
-      - pageboard-ink/build.gradle.kts
-      - pageboard-latex/build.gradle.kts
-      - pageboard-lecture/build.gradle.kts
-      - pageboard-pdf/build.gradle.kts
-      - pageboard-sync-iroh/build.gradle.kts
+      - libraries/pageboard-canvas/build.gradle.kts
+      - libraries/pageboard-handwriting-pencilkit/build.gradle.kts
+      - libraries/pageboard-handwriting-windows/build.gradle.kts
+      - libraries/pageboard-ink/build.gradle.kts
+      - libraries/pageboard-latex/build.gradle.kts
+      - libraries/pageboard-lecture/build.gradle.kts
+      - libraries/pageboard-pdf/build.gradle.kts
+      - libraries/pageboard-sync-iroh/build.gradle.kts
       - build-logic/native/**
       - build-logic/convention/src/main/kotlin/AndroidAbis*
       - build-logic/convention/src/main/kotlin/AndroidNative*
@@ -154,7 +154,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.platform }}
-          path: '*/build/test-results/jvmTest/*.xml'
+          path: 'libraries/*/build/test-results/jvmTest/*.xml'
 
       - uses: actions/upload-artifact@v4
         with:
@@ -258,7 +258,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.platform }}
-          path: '*/build/test-results/jvmTest/*.xml'
+          path: 'libraries/*/build/test-results/jvmTest/*.xml'
 
   desktop-jars:
     name: Desktop jars (all platforms)
@@ -310,7 +310,7 @@ jobs:
             fi
             for entry in "${entries[@]}"; do
               module="${entry%%:*}"; file="native/$platform/${entry#*:}.$ext"
-              if ! unzip -l "$module/build/libs/$module-jvm.jar" | grep -q " $file$"; then
+              if ! unzip -l "libraries/$module/build/libs/$module-jvm.jar" | grep -q " $file$"; then
                 echo "::error::$file missing from the $module jar"
                 missing=1
               fi
@@ -321,7 +321,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-jars
-          path: pageboard-*/build/libs/*-jvm.jar
+          path: libraries/pageboard-*/build/libs/*-jvm.jar
           if-no-files-found: error
 
   android:
@@ -355,13 +355,13 @@ jobs:
       - name: Check the iroh bridge of every ABI
         run: |
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            unzip -l pageboard-native-iroh/build/outputs/aar/*-release.aar | grep -q " jni/$abi/libiroh_bridge.so$" \
+            unzip -l libraries/pageboard-native-iroh/build/outputs/aar/*-release.aar | grep -q " jni/$abi/libiroh_bridge.so$" \
               || { echo "::error::jni/$abi/libiroh_bridge.so missing from pageboard-native-iroh"; exit 1; }
           done
 
       - name: Check the native libraries of the APK
         run: |
-          apk=$(ls sample/androidApp/build/outputs/apk/debug/*.apk | head -1)
+          apk=$(ls apps/sample/androidApp/build/outputs/apk/debug/*.apk | head -1)
           missing=0
           for abi in arm64-v8a armeabi-v7a x86_64; do
             for lib in ink_bridge tex pdfium_bridge pdfium; do
@@ -397,7 +397,7 @@ jobs:
       - name: Build the app for the simulator
         # -target: the iosApp scheme is not shared (xcuserdata)
         run: >
-          xcodebuild -project sample/iosApp/iosApp.xcodeproj -target iosApp -configuration Debug
+          xcodebuild -project apps/sample/iosApp/iosApp.xcodeproj -target iosApp -configuration Debug
           -sdk iphonesimulator -arch arm64 SYMROOT="$PWD/build/xcode" CODE_SIGNING_ALLOWED=NO build
 
       - name: Check that PDFium.framework is embedded

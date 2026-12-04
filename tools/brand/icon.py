@@ -16,7 +16,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw
 
 REPO = sys.argv[1]
-FONT = os.path.join(REPO, "pencilnotes/shared/src/commonMain/composeResources/font/cherry_bomb_one.ttf")
+FONT = os.path.join(REPO, "apps/pencilnotes/shared/src/commonMain/composeResources/font/cherry_bomb_one.ttf")
 
 GREEN, LIME, YELLOW = "#3E691A", "#BDF292", "#EBE865"
 
@@ -179,15 +179,15 @@ write(os.path.join(REPO, "tools/brand/pencilnotes-icon.svg"),
       f'<path fill="{LIME}" d="{P_D}"/>\n<path fill="{YELLOW}" d="{LINE_D}"/>\n</svg>\n')
 
 # Android: the layers of the adaptive icon (its background is a color) and the themed one
-res = os.path.join(REPO, "pencilnotes/androidApp/src/main/res")
+res = os.path.join(REPO, "apps/pencilnotes/androidApp/src/main/res")
 write(os.path.join(res, "drawable/ic_launcher_foreground.xml"), vector(LIME, YELLOW))
 write(os.path.join(res, "drawable/ic_launcher_monochrome.xml"), vector("#FFFFFF", "#FFFFFF"))
 
 # iOS: one square of 1024, opaque; the system rounds it
-render(1024).convert("RGB").save(os.path.join(REPO, "pencilnotes/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"), optimize=True)
+render(1024).convert("RGB").save(os.path.join(REPO, "apps/pencilnotes/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"), optimize=True)
 
 # Desktop: the window and Linux icon, the Dock (in the grid of macOS), .icns and .ico
-icons = os.path.join(REPO, "pencilnotes/desktopApp/src/main/resources/icons")
+icons = os.path.join(REPO, "apps/pencilnotes/desktopApp/src/main/resources/icons")
 render(512, radius=0.225).save(os.path.join(icons, "icon.png"), optimize=True)
 mac = render(1024, tile=824, radius=0.225)
 mac.save(os.path.join(icons, "icon_mac.png"), optimize=True)
@@ -195,7 +195,7 @@ mac.save(os.path.join(icons, "icon.icns"))
 render(256, radius=0.225).save(os.path.join(icons, "icon.ico"), sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 
 # The mark in the application: the same paths, drawn by Compose
-write(os.path.join(REPO, "pencilnotes/shared/src/commonMain/kotlin/io/github/valerioisufi/pencilnotes/PencilNotesLogo.kt"),
+write(os.path.join(REPO, "apps/pencilnotes/shared/src/commonMain/kotlin/io/github/valerioisufi/pencilnotes/PencilNotesLogo.kt"),
       f"""package io.github.valerioisufi.pencilnotes
 
 // Made by tools/brand/icon.py: change the icon there, and run it again.

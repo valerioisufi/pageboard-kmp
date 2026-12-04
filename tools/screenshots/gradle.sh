@@ -13,9 +13,9 @@ case "$mode" in
 esac
 cd "$(dirname "$0")/../.."
 tasks=()
-for build in */build.gradle.kts; do
+for build in libraries/*/build.gradle.kts; do
   if grep -q 'id("pageboard.screenshots")' "$build"; then
-    tasks+=(":$(dirname "$build"):$task")
+    tasks+=(":$(basename "$(dirname "$build")"):$task")
   fi
 done
 # The tests of these modules open AWT windows: on Linux without a display they get a virtual one

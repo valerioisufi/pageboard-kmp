@@ -38,7 +38,7 @@ jobs:
           echo "$modules"
           natives=false
           for module in $modules; do
-            if grep -q 'id("pageboard.jvm.natives")' "$module/build.gradle.kts"; then natives=true; fi
+            if grep -q 'id("pageboard.jvm.natives")' "libraries/$module/build.gradle.kts"; then natives=true; fi
           done
           echo "natives=$natives" >> "$GITHUB_OUTPUT"
 

@@ -10,12 +10,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SHOTS, REPO = sys.argv[1], sys.argv[2]
 SOCIAL_ONLY = SHOTS == "--social-preview"
-FONT = os.path.join(REPO, "pageboard-ui/src/commonMain/composeResources/font")
+FONT = os.path.join(REPO, "libraries/pageboard-ui/src/commonMain/composeResources/font")
 BOLD = os.path.join(FONT, "plus_jakarta_sans_extrabold.ttf")
 MEDIUM = os.path.join(FONT, "plus_jakarta_sans_medium.ttf")
-WORDMARK = os.path.join(REPO, "pencilnotes/shared/src/commonMain/composeResources/font/cherry_bomb_one.ttf")
-ICON = os.path.join(REPO, "pencilnotes/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png")
-META = os.path.join(REPO, "pencilnotes/androidApp/fastlane/metadata/android")
+WORDMARK = os.path.join(REPO, "apps/pencilnotes/shared/src/commonMain/composeResources/font/cherry_bomb_one.ttf")
+ICON = os.path.join(REPO, "apps/pencilnotes/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png")
+META = os.path.join(REPO, "apps/pencilnotes/androidApp/fastlane/metadata/android")
 
 CREAM = (253, 253, 245)
 LIGHT = (189, 242, 146)

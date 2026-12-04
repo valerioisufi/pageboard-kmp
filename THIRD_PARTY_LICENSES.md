@@ -2,7 +2,7 @@
 
 Pageboard incorporates and relies on open-source software libraries, components, and fonts.
 This document details the respective licenses, copyright notices, and disclaimers for each third-party component.
-The PencilNotes application (`pencilnotes/`) includes every Pageboard component plus the fonts marked *PencilNotes*.
+The PencilNotes application (`apps/pencilnotes/`) includes every Pageboard component plus the fonts marked *PencilNotes*.
 
 ---
 
@@ -78,7 +78,7 @@ The PencilNotes application (`pencilnotes/`) includes every Pageboard component 
 
 ### Cherry Bomb One Font (PencilNotes)
 > Copyright 2019 The Cherry Bomb Project Authors (https://github.com/satsuyako/CherryBomb)
-> Licensed under the SIL Open Font License, Version 1.1 (see [`pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt`](./pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt)).
+> Licensed under the SIL Open Font License, Version 1.1 (see [`apps/pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt`](./apps/pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt)).
 
 ---
 
