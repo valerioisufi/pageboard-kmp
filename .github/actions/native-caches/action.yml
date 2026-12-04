@@ -57,9 +57,9 @@ runs:
       uses: actions/cache@v4
       with:
         path: build/*/downloads
-        key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}
+        key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'build-logic/native/**', 'native/*/*.properties') }}
     - if: github.ref != 'refs/heads/main'
       uses: actions/cache/restore@v4
       with:
         path: build/*/downloads
-        key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'native/*/*.properties') }}
+        key: native-downloads-${{ inputs.key }}-${{ hashFiles('build.gradle.kts', 'build-logic/native/**', 'native/*/*.properties') }}

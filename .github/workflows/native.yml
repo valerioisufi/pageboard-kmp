@@ -109,7 +109,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/nativeLibs/jvm
-          key: native-libraries-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
+          key: native-libraries-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts', 'build-logic/native/**') }}
 
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
@@ -197,7 +197,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/nativeLibs/jvm
-          key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts') }}
+          key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts', 'build-logic/native/**') }}
 
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
