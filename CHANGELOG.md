@@ -23,6 +23,6 @@ The first release on Maven Central.
 * What is public for the other modules only is `@InternalPageboardApi`: an error outside them.
 * An iOS application with `pageboard-pdf` embeds the PDFium of the release of GitHub of the same
   version (see the page of `pageboard-pdf`).
-* The sync speaks protocol 6 (`PROTOCOL_VERSION`): devices on another version cannot sync with
+* The sync speaks protocol 7 (`PROTOCOL_VERSION`): devices on another version cannot sync with
   each other.
 * Material 3 is an alpha (`1.12.0-alpha03`): no stable one goes with Compose Multiplatform 1.12.
