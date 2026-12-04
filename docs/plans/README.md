@@ -103,6 +103,7 @@ who uses the applications or the libraries.
 | [release-builds](release-builds.md) | The builds of a release: the BOM and the applications |
 | [release-readiness](release-readiness.md) | The libraries ready for their first release |
 | [reliability-fixes](reliability-fixes.md) | Small reliability fixes that protect the notes |
+| [replica-from-device-key](replica-from-device-key.md) | A replica bound to its device |
 | [search-snippet-latex](search-snippet-latex.md) | Search snippets without the LaTeX source |
 | [search](search.md) | Search in the notes: words, meaning, and questions |
 | [selection-formatting](selection-formatting.md) | Formatting a selection |
