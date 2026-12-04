@@ -12,7 +12,9 @@ import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InMemorySharedDocuments
 import io.github.valerioisufi.pageboard.sync.ResourceFiles
+import io.github.valerioisufi.pageboard.sync.StoreIdentity
 import io.github.valerioisufi.pageboard.sync.SyncEngine
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -39,12 +41,13 @@ class RemoteHostTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             try {
                 val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+                val identity = StoreIdentity.of(store) { DeviceIdentity.generate() }
                 val documents = OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope)
                 val noFiles = object : ResourceFiles {
                     override fun read(path: String): ByteArray? = null
                     override fun write(bytes: ByteArray, extension: String): String? = null
                 }
-                val engine = SyncEngine(documents, InMemorySharedDocuments(), scope, { "JVM host" }, noFiles)
+                val engine = SyncEngine(documents, InMemorySharedDocuments(), scope, { "JVM host" }, noFiles, identity = identity)
                 val transport = LanTransport(scope, port)
                 transport.start()
                 scope.launch { transport.incoming.collect { engine.accept(it) } }

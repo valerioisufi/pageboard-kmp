@@ -12,6 +12,8 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InMemorySharedDocuments
 import io.github.valerioisufi.pageboard.sync.ResourceFiles
 import io.github.valerioisufi.pageboard.sync.SyncEngine
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -22,9 +24,15 @@ import kotlinx.coroutines.launch
 
 /** A device synchronizing its documents over iroh, through [relays]. */
 internal class IrohDevice(val name: String, private val scope: CoroutineScope, relays: RelayConfig) {
-    val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+    val identity = DeviceIdentity.generate()
+    val store = KeyValueDocumentStore(
+        InMemoryKeyValueStorage().apply {
+            set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+        },
+        scope = scope
+    )
     val documents = OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope)
-    val engine = SyncEngine(documents, InMemorySharedDocuments(), scope, { name }, NoFiles)
+    val engine = SyncEngine(documents, InMemorySharedDocuments(), scope, { name }, NoFiles, identity = identity)
     val transport = IrohTransport(scope, IrohSecret.generate(), relays)
     lateinit var address: String
 

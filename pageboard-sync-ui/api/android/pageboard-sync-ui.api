@@ -50,7 +50,9 @@ public final class io/github/valerioisufi/pageboard/sync/ui/CollaborationExtensi
 public final class io/github/valerioisufi/pageboard/sync/ui/CollaborationKt {
 	public static final fun CollaborationAccess (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;Landroidx/compose/runtime/Composer;I)V
 	public static final fun createCollaboration (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lkotlinx/coroutines/CoroutineScope;)Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;
+	public static final fun createCollaboration (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lkotlinx/coroutines/CoroutineScope;)Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;
 	public static synthetic fun createCollaboration$default (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lkotlinx/coroutines/CoroutineScope;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;
+	public static synthetic fun createCollaboration$default (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lkotlinx/coroutines/CoroutineScope;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/ui/InternetSettings {

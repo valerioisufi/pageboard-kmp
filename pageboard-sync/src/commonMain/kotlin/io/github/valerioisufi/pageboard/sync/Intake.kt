@@ -31,7 +31,7 @@ internal class Intake(
     private val spaces: SpaceLibrary?,
     private val spaceSharing: SpaceSharing?,
     private val strokeModeller: StrokeModeller,
-    private val replica: suspend () -> String,
+    private val ownReplicas: suspend () -> Set<String>,
     private val isAhead: (Stamp) -> Boolean,
     private val refuse: suspend (String, RefusedChanges.Reason, List<OperationId>) -> Unit,
     private val forgetClockRefusals: suspend (String, Set<String>) -> Unit
@@ -98,8 +98,8 @@ internal class Intake(
             throw SyncException("An operation ${id.replica}/${id.sequence} stamped ${refused.operation.stamp}, ahead or carrying stamps after its own")
         }
         // Kept to give them on, as they came
-        val mine = replica()
-        val proofs = allowed.filter { it.operation.id.replica != mine }.associate { it.operation.id to it.proof }
+        val mine = ownReplicas()
+        val proofs = allowed.filter { it.operation.id.replica !in mine }.associate { it.operation.id to it.proof }
         if (proofs.isNotEmpty()) {
             remember(proofs)
             open.saveProofs(proofs.mapValues { it.value.encode() })
@@ -149,8 +149,8 @@ internal class Intake(
         refused += notAdmitted.size - ahead.size
         val admitted = allowed.filter { it !in notAdmitted }
         if (admitted.isEmpty()) return Taken(emptyList(), ahead, refused)
-        val mine = replica()
-        val proofs = admitted.filter { it.operation.id.replica != mine }.associate { it.operation.id to it.proof }
+        val mine = ownReplicas()
+        val proofs = admitted.filter { it.operation.id.replica !in mine }.associate { it.operation.id to it.proof }
         if (proofs.isNotEmpty()) {
             remember(proofs)
             open.saveProofs(proofs.mapValues { it.value.encode() })

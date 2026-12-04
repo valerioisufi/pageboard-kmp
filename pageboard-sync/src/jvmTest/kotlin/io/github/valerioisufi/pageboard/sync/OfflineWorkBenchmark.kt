@@ -21,6 +21,7 @@ import io.github.valerioisufi.pageboard.store.room.RoomDocumentStore
 import io.github.valerioisufi.pageboard.store.room.db.PageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.db.createPageboardDatabase
 import io.github.valerioisufi.pageboard.store.room.db.getInMemoryDatabaseBuilder
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
 import java.io.File
 import kotlin.math.sin
@@ -54,8 +55,9 @@ class OfflineWorkBenchmark {
                 } ?: getInMemoryDatabaseBuilder()
             )
         , InkStrokeModeller)
+        val identity = runBlocking { StoreIdentity.of(store) { DeviceIdentity.generate() } }
         val documents = OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope)
-        val engine = SyncEngine(documents, StoreSharedDocuments(store), scope, { name }, NoFiles)
+        val engine = SyncEngine(documents, StoreSharedDocuments(store), scope, { name }, NoFiles, identity = identity)
         val transport = network.transport(name)
 
         init {

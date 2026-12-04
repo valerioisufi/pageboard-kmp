@@ -182,23 +182,26 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKeyKt {
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/Member {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/Member$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;Ljava/lang/Long;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public final fun component5 ()Ljava/lang/Long;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;)Lio/github/valerioisufi/pageboard/sync/protocol/Member;
-	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/protocol/Member;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/Member;
+	public final fun component6 ()Ljava/lang/Long;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;Ljava/lang/Long;)Lio/github/valerioisufi/pageboard/sync/protocol/Member;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/protocol/Member;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Ljava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/Member;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDevice ()Ljava/lang/String;
+	public final fun getDeviceWritesUpTo ()Ljava/lang/Long;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getReplica ()Ljava/lang/String;
 	public final fun getRole ()Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public final fun getWritesUpTo ()Ljava/lang/Long;
 	public fun hashCode ()I
 	public final fun mayWrite (J)Z
+	public final fun mayWriteDerived (J)Z
 	public fun toString ()Ljava/lang/String;
 }
 

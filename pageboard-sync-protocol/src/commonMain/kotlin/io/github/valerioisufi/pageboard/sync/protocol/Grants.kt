@@ -71,8 +71,8 @@ public class Placement(
     /** Whether it is taken for the item of [membership]: signed, of that item, by a member holding [Capability.PLACE_IN_SPACES]. */
     public fun isAllowedBy(membership: Membership): Boolean {
         if (itemId != membership.documentId || !isSigned()) return false
-        val member = membership.memberOf(device) ?: return false
-        return membership.holds(Capability.PLACE_IN_SPACES, member.replica, Long.MAX_VALUE)
+        membership.memberOf(device) ?: return false
+        return membership.holds(Capability.PLACE_IN_SPACES, Replica.of(device), Long.MAX_VALUE)
     }
 
     public companion object {

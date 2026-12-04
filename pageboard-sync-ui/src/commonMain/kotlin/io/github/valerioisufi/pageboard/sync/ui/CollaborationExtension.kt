@@ -45,6 +45,7 @@ import io.github.valerioisufi.pageboard.sync.RefusedChanges
 import io.github.valerioisufi.pageboard.sync.WaitingChanges
 import io.github.valerioisufi.pageboard.sync.lan.LanCheck
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.Route
 import io.github.valerioisufi.pageboard.sync.ui.generated.resources.*
@@ -335,13 +336,13 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
         members = membership?.members.orEmpty().map { member ->
             val me = member.device == collaboration.device
             val also = sources.drop(1).filter { it.membership.memberOf(member.device) != null }.map(::nameOf)
-            SharingPerson(member.device, if (me) deviceName else member.name, member.role, colorOf(member.replica), me = me, route = routes[member.device], alsoThrough = also)
+            SharingPerson(member.device, if (me) deviceName else member.name, member.role, colorOf(Replica.of(member.device)), me = me, route = routes[member.device], alsoThrough = also)
         },
         sources = sources.drop(1).filter { managed != null }.map { source ->
             val root = (source as? AccessSource.Space)?.let { roots[it.spaceId] }
             SharingSource(titleOf(source), source.membership.members.map { member ->
                 val me = member.device == collaboration.device
-                SharingPerson(member.device, if (me) deviceName else member.name, member.role, colorOf(member.replica), me = me)
+                SharingPerson(member.device, if (me) deviceName else member.name, member.role, colorOf(Replica.of(member.device)), me = me)
             }, target = root?.let { ShareTarget.Folder(it.getOrNull(), titleOf(source) ?: libraryTitle) })
         },
         // Ending: the people of the other sources keep it; leaving: this device keeps it through the ones it is in

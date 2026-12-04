@@ -267,10 +267,12 @@ final class io.github.valerioisufi.pageboard.sync.protocol/MailboxKey { // io.gi
 }
 
 final class io.github.valerioisufi.pageboard.sync.protocol/Member { // io.github.valerioisufi.pageboard.sync.protocol/Member|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role, kotlin/Long? = ...) // io.github.valerioisufi.pageboard.sync.protocol/Member.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Long?){}[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role, kotlin/Long? = ..., kotlin/Long? = ...) // io.github.valerioisufi.pageboard.sync.protocol/Member.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Long?;kotlin.Long?){}[0]
 
     final val device // io.github.valerioisufi.pageboard.sync.protocol/Member.device|{}device[0]
         final fun <get-device>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Member.device.<get-device>|<get-device>(){}[0]
+    final val deviceWritesUpTo // io.github.valerioisufi.pageboard.sync.protocol/Member.deviceWritesUpTo|{}deviceWritesUpTo[0]
+        final fun <get-deviceWritesUpTo>(): kotlin/Long? // io.github.valerioisufi.pageboard.sync.protocol/Member.deviceWritesUpTo.<get-deviceWritesUpTo>|<get-deviceWritesUpTo>(){}[0]
     final val name // io.github.valerioisufi.pageboard.sync.protocol/Member.name|{}name[0]
         final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Member.name.<get-name>|<get-name>(){}[0]
     final val replica // io.github.valerioisufi.pageboard.sync.protocol/Member.replica|{}replica[0]
@@ -285,10 +287,12 @@ final class io.github.valerioisufi.pageboard.sync.protocol/Member { // io.github
     final fun component3(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Member.component3|component3(){}[0]
     final fun component4(): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync.protocol/Member.component4|component4(){}[0]
     final fun component5(): kotlin/Long? // io.github.valerioisufi.pageboard.sync.protocol/Member.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/Role = ..., kotlin/Long? = ...): io.github.valerioisufi.pageboard.sync.protocol/Member // io.github.valerioisufi.pageboard.sync.protocol/Member.copy|copy(kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Long?){}[0]
+    final fun component6(): kotlin/Long? // io.github.valerioisufi.pageboard.sync.protocol/Member.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/Role = ..., kotlin/Long? = ..., kotlin/Long? = ...): io.github.valerioisufi.pageboard.sync.protocol/Member // io.github.valerioisufi.pageboard.sync.protocol/Member.copy|copy(kotlin.String;kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Long?;kotlin.Long?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Member.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/Member.hashCode|hashCode(){}[0]
     final fun mayWrite(kotlin/Long): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Member.mayWrite|mayWrite(kotlin.Long){}[0]
+    final fun mayWriteDerived(kotlin/Long): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Member.mayWriteDerived|mayWriteDerived(kotlin.Long){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/Member.toString|toString(){}[0]
 
     final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync.protocol/Member> { // io.github.valerioisufi.pageboard.sync.protocol/Member.$serializer|null[0]

@@ -5,10 +5,12 @@ import io.github.valerioisufi.pageboard.store.InMemoryKeyValueStorage
 import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InternetSync
+import io.github.valerioisufi.pageboard.sync.StoreIdentity
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.lan.LanService
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -51,9 +53,10 @@ class CollaborationInternetTest {
         override fun close() = Unit
     }
 
-    private fun collaboration(internet: InternetSync): Collaboration {
+    private suspend fun collaboration(internet: InternetSync): Collaboration {
         val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
-        return Collaboration(OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope), NoDiscovery, { "Shared" }, scope, internet = internet)
+        val identity = StoreIdentity.of(store) { DeviceIdentity.generate() }
+        return Collaboration(OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope), NoDiscovery, { "Shared" }, scope, identity = identity, internet = internet)
     }
 
     @BeforeTest

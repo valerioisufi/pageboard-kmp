@@ -17,6 +17,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
 import io.github.valerioisufi.pageboard.sync.protocol.SecureChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
@@ -54,7 +55,12 @@ class SharedAccessTest {
 
     /** A device keeping spaces, whose library takes the documents shared on their own into the spaces as the sharing allows. */
     private class Device(val name: String, scope: CoroutineScope, test: TestScope, network: InMemoryNetwork, val identity: DeviceIdentity = DeviceIdentity.generate()) {
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val store = KeyValueDocumentStore(
+            InMemoryKeyValueStorage().apply {
+                set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+            },
+            scope = scope
+        )
         val documents = OpenDocuments(store, StandardTestDispatcher(test.testScheduler), scope)
         val shared = StoreSharedDocuments(store, documents)
         val library: SpaceLibrary = SpaceLibrary(store, store, scope, keptApart = { spaceId, documentId, _ -> engine.keepsApart(spaceId, documentId) })
@@ -297,9 +303,8 @@ class SharedAccessTest {
         val channel = SecureChannel.of(mine, key)
         runCurrent()
         val challenge = assertIs<Challenge>(SyncCodec.decode(assertNotNull(channel.receive())))
-        val replica = member.store.replicaId()
-        val proof = member.identity.sign(helloProof(challenge.nonce, key.tag, replica, member.device))
-        val hello = Hello(replica, member.name, emptyMap(), hasDocument = true, device = member.device, proof = proof, membershipVersion = membership.version, epoch = membership.epoch)
+        val proof = member.identity.sign(helloProof(challenge.nonce, key.tag, member.device))
+        val hello = Hello(member.name, emptyMap(), hasDocument = true, device = member.device, proof = proof, membershipVersion = membership.version, epoch = membership.epoch)
         channel.send(SyncCodec.encode(hello))
         runCurrent()
         return channel

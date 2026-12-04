@@ -5,6 +5,11 @@ exchanges their operations with the devices it is connected to (end to end encry
 `pageboard-sync-protocol`), keeps the membership decided by the owner and the presence of the
 other devices.
 
+Each store binds once at application start via `StoreIdentity.of(store)` before opening any
+document, catalog, or `SyncEngine` (`docs/plans/replica-from-device-key.md`): the store's current
+replica becomes `Replica.of(identity.publicKey)`, while any pre-existing UUID replicas stay in
+`formerReplicaIds()` so pending operations from before updating can still be signed and accepted.
+
 ## Shared folders and shared access
 
 A folder of the library, or the whole library, is shared as one thing (a space, see

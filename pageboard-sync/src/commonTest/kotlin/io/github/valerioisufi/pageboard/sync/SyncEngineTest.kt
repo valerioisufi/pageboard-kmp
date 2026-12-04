@@ -75,6 +75,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.Grant
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
 import io.github.valerioisufi.pageboard.sync.protocol.SecureChannel
@@ -168,7 +169,7 @@ class SyncEngineTest {
             AddElements.of(document.pages[0], listOf(stroke(3f, 4f)))
         )
         val messages = listOf(
-            Hello("ada", "Ada", mapOf("ada" to 3L), hasDocument = true, device = "key", proof = byteArrayOf(1, 2), membershipVersion = 3, epoch = 2),
+            Hello("Ada", mapOf("ada" to 3L), hasDocument = true, device = "key", proof = byteArrayOf(1, 2), membershipVersion = 3, epoch = 2),
             Snapshot(document.snapshot(), mapOf("bob" to 4L)),
             Operations(listOf(OperationSeal(DocumentKey.generate()).seal("ada", 1, OperationProof.sign(DeviceIdentity.generate(), "doc", "ada", 1, SyncCodec.encodeOperation(operation))))),
             ResourceRequest(listOf(ResourceAsk("photo", 1024))),
@@ -211,13 +212,15 @@ class SyncEngineTest {
         keepAliveMs: Long = 0,
         addressBook: AddressBook = InMemoryAddressBook()
     ) {
-        val storage = InMemoryKeyValueStorage()
+        val identity = DeviceIdentity.generate()
+        val storage = InMemoryKeyValueStorage().apply {
+            set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+        }
         val store = KeyValueDocumentStore(storage, scope = scope)
         val documents = OpenDocuments(store, StandardTestDispatcher(test.testScheduler), scope)
         val shared = StoreSharedDocuments(store, documents)
         val files = MemoryFiles()
         val attachments = MemoryAttachments()
-        val identity = DeviceIdentity.generate()
         val engine = SyncEngine(
             documents, shared, scope, { name }, files, keepAliveMs, attachments, identity,
             receivedFolder = { store.folders.first().firstOrNull()?.id },
@@ -586,8 +589,8 @@ class SyncEngineTest {
         // Who it is, proven, admitted by the owner
         val challenge = SyncCodec.decodeOrThrow(assertNotNull(newer.receive())) as Challenge
         val identity = DeviceIdentity.generate()
-        val proof = identity.sign(helloProof(challenge.nonce, invitation.key.tag, "newer-replica", identity.publicKey))
-        newer.send(SyncCodec.encode(Hello("newer-replica", "Newer", emptyMap(), hasDocument = true, device = identity.publicKey, proof = proof)))
+        val proof = identity.sign(helloProof(challenge.nonce, invitation.key.tag, identity.publicKey))
+        newer.send(SyncCodec.encode(Hello("Newer", emptyMap(), hasDocument = true, device = identity.publicKey, proof = proof)))
         advanceUntilIdle()
         assertEquals(listOf("Newer"), ada.engine.peers.value.map { it.name })
         assertFalse(ada.engine.otherVersionMet.value)
@@ -1062,13 +1065,12 @@ class SyncEngineTest {
         val channel = SecureChannel.of(mine, documentKey)
         runCurrent()
         val challenge = assertIs<Challenge>(SyncCodec.decode(assertNotNull(channel.receive())))
-        val replica = member.store.replicaId()
         val device = member.identity.publicKey
         val membership = assertNotNull(member.engine.memberships.value[documentId])
-        val proof = member.identity.sign(helloProof(challenge.nonce, documentKey.tag, replica, device))
+        val proof = member.identity.sign(helloProof(challenge.nonce, documentKey.tag, device))
         channel.send(
             SyncCodec.encode(
-                Hello(replica, member.name, emptyMap(), hasDocument = true, device = device, proof = proof, membershipVersion = membership.version, epoch = membership.epoch)
+                Hello(member.name, emptyMap(), hasDocument = true, device = device, proof = proof, membershipVersion = membership.version, epoch = membership.epoch)
             )
         )
         runCurrent()
@@ -1740,7 +1742,7 @@ class SyncEngineTest {
         val sealed = operations(10, random).map { OperationSeal(key).seal(it.id.replica, it.id.sequence, OperationProof.sign(identity, "doc", it.id.replica, it.id.sequence, SyncCodec.encodeOperation(it))) }
         return listOf(
             Challenge(random.nextBytes(16)),
-            Hello("ada", "Ada", mapOf("ada" to 3L), hasDocument = true, device = identity.publicKey, proof = random.nextBytes(64), membershipVersion = 2, epoch = 1),
+            Hello("Ada", mapOf("ada" to 3L), hasDocument = true, device = identity.publicKey, proof = random.nextBytes(64), membershipVersion = 2, epoch = 1),
             MembershipMessage(signed),
             AccessMembership(
                 Membership("space", identity.publicKey, members = listOf(Member(identity.publicKey, "ada", "Ada", Role.OWNER)), kind = MembershipKind.SPACE, grants = listOf(Grant(Capability.SHARE_INSIDE, Role.EDITOR, upTo = mapOf("bob" to 3L))), spaces = listOf(SpaceRef("outer", identity.publicKey))).signedBy(identity),

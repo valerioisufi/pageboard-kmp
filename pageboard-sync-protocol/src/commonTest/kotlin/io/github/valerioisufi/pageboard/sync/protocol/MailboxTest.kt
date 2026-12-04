@@ -18,11 +18,11 @@ class MailboxTest {
 
     @Test
     fun theDerivationsOfAKeyAreFixed() {
-        // Recorded with PROTOCOL_VERSION 7 and checked by another implementation (Python, hmac and
-        // hashlib): another version gives other mailboxes (with 6: f677b79c… and 10369f84…)
-        assertEquals(PROTOCOL_VERSION, 7)
-        assertEquals("43d5d9798cacae5d02633d5c057340553fc1f20ec3a27979d5b5e0c8484af98a", mailbox.id)
-        assertEquals("9310c432532701ca59ec6273478adeb1e61f28b58f90dac4a6fb787fafbe3015", mailbox.slot("membership"))
+        // Recorded with PROTOCOL_VERSION 8 and checked by another implementation (Python, hmac and
+        // hashlib): another version gives other mailboxes (with 7: 43d5d979… and 9310c432…)
+        assertEquals(PROTOCOL_VERSION, 8)
+        assertEquals("ea1362bb1085f5f4bfedf9a2f85920af8477976347980de9784608983b1fe88b", mailbox.id)
+        assertEquals("4a877b058a6c8baccfd27ccc44fbbf4fb6aca7f8e585a468ea1ef33b5e22400c", mailbox.slot("membership"))
     }
 
     @Test

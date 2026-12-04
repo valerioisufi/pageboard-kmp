@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.sync.protocol
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /** What a device may do on a shared document. */
@@ -21,22 +22,33 @@ public enum class Role {
 public enum class MembershipKind { DOCUMENT, SPACE }
 
 /**
- * A device working on a shared document: its identity ([DeviceIdentity.publicKey]), the replica
- * its changes are made by (see `DocumentSession.replica`), its name and its [role].
+ * A device working on a shared document: its identity ([DeviceIdentity.publicKey]), any replica
+ * it used before derived replicas ([replica], `""` for new members), its name and its [role].
  *
- * [writesUpTo]: the last of its operations the devices accept when it may not change the
- * document anymore (made reader, or removed): the ones it made before stay, on every device.
+ * [writesUpTo]: the last of its operations under [replica] the devices accept when it may not
+ * change the document anymore (made reader, or removed): the ones it made before stay, on every
+ * device.
+ * [deviceWritesUpTo]: the last of its operations under `Replica.of(device)` accepted when it may
+ * not change the document anymore (`null` until restricted after derived replicas).
  */
 @Serializable
 public data class Member(
     val device: String,
-    val replica: String,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val replica: String = "",
     val name: String,
     val role: Role,
-    val writesUpTo: Long? = null
+    val writesUpTo: Long? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val deviceWritesUpTo: Long? = null
 ) {
-    /** Whether its operation number [sequence] is accepted. */
+    /** Whether its operation number [sequence] under its replica of before ([replica]) is accepted. */
     public fun mayWrite(sequence: Long): Boolean = writesUpTo?.let { sequence <= it } ?: (role != Role.READER)
+
+    /** Whether its operation number [sequence] under its derived replica (`Replica.of(device)`) is accepted. */
+    public fun mayWriteDerived(sequence: Long): Boolean = deviceWritesUpTo?.let { sequence <= it } ?: (role != Role.READER)
 }
 
 /**
@@ -81,16 +93,51 @@ public data class Membership(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val spaces: List<SpaceRef> = emptyList()
 ) {
+    @Transient
+    private val derivedMembers: Map<String, Member> = buildMap {
+        for (member in members) {
+            val key = Replica.of(member.device)
+            if (key !in this) put(key, member)
+        }
+    }
+
+    @Transient
+    private val derivedRemoved: Map<String, Member> = removed.associateBy { Replica.of(it.device) }
+
+    @Transient
+    private val formerMembers: Map<String, Member> = buildMap {
+        for (member in members) {
+            if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica) && member.replica !in this) {
+                put(member.replica, member)
+            }
+        }
+    }
+
+    @Transient
+    private val formerRemoved: Map<String, Member> = buildMap {
+        for (member in removed) {
+            if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) {
+                put(member.replica, member)
+            }
+        }
+    }
+
     public fun memberOf(device: String): Member? = members.firstOrNull { it.device == device }
 
     /** The device making the operations of [replica]: a member's, or a removed one's (see [OperationProof]). */
-    public fun deviceOf(replica: String): String? =
-        members.firstOrNull { it.replica == replica }?.device ?: removed.lastOrNull { it.replica == replica }?.device
+    public fun deviceOf(replica: String): String? = if (Replica.isDerived(replica)) {
+        (derivedMembers[replica] ?: derivedRemoved[replica])?.device
+    } else {
+        (formerMembers[replica] ?: formerRemoved[replica])?.device
+    }
 
     /** Whether the operation [sequence] of [replica] is accepted (the replicas never members: refused). */
-    public fun mayWrite(replica: String, sequence: Long): Boolean {
-        members.firstOrNull { it.replica == replica }?.let { return it.mayWrite(sequence) }
-        return removed.lastOrNull { it.replica == replica }?.let { sequence <= (it.writesUpTo ?: 0L) } ?: false
+    public fun mayWrite(replica: String, sequence: Long): Boolean = if (Replica.isDerived(replica)) {
+        derivedMembers[replica]?.let { return it.mayWriteDerived(sequence) }
+        derivedRemoved[replica]?.let { sequence <= (it.deviceWritesUpTo ?: 0L) } ?: false
+    } else {
+        formerMembers[replica]?.let { return it.mayWrite(sequence) }
+        formerRemoved[replica]?.let { sequence <= (it.writesUpTo ?: 0L) } ?: false
     }
 
     /**
@@ -99,7 +146,7 @@ public data class Membership(
      * ([Grant.upTo]).
      */
     public fun holds(capability: String, replica: String, sequence: Long): Boolean {
-        val member = members.firstOrNull { it.replica == replica }
+        val member = if (Replica.isDerived(replica)) derivedMembers[replica] else formerMembers[replica]
         if (member != null && member.device == owner) return true
         return grants.any { grant ->
             grant.capability == capability && (member != null && grant.covers(member) || grant.upTo[replica]?.let { sequence <= it } == true)
@@ -110,7 +157,11 @@ public data class Membership(
     public fun grantsOf(capability: String): List<Grant> = grants.filter { it.capability == capability }
 
     /** Whether [replica] is (or was) a member: its operations can be decided on. */
-    public fun knows(replica: String): Boolean = members.any { it.replica == replica } || removed.any { it.replica == replica }
+    public fun knows(replica: String): Boolean = if (Replica.isDerived(replica)) {
+        replica in derivedMembers || replica in derivedRemoved
+    } else {
+        replica in formerMembers || replica in formerRemoved
+    }
 
     public fun encode(): ByteArray = json.encodeToString(serializer(), this).encodeToByteArray()
 

@@ -12,6 +12,8 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InMemorySharedDocuments
 import io.github.valerioisufi.pageboard.sync.ResourceFiles
 import io.github.valerioisufi.pageboard.sync.SyncEngine
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -97,10 +99,16 @@ class LanSyncTest {
 
     /** A device of the local network, on it from [goOnline] to [goOffline]. */
     private class Device(val name: String, private val scope: CoroutineScope, private val network: FakeNetwork) {
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val identity = DeviceIdentity.generate()
+        val store = KeyValueDocumentStore(
+            InMemoryKeyValueStorage().apply {
+                set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+            },
+            scope = scope
+        )
         val documents = OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope)
         val shared = InMemorySharedDocuments()
-        val engine = SyncEngine(documents, shared, scope, { name }, NoFiles())
+        val engine = SyncEngine(documents, shared, scope, { name }, NoFiles(), identity = identity)
         lateinit var transport: LanTransport
         lateinit var lan: LanSync
         lateinit var discovery: FakeDiscovery

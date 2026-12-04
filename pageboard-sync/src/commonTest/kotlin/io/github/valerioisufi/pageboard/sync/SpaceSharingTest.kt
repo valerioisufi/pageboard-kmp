@@ -20,6 +20,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,8 +37,13 @@ class SpaceSharingTest {
 
     /** A device: its store, its library of spaces, the sharing of its documents and of its spaces. */
     private class Device(scope: CoroutineScope, val name: String) {
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
         val identity = DeviceIdentity.generate()
+        val store = KeyValueDocumentStore(
+            InMemoryKeyValueStorage().apply {
+                set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+            },
+            scope = scope
+        )
         val library = SpaceLibrary(store, store, scope, keptApart = { _, _, secret -> SharingState.decode(secret)?.let { DocumentAccess.decode(it).own } != null })
         val documents = DocumentSharing(StoreSharedDocuments(store), identity)
         val sharing = SpaceSharing(library, identity, documents)
@@ -102,7 +108,7 @@ class SpaceSharingTest {
         assertEquals(listOf(notes.id), ada.library.view(space.id).map { it.id }, "still in the space: its secret is the space's")
 
         // Bob admitted: on every document of the space
-        val signed = assertNotNull(ada.sharing.spaces.admit(space.id, bob.device, bob.replica(), "Bob", Role.EDITOR))
+        val signed = assertNotNull(ada.sharing.spaces.admit(space.id, bob.device, "Bob", Role.EDITOR))
         ada.sharing.follow(space.id)
         assertEquals(Role.EDITOR, ada.documents.membershipOf(notes.id)?.memberOf(bob.device)?.role)
 
@@ -173,7 +179,7 @@ class SpaceSharingTest {
         assertEquals(mapOf(bobReplica to 3L), ada.sharing.spaces.membershipOf(space.id)?.grantsOf(Capability.SHARE_INSIDE)?.single()?.upTo)
 
         // Bob made reader: his changes after the second one refused, the documents read only
-        assertNotNull(ada.sharing.spaces.setRole(space.id, bob.device, Role.READER, lastSequence = 2))
+        assertNotNull(ada.sharing.spaces.setRole(space.id, bob.device, Role.READER, derivedLastSequence = 2, formerLastSequence = 0))
         ada.sharing.follow(space.id)
         val second = change.copy(id = OperationId(bobReplica, 3))
         assertFalse(ada.sharing.admitsChange(space.id, second, OperationProof.signCatalog(bob.identity, space.id, bobReplica, 3, content)))
@@ -181,13 +187,13 @@ class SpaceSharingTest {
         assertEquals(Role.READER, ada.documents.membershipOf(notes.id)?.memberOf(bob.device)?.role)
 
         // The sharing of a document of the space is the space's to change
-        assertNull(ada.documents.admit(notes.id, carl.publicKey, "carl", "Carl", Role.EDITOR))
+        assertNull(ada.documents.admit(notes.id, carl.publicKey, "Carl", Role.EDITOR))
         assertFalse(ada.documents.adoptKey(notes.id, space.id, 2, DocumentKey.generate().encode()))
         val ownMembership = Membership(notes.id, owner = ada.device, version = 99).signedBy(ada.identity)
         assertNull(ada.documents.adopt(notes.id, space.id, ownMembership), "a membership of the document, not of its space")
 
         // Bob removed: a new key for the space, so for every document
-        val removed = assertNotNull(ada.sharing.spaces.remove(space.id, bob.device, lastSequence = 1))
+        val removed = assertNotNull(ada.sharing.spaces.remove(space.id, bob.device, derivedLastSequence = 1, formerLastSequence = 0))
         ada.sharing.follow(space.id)
         assertEquals(2, removed.epoch)
         assertEquals(removed.key!!.forDocument(notes.id), ada.documents.stateOf(notes.id)?.key)

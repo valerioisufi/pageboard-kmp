@@ -5,6 +5,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.store.space.CatalogChange
 import io.github.valerioisufi.pageboard.store.space.CatalogItemKind
@@ -127,8 +128,8 @@ internal class SpaceSharing(
      */
     suspend fun mayShareItem(spaceId: String): Boolean {
         val membership = spaces.membershipOf(spaceId) ?: return false
-        val replica = membership.memberOf(device)?.replica ?: return false
-        return mayShareItem(membership, replica, Long.MAX_VALUE)
+        membership.memberOf(device) ?: return false
+        return mayShareItem(membership, Replica.of(device), Long.MAX_VALUE)
     }
 
     /**

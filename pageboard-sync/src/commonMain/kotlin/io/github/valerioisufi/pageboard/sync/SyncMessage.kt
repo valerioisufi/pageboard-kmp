@@ -39,15 +39,14 @@ internal class Challenge(val nonce: ByteArray) : SyncMessage
 
 /**
  * The device [device] ([DeviceIdentity.publicKey], [proof]: its signature of the challenge of the
- * other device, see [helloProof]) of replica [replica] named [name], with the operations it has
- * applied ([versionVector]); [hasDocument] is `false` for a device joining a document it does not
- * have yet. [membershipVersion] and [epoch]: the membership and the key it has. [addresses]:
- * where it can be reached (see [DeviceAddress]).
+ * other device, see [helloProof]) named [name], with the operations it has applied
+ * ([versionVector]); [hasDocument] is `false` for a device joining a document it does not have
+ * yet. [membershipVersion] and [epoch]: the membership and the key it has. [addresses]: where it
+ * can be reached (see [DeviceAddress]).
  */
 @Serializable
 @SerialName("hello")
 internal class Hello(
-    val replica: String,
     val name: String,
     val versionVector: Map<String, Long>,
     val hasDocument: Boolean,
@@ -59,8 +58,8 @@ internal class Hello(
 ) : SyncMessage
 
 /** The bytes a device signs in its [Hello]: the [nonce] of the other one, the [tag] of the connection and who it is. */
-internal fun helloProof(nonce: ByteArray, tag: String, replica: String, device: String): ByteArray =
-    "pageboard-sync/hello|$tag|$replica|$device|".encodeToByteArray() + nonce
+internal fun helloProof(nonce: ByteArray, tag: String, device: String): ByteArray =
+    "pageboard-sync/hello|$tag|$device|".encodeToByteArray() + nonce
 
 /** The membership of the document as signed by its owner (see [Membership]). */
 @Serializable

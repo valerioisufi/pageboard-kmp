@@ -39,6 +39,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
 import io.github.valerioisufi.pageboard.sync.protocol.Grant
 import io.github.valerioisufi.pageboard.sync.protocol.Role
@@ -178,7 +179,7 @@ public class SyncEngine(
      */
     private val intake = Intake(
         sharing, spaces, spaceSharing, documents.strokeModeller,
-        replica = { replica() },
+        ownReplicas = { ownReplicas() },
         isAhead = { isAhead(it) },
         refuse = { itemId, reason, ids -> refuse(itemId, reason, ids) },
         forgetClockRefusals = { itemId, replicas -> forgetClockRefusals(itemId, replicas) }
@@ -194,6 +195,8 @@ public class SyncEngine(
         override val documents: OpenDocuments get() = this@SyncEngine.documents
 
         override suspend fun replica(): String = this@SyncEngine.replica()
+
+        override suspend fun formerReplicas(): Set<String> = documents.store.formerReplicaIds()
 
         override suspend fun receiving(documentId: String): MailboxSync.ReceivingDocument? {
             val sync = acquire(documentId) ?: return null
@@ -425,10 +428,27 @@ public class SyncEngine(
      */
     public val presences: StateFlow<List<Presence>> = presenceState.asStateFlow()
 
-    /** The replica of this device (asked once). */
+    /** The replica of this device (verified bound to [identity]). */
     private var ownReplica: String? = null
 
-    private suspend fun replica(): String = ownReplica ?: documents.replicaId().also { ownReplica = it }
+    private suspend fun replica(): String = ownReplica ?: documents.replicaId().also { actual ->
+        check(actual == Replica.of(device)) {
+            "The store's replica ($actual) is not bound to this device identity; bind it at start with StoreIdentity.of(store)"
+        }
+        ownReplica = actual
+    }
+
+    private suspend fun ownReplicas(): Set<String> = setOf(replica()) + documents.store.formerReplicaIds()
+
+    /** The pre-update UUID replica of this store (if any), for naming when sharing a document or folder. */
+    private suspend fun ownFormerReplica(documentId: String? = null): String {
+        val candidates = documents.store.formerReplicaIds().filter { !Replica.isDerived(it) }
+        if (candidates.isEmpty()) return ""
+        if (candidates.size == 1 || documentId == null) return candidates.first()
+        val vector = spaces?.takeIf { it.has(documentId) }?.versionVector(documentId)
+            ?: documents.store.versionVector(documentId)
+        return candidates.firstOrNull { it in vector } ?: candidates.first()
+    }
 
     /** What was sent of the presence on every document (see [updatePresence]). */
     private class SentPresence(
@@ -500,16 +520,17 @@ public class SyncEngine(
         approval: Boolean = false,
         addresses: Map<String, String> = ownAddressesByTransport()
     ): Invitation? {
+        replica()
         val access = sharingOf(documentId)
         val state = access.stateOf(documentId, null)
         if (state?.members == null && access === sharing) {
             // A document of a shared folder: shared on its own only as the folder allows (its owner, or a member it granted)
             val inSpaces = sharing.accessOf(documentId)?.spaces?.mapNotNull { it.space }.orEmpty()
             if (inSpaces.any { space -> spaceSharing?.mayShareItem(space) != true }) return null
-            sharing.share(documentId, replica(), deviceName())
+            sharing.share(documentId, ownFormerReplica(documentId), deviceName())
             nameSpaces(documentId)
         } else if (state?.members == null) {
-            sharing.share(documentId, replica(), deviceName())
+            sharing.share(documentId, ownFormerReplica(documentId), deviceName())
         }
         val grant = access.invite(documentId, role, approval) ?: return null
         return Invitation(documentId, title, DocumentKey.decode(grant.key)!!, DeviceIdentity.fingerprint(device), addresses, kindOf(documentId))
@@ -551,7 +572,9 @@ public class SyncEngine(
     public suspend fun setRole(documentId: String, target: String, role: Role) {
         val access = sharingOf(documentId)
         val member = access.membershipOf(documentId, null)?.memberOf(target) ?: return
-        val state = access.setRole(documentId, target, role, lastSequenceOf(documentId, member.replica)) ?: return
+        val derived = lastSequenceOf(documentId, Replica.of(target))
+        val former = if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) lastSequenceOf(documentId, member.replica) else 0L
+        val state = access.setRole(documentId, target, role, derived, former) ?: return
         onMembershipChanged(documentId, state, from = null, access = access)
     }
 
@@ -698,8 +721,8 @@ public class SyncEngine(
         if (own.owner == device) {
             sharing.nameSpace(documentId, ref)?.let { onMembershipChanged(documentId, it, from = null) }
         } else {
-            val replica = membership.memberOf(device)?.replica ?: return false
-            if (!membership.holds(Capability.PLACE_IN_SPACES, replica, Long.MAX_VALUE)) return false
+            membership.memberOf(device) ?: return false
+            if (!membership.holds(Capability.PLACE_IN_SPACES, Replica.of(device), Long.MAX_VALUE)) return false
             sharing.keepPlacement(documentId, Placement.sign(identity, documentId, ref))
         }
         spaces?.reconcile()
@@ -714,7 +737,15 @@ public class SyncEngine(
     public suspend fun setGrants(id: String, grants: List<Grant>) {
         val access = sharingOf(id)
         val membership = access.membershipOf(id, null) ?: return
-        val lastSequences = membership.members.associate { it.replica to lastSequenceOf(id, it.replica) }
+        val lastSequences = buildMap {
+            for (member in membership.members) {
+                val derived = Replica.of(member.device)
+                put(derived, lastSequenceOf(id, derived))
+                if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) {
+                    put(member.replica, lastSequenceOf(id, member.replica))
+                }
+            }
+        }
         val state = access.setGrants(id, grants, lastSequences) ?: return
         onMembershipChanged(id, state, from = null, access = access)
     }
@@ -726,7 +757,9 @@ public class SyncEngine(
     public suspend fun removeMember(documentId: String, target: String) {
         val access = sharingOf(documentId)
         val member = access.membershipOf(documentId, null)?.memberOf(target) ?: return
-        val state = access.remove(documentId, target, lastSequenceOf(documentId, member.replica)) ?: return
+        val derived = lastSequenceOf(documentId, Replica.of(target))
+        val former = if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) lastSequenceOf(documentId, member.replica) else 0L
+        val state = access.remove(documentId, target, derived, former) ?: return
         onMembershipChanged(documentId, state, from = null, access = access)
     }
 
@@ -871,13 +904,14 @@ public class SyncEngine(
      * the application keeps no spaces or the folder is in a space or holds one.
      */
     public suspend fun shareSpace(rootFolderId: String?): String? {
+        replica()
         val library = spaces ?: return null
         val spaceSharing = spaceSharing ?: return null
         // Inside other shared folders: as each one allows (its owner, or a member it granted)
         val around = rootFolderId?.let { library.spacesOf(it) }.orEmpty()
         if (around.any { !spaceSharing.mayShareItem(it.id) }) return null
         val space = library.share(rootFolderId) ?: return null
-        spaceSharing.share(space.id, replica(), deviceName())
+        spaceSharing.share(space.id, ownFormerReplica(space.id), deviceName())
         nameSpacesAround(space.id)
         return space.id
     }
@@ -1441,17 +1475,16 @@ public class SyncEngine(
 
     /** Says who this device is, signing the challenge [peerNonce] of the other one. */
     private suspend fun sendHello(link: Link, peerNonce: ByteArray) {
-        val replica = replica()
+        replica()
         val state = link.access.stateOf(link.documentId, link.via)
         val vector = if (link.space) {
             spaces?.takeIf { it.has(link.documentId) }?.versionVector(link.documentId)
         } else {
             link.sync?.open?.edit { it.versionVector }
         }
-        val proof = identity.sign(helloProof(peerNonce, link.tag, replica, device))
+        val proof = identity.sign(helloProof(peerNonce, link.tag, device))
         link.send(
             Hello(
-                replica = replica,
                 name = deviceName(),
                 versionVector = vector.orEmpty(),
                 hasDocument = vector != null,
@@ -1467,7 +1500,7 @@ public class SyncEngine(
     private suspend fun onHello(link: Link, hello: Hello) {
         if (link.peerHello != null) return
         // Who it says it is, proven: it signed the challenge of this connection
-        if (!DeviceIdentity.verify(hello.device, helloProof(link.nonce, link.tag, hello.replica, hello.device), hello.proof)) {
+        if (!DeviceIdentity.verify(hello.device, helloProof(link.nonce, link.tag, hello.device), hello.proof)) {
             link.channel.close()
             return
         }
@@ -1505,18 +1538,18 @@ public class SyncEngine(
     /** The other device of [link], a member, works on the document with this one. */
     private suspend fun workWith(link: Link, hello: Hello) {
         val twin = mutex.withLock {
-            links.firstOrNull { it !== link && it.documentId == link.documentId && it.authorized && it.peerHello?.replica == hello.replica }
+            links.firstOrNull { it !== link && it.documentId == link.documentId && it.authorized && it.peerHello?.device == hello.device }
         }
         // Two connections with the same device (both connected to the other at once): one is enough.
         // Not when the other one is silent: maybe lost (the device started again), it closes itself.
         val alive = keepAliveMs == 0L || twin != null && currentTimeMillis() - twin.receivedAt < keepAliveMs * 3 / 2
         if (twin != null && alive) {
-            val surplus = surplusOf(link, twin, hello.replica)
+            val surplus = surplusOf(link, twin, hello.device)
             surplus?.channel?.close()
             if (surplus === link) return
         }
         link.sent.putAll(hello.versionVector)
-        val peer = Peer(link.documentId, hello.replica, hello.name, hello.device)
+        val peer = Peer(link.documentId, Replica.of(hello.device), hello.name, hello.device)
         link.peer = peer
         connected.update { it + peer }
         exchangeAddresses(link, hello)
@@ -1536,15 +1569,14 @@ public class SyncEngine(
     }
 
     /**
-     * Which one of the connections [link] (the newer) and [twin] with the device [replica] to
-     * close, the same one on both devices: the one opened by the device with the greater replica,
+     * Which one of the connections [link] (the newer) and [twin] with the device [otherDevice] to
+     * close, the same one on both devices: the one opened by the device with the greater key,
      * or the newer one when the same device opened both (closed by it alone).
      */
-    private suspend fun surplusOf(link: Link, twin: Link, replica: String): Link? {
-        val mine = replica()
-        fun openerOf(it: Link) = if (it.opened) mine else replica
+    private fun surplusOf(link: Link, twin: Link, otherDevice: String): Link? {
+        fun openerOf(it: Link) = if (it.opened) device else otherDevice
         return when {
-            openerOf(link) != openerOf(twin) -> if (openerOf(link) == minOf(mine, replica)) twin else link
+            openerOf(link) != openerOf(twin) -> if (openerOf(link) == minOf(device, otherDevice)) twin else link
             link.opened -> link
             else -> null
         }
@@ -1689,7 +1721,15 @@ public class SyncEngine(
         val named = sharing.membershipOf(documentId, null)?.spaces?.firstOrNull { it.space == spaceId } ?: return
         if (named.writesUpTo != null) return
         val members = spaceSharing?.spaces?.membershipOf(spaceId)?.let { it.members + it.removed }.orEmpty()
-        val writesUpTo = members.associate { it.replica to lastSequenceOf(documentId, it.replica) }
+        val writesUpTo = buildMap {
+            for (member in members) {
+                val derived = Replica.of(member.device)
+                put(derived, maxOf(this[derived] ?: 0L, lastSequenceOf(documentId, derived)))
+                if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) {
+                    put(member.replica, maxOf(this[member.replica] ?: 0L, lastSequenceOf(documentId, member.replica)))
+                }
+            }
+        }
         sharing.nameSpace(documentId, named.copy(writesUpTo = writesUpTo))?.let { onMembershipChanged(documentId, it, from = null) }
     }
 
@@ -1905,7 +1945,7 @@ public class SyncEngine(
             return
         }
         if (!grant.approval) {
-            link.access.admit(link.documentId, hello.device, hello.replica, hello.name, grant.role)?.let {
+            link.access.admit(link.documentId, hello.device, hello.name, grant.role)?.let {
                 onMembershipChanged(link.documentId, it, from = link, access = link.access)
                 admit(link, it, hello)
             }
@@ -1923,7 +1963,7 @@ public class SyncEngine(
                 closeSoon(link)
                 return@launch
             }
-            link.access.admit(link.documentId, hello.device, hello.replica, hello.name, grant.role)?.let {
+            link.access.admit(link.documentId, hello.device, hello.name, grant.role)?.let {
                 onMembershipChanged(link.documentId, it, from = link, access = link.access)
                 admit(link, it, hello)
             }
@@ -2179,13 +2219,18 @@ public class SyncEngine(
         }
         if (missing.isEmpty()) return
         val mine = replica()
-        val proofs = library.proofs(spaceId, missing.filter { it.id.replica != mine }.map { it.id })
+        val former = documents.store.formerReplicaIds()
+        val membership = link.access.membershipOf(spaceId)
+        val ownFormer = former.filterTo(HashSet()) { membership?.deviceOf(it) == device }
+        val own = ownFormer + mine
+        val unnamedFormer = former - ownFormer
+        val proofs = library.proofs(spaceId, missing.filter { it.id.replica !in own && it.id.replica !in unnamedFormer }.map { it.id })
         val sealed = missing.mapNotNull { operation ->
             val id = operation.id
-            val proof = if (id.replica == mine) {
-                OperationProof.signCatalog(identity, spaceId, id.replica, id.sequence, SyncCodec.encodeCatalogOperation(operation))
-            } else {
-                proofs[id]?.let(OperationProof::decode)
+            val proof = when (id.replica) {
+                in unnamedFormer -> return@mapNotNull null
+                in own -> OperationProof.signCatalog(identity, spaceId, id.replica, id.sequence, SyncCodec.encodeCatalogOperation(operation))
+                else -> proofs[id]?.let(OperationProof::decode)
             }
             proof?.let { link.seal.seal(id.replica, id.sequence, it) }
         }
@@ -2292,10 +2337,19 @@ public class SyncEngine(
     private suspend fun seal(link: Link, operations: List<Operation>): List<SealedOperation> {
         val sync = link.sync ?: return emptyList()
         val mine = replica()
-        val proofs = sync.proofsOf(operations.filter { it.id.replica != mine }.map { it.id })
+        val former = documents.store.formerReplicaIds()
+        val union = sharing.unionOf(link.documentId)
+        val ownFormer = former.filterTo(HashSet()) { union?.deviceOf(it) == device }
+        val own = ownFormer + mine
+        val unnamedFormer = former - ownFormer
+        val proofs = sync.proofsOf(operations.filter { it.id.replica !in own && it.id.replica !in unnamedFormer }.map { it.id })
         return operations.mapNotNull { operation ->
             val id = operation.id
-            val proof = if (id.replica == mine) sync.ownProof(operation) else proofs[id]
+            val proof = when (id.replica) {
+                in unnamedFormer -> return@mapNotNull null
+                in own -> sync.ownProof(operation)
+                else -> proofs[id]
+            }
             proof?.let { link.seal.seal(id.replica, id.sequence, it) }
         }
     }
@@ -2396,7 +2450,12 @@ public class SyncEngine(
         if (base.all { (replica, sequence) -> sequence <= (done[replica] ?: 0L) }) return
         // Every member has all that every other one made (as they said): nothing made without seeing
         // the removals is on its way, what they removed goes for good
-        val quiescent = members.zip(vectors).all { (member, vector) -> (base[member.replica] ?: 0L) >= (vector[member.replica] ?: 0L) }
+        val quiescent = members.zip(vectors).all { (member, vector) ->
+            val derivedOk = (base[Replica.of(member.device)] ?: 0L) >= (vector[Replica.of(member.device)] ?: 0L)
+            val formerOk = member.replica.isEmpty() || Replica.isDerived(member.replica) ||
+                (base[member.replica] ?: 0L) >= (vector[member.replica] ?: 0L)
+            derivedOk && formerOk
+        }
         sync.open.compact(base, purge = quiescent)
     }
 

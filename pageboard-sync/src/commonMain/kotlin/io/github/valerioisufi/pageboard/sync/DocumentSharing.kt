@@ -9,6 +9,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
@@ -231,11 +232,12 @@ internal class DocumentSharing(
     // The owner
     // ==========================================================
 
-    /** Shares [documentId] (this device becomes its owner), unless it is shared already. */
-    suspend fun share(documentId: String, replica: String, name: String): SharingState = update(documentId, null) { state ->
+    /** Shares [documentId] (this device becomes its owner, keeping any former replica [formerReplica]), unless it is shared already. */
+    suspend fun share(documentId: String, formerReplica: String, name: String): SharingState = update(documentId, null) { state ->
         if (state?.members != null) return@update state
         val key = DocumentKey.generate()
-        val membership = Membership(documentId, owner = device, members = listOf(Member(device, replica, name, Role.OWNER)), keyHash = key.hash, kind = kind)
+        val previous = formerReplica.takeIf { it.isNotEmpty() && !Replica.isDerived(it) }.orEmpty()
+        val membership = Membership(documentId, owner = device, members = listOf(Member(device, previous, name, Role.OWNER)), keyHash = key.hash, kind = kind)
         SharingState(
             keys = listOf(EpochKey(1, key.encode())),
             owner = device,
@@ -255,25 +257,46 @@ internal class DocumentSharing(
         update(documentId, null) { state -> state?.copy(invitations = state.invitations.filter { it.id != grantId }) }
     }
 
-    /** Admits the device [newDevice] (of [replica], named [name]) as [role]: the membership signed again. */
-    suspend fun admit(documentId: String, newDevice: String, replica: String, name: String, role: Role): SharingState? = ownerChange(documentId) { membership ->
+    /** Admits the device [newDevice] (named [name]) as [role]: the membership signed again. */
+    suspend fun admit(documentId: String, newDevice: String, name: String, role: Role): SharingState? = ownerChange(documentId) { membership ->
+        val previousReplica = (membership.members + membership.removed)
+            .lastOrNull { it.device == newDevice && it.replica.isNotEmpty() && !Replica.isDerived(it.replica) }
+            ?.replica
+            .orEmpty()
         membership.copy(
-            members = membership.members.filter { it.device != newDevice } + Member(newDevice, replica, name, role.takeIf { it != Role.OWNER } ?: Role.EDITOR),
+            members = membership.members.filter { it.device != newDevice } + Member(newDevice, previousReplica, name, role.takeIf { it != Role.OWNER } ?: Role.EDITOR),
             removed = membership.removed.filter { it.device != newDevice }
         )
     }
 
     /**
-     * Gives the device [target] the role [role]: made reader, its operations after [lastSequence]
-     * (the last one this device has) are refused.
+     * Gives the device [target] the role [role]: made reader, its operations after
+     * [derivedLastSequence] (and [formerLastSequence] under any former replica) are refused.
      */
-    suspend fun setRole(documentId: String, target: String, role: Role, lastSequence: Long): SharingState? = ownerChange(documentId) { membership ->
+    suspend fun setRole(
+        documentId: String,
+        target: String,
+        role: Role,
+        derivedLastSequence: Long,
+        formerLastSequence: Long
+    ): SharingState? = ownerChange(documentId) { membership ->
         if (role == Role.OWNER || target == device) return@ownerChange null
         membership.copy(
             members = membership.members.map {
-                if (it.device != target) it else it.copy(role = role, writesUpTo = if (role == Role.READER) lastSequence else null)
+                if (it.device != target) {
+                    it
+                } else {
+                    val hasFormer = it.replica.isNotEmpty() && !Replica.isDerived(it.replica)
+                    it.copy(
+                        role = role,
+                        writesUpTo = if (role == Role.READER && hasFormer) formerLastSequence else null,
+                        deviceWritesUpTo = if (role == Role.READER) derivedLastSequence else null
+                    )
+                }
             }
-        ).keepingGrantsOf(membership) { lastSequence }
+        ).keepingGrantsOf(membership) { replica ->
+            if (Replica.isDerived(replica)) derivedLastSequence else formerLastSequence
+        }
     }
 
     /**
@@ -282,7 +305,7 @@ internal class DocumentSharing(
      * ([lastSequences], by replica: see [Grant.upTo]).
      */
     suspend fun setGrants(documentId: String, grants: List<Grant>, lastSequences: Map<String, Long>): SharingState? = ownerChange(documentId) { membership ->
-        membership.copy(grants = grants).keepingGrantsOf(membership) { lastSequences[it.replica] ?: 0L }
+        membership.copy(grants = grants).keepingGrantsOf(membership) { lastSequences[it] ?: 0L }
     }
 
     /**
@@ -304,7 +327,7 @@ internal class DocumentSharing(
      * with it, up to their last operation ([lastSequenceOf]): its [Grant.upTo], the ones of before
      * kept.
      */
-    private fun Membership.keepingGrantsOf(before: Membership, lastSequenceOf: (Member) -> Long): Membership {
+    private fun Membership.keepingGrantsOf(before: Membership, lastSequenceOf: (String) -> Long): Membership {
         var kept = grants
         for (capability in (before.grants + grants).map { it.capability }.distinct()) {
             val old = before.grantsOf(capability)
@@ -316,7 +339,13 @@ internal class DocumentSharing(
             if (lost.isEmpty() && old.none { it.upTo.isNotEmpty() }) continue
             val upTo = mutableMapOf<String, Long>()
             for (grant in old + now) for ((replica, sequence) in grant.upTo) upTo[replica] = maxOf(upTo[replica] ?: 0L, sequence)
-            for (member in lost) upTo[member.replica] = maxOf(upTo[member.replica] ?: 0L, lastSequenceOf(member))
+            for (member in lost) {
+                val derived = Replica.of(member.device)
+                upTo[derived] = maxOf(upTo[derived] ?: 0L, lastSequenceOf(derived))
+                if (member.replica.isNotEmpty() && !Replica.isDerived(member.replica)) {
+                    upTo[member.replica] = maxOf(upTo[member.replica] ?: 0L, lastSequenceOf(member.replica))
+                }
+            }
             // Kept on the first grant of the capability, or on one of its own when none is left
             val withUpTo = if (now.isEmpty()) listOf(Grant(capability, upTo = upTo)) else listOf(now.first().copy(upTo = upTo)) + now.drop(1).map { it.copy(upTo = emptyMap()) }
             kept = kept.filter { it.capability != capability } + withUpTo
@@ -325,19 +354,27 @@ internal class DocumentSharing(
     }
 
     /**
-     * Removes the device [target] (its operations after [lastSequence] refused) and makes a new key
-     * ([Membership.epoch]): it cannot follow the document anymore.
+     * Removes the device [target] (its operations after [derivedLastSequence], and [formerLastSequence]
+     * under any former replica, refused) and makes a new key ([Membership.epoch]): it cannot follow
+     * the document anymore.
      */
-    suspend fun remove(documentId: String, target: String, lastSequence: Long): SharingState? {
+    suspend fun remove(documentId: String, target: String, derivedLastSequence: Long, formerLastSequence: Long): SharingState? {
         val newKey = DocumentKey.generate().encode()
         return ownerChange(documentId, newKey) { membership ->
             val member = membership.memberOf(target) ?: return@ownerChange null
             if (target == device) return@ownerChange null
+            val hasFormer = member.replica.isNotEmpty() && !Replica.isDerived(member.replica)
+            val removedMember = member.copy(
+                writesUpTo = if (hasFormer) formerLastSequence else null,
+                deviceWritesUpTo = derivedLastSequence
+            )
             membership.copy(
                 epoch = membership.epoch + 1,
                 members = membership.members - member,
-                removed = membership.removed + member.copy(writesUpTo = lastSequence)
-            ).keepingGrantsOf(membership) { lastSequence }
+                removed = membership.removed + removedMember
+            ).keepingGrantsOf(membership) { replica ->
+                if (Replica.isDerived(replica)) derivedLastSequence else formerLastSequence
+            }
         }
     }
 

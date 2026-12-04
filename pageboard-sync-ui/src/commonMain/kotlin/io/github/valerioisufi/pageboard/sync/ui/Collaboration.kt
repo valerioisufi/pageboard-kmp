@@ -42,6 +42,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.Route
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
@@ -251,8 +252,8 @@ public class Collaboration(
         val library = library ?: return null
         val refusing = library.spacesOf(folderId).firstOrNull { space ->
             val membership = engine.spaceMemberships.value[space.id] ?: return@firstOrNull false
-            val replica = membership.memberOf(device)?.replica ?: return@firstOrNull true
-            !membership.holds(Capability.SHARE_INSIDE, replica, Long.MAX_VALUE)
+            membership.memberOf(device) ?: return@firstOrNull true
+            !membership.holds(Capability.SHARE_INSIDE, Replica.of(device), Long.MAX_VALUE)
         } ?: return null
         return Result.success(titleOfSpace(refusing.id))
     }
@@ -574,6 +575,19 @@ public fun createCollaboration(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ): Collaboration = Collaboration(
     documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, internet = internet
+)
+
+/**
+ * The [Collaboration] of the application bound to [identity] (`StoreIdentity.of(documents.store)`).
+ */
+public fun createCollaboration(
+    documents: OpenDocuments,
+    identity: DeviceIdentity,
+    attachments: DocumentAttachments? = null,
+    internet: InternetSync? = null,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+): Collaboration = Collaboration(
+    documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, identity = identity, internet = internet
 )
 
 /**

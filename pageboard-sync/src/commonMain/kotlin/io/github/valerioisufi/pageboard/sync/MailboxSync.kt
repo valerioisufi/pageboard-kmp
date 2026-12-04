@@ -55,6 +55,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
         suspend fun replica(): String
 
+        suspend fun formerReplicas(): Set<String>
+
         /** The document [documentId] opened to receive operations, `null` when it is not here. */
         suspend fun receiving(documentId: String): ReceivingDocument?
 
@@ -152,6 +154,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
     /** One visit to [store] (see the class); one at a time. */
     suspend fun visit(store: MailboxStore): MailboxVisit = visiting.withLock {
+        host.replica()
         working = cursors.load().toMutableMap()
         parts.clear()
         assembled.clear()
@@ -707,8 +710,11 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val library = host.spaces ?: return null
         val spaceId = access.sharingId
         val mine = host.replica()
+        val former = host.formerReplicas().filterTo(HashSet()) { access.membership.deviceOf(it) == device }
+        val own = former + mine
         val has = cursorOf(box).catalog
-        val operations = library.operationsAfter(spaceId, has + (mine to (has[mine] ?: 0L))).filter { it.id.replica == mine }
+        val known = library.versionVector(spaceId) + own.associateWith { has[it] ?: 0L }
+        val operations = library.operationsAfter(spaceId, known).filter { it.id.replica in own }
         if (operations.isEmpty()) return null
         val seal = OperationSeal(box.key)
         val sealed = operations.map { operation ->
@@ -752,13 +758,20 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     private suspend fun operationsToLeave(access: Access, box: Box, documentId: String, offline: Set<String>): List<Pair<MailboxEntry, () -> Unit>> {
         val via = if (access.space) access.sharingId else null
         val state = host.sharing.stateOf(documentId, via) ?: return emptyList()
+        val union = host.sharing.unionOf(documentId)
         val vector = host.documents.store.versionVectors(listOf(documentId))[documentId].orEmpty()
         if (vector.isEmpty()) return emptyList()
         val mine = host.replica()
+        val former = host.formerReplicas()
+        val ownFormer = former.filterTo(HashSet()) { union?.deviceOf(it) == device }
+        val own = ownFormer + mine
+        val unnamedFormer = former - ownFormer
         val has = cursorOf(box).operations[documentId].orEmpty()
         val known = vector.mapValues { (replica, last) ->
+            // Former replicas named nowhere are left out (the snapshot holds them)
+            if (replica in unnamedFormer) return@mapValues last
             // The author in the access leaves its own; the others' are relayed
-            if (replica != mine && (!relays || access.membership.knows(replica))) return@mapValues last
+            if (replica !in own && (!relays || access.membership.knows(replica))) return@mapValues last
             val said = offline.minOf { state.versions[it]?.get(replica) ?: 0L }
             maxOf(has[replica] ?: 0L, said)
         }
@@ -768,14 +781,14 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val proofs: Map<OperationId, OperationProof>
         try {
             operations = open.operationsAfter(known)
-            proofs = open.proofs(operations.filter { it.id.replica != mine }.map { it.id }).mapNotNull { (id, bytes) -> OperationProof.decode(bytes)?.let { id to it } }.toMap()
+            proofs = open.proofs(operations.filter { it.id.replica !in own }.map { it.id }).mapNotNull { (id, bytes) -> OperationProof.decode(bytes)?.let { id to it } }.toMap()
         } finally {
             host.documents.close(open)
         }
         val seal = OperationSeal(if (access.space) box.key.forDocument(documentId) else box.key)
         val sealed = operations.mapNotNull { operation ->
             val id = operation.id
-            val proof = if (id.replica == mine) {
+            val proof = if (id.replica in own) {
                 OperationProof.sign(host.identity, documentId, id.replica, id.sequence, SyncCodec.encodeOperation(operation))
             } else {
                 proofs[id]

@@ -12,6 +12,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,10 +38,15 @@ class SharedFoldersSyncTest {
 
     /** A device keeping spaces: its store, its library of spaces, its engine, reachable at [name]. */
     private class Device(val name: String, scope: CoroutineScope, test: TestScope, network: InMemoryNetwork) {
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val identity = DeviceIdentity.generate()
+        val store = KeyValueDocumentStore(
+            InMemoryKeyValueStorage().apply {
+                set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+            },
+            scope = scope
+        )
         val documents = OpenDocuments(store, StandardTestDispatcher(test.testScheduler), scope)
         val shared = StoreSharedDocuments(store, documents)
-        val identity = DeviceIdentity.generate()
         val library = SpaceLibrary(store, store, scope, keptApart = { _, _, secret -> SharingState.decode(secret)?.let { DocumentAccess.decode(it).own } != null })
         val engine = SyncEngine(documents, shared, scope, { name }, identity = identity, keepAliveMs = 0, spaces = library)
         val transport = network.transport(name)

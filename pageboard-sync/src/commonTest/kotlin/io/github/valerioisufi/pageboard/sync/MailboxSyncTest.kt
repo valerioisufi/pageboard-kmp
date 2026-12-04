@@ -19,6 +19,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
 import io.github.valerioisufi.pageboard.sync.protocol.RecordPlace
 import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
+import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
 import io.github.valerioisufi.pageboard.sync.protocol.mailbox
@@ -55,7 +56,12 @@ class MailboxSyncTest {
     /** A device keeping spaces, its engine made again by [restart] (its store and its cursors kept). */
     private class Device(val name: String, private val scope: CoroutineScope, test: TestScope, network: InMemoryNetwork) {
         val identity = DeviceIdentity.generate()
-        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val store = KeyValueDocumentStore(
+            InMemoryKeyValueStorage().apply {
+                set("pageboard.index", """{"replicaId":"${Replica.of(identity.publicKey)}","identitySlot":"${DeviceIdentity.DEFAULT_SLOT}"}""")
+            },
+            scope = scope
+        )
         val documents = OpenDocuments(store, StandardTestDispatcher(test.testScheduler), scope)
         val shared = StoreSharedDocuments(store, documents)
         val cursors = PreferenceMailboxCursors(store)
