@@ -24,7 +24,6 @@ on:
       - libraries/pageboard-latex/**
       - libraries/pageboard-pdf/**
       - libraries/pageboard-lecture/**
-      - libraries/pageboard-lecture-testing/**
       - libraries/pageboard-sync-iroh/**
       - build-logic/**
       - build.gradle.kts

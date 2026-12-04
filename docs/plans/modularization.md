@@ -113,16 +113,14 @@ until the release (see the release checklist at the end).
 | `pageboard-store-room` | the Room store, the migrations of its schema | store | no | SQLite |
 | `pageboard-html` | HTML turned into the Markdown of the texts, for what is pasted (see [html-paste.md](html-paste.md)) | model | no | Ksoup |
 | `pageboard-store-testing` | the contract tests every store must pass | store | no | — |
-| `pageboard-session` | opening a stored document in the editor, writing its changes (`DocumentEditorViewModel`, `EditorSessionScreen`) | ui, store | yes | — |
-| `pageboard-explorer` | library of documents and folders, thumbnails | session | yes | — |
+| `pageboard-explorer` | library of documents and folders, thumbnails, opening a stored document in the editor and writing its changes (`DocumentEditorViewModel`, `EditorSessionScreen`) | ui, store | yes | — |
 | `pageboard-sync-protocol` | frames, routing header, encryption, identity, invitations, transport ports | platform | no | — |
 | `pageboard-sync` | sync engine, messages, presence, membership | sync-protocol, store | no | — |
 | `pageboard-sync-lan` | LAN transport and discovery | sync | no | — |
 | `pageboard-sync-iroh` | internet transport through iroh, direct or relayed (see [internet-sync.md](internet-sync.md)) | sync | no | iroh bridge (Rust) |
 | `pageboard-sync-ui` | collaboration extension, dialogs | sync-lan, ui | yes | — |
-| `pageboard-lecture` | recording, audio codecs, transcription, AI backends (Gemini, the models of the device), the lectures of the documents and their sharing, the assistant (`LectureAssistant`, its state) | model, ml | runtime only | audio codecs, whisper.cpp (desktop) |
+| `pageboard-lecture` | recording, audio codecs, transcription, AI backends (Gemini, the models of the device), the lectures of the documents and their sharing, the assistant (`LectureAssistant`, its state), and its test doubles (`FakeMicrophone`, `FakeNotebook`, `MemorySecrets`) | model, ml | runtime only | audio codecs, whisper.cpp (desktop) |
 | `pageboard-lecture-ui` | lecture panel, settings, extension of the editor and of the library, the notebook of an editor (`ControllerNotebookSource`), the microphone permission, the file pickers | lecture, ui | yes | — |
-| `pageboard-lecture-testing` | the test doubles of the assistant (microphone, notebook, secrets) | lecture | runtime only | — |
 | `pageboard-ml` | local models port: catalog, downloads, `Embedder`, `Generator`, `LoadedModels` | platform | no | — |
 | `pageboard-ml-litert` | LiteRT-LM runtime of the local models (desktop, Android; iOS through its C API, embedded by the application) | ml | no | LiteRT-LM |
 | `pageboard-handwriting` | the samples of the strokes, the ports of the readers, the lines of a block, the reading, InkML | model | no | — |
@@ -133,15 +131,15 @@ until the release (see the release checklist at the end).
 | `pageboard-search` | search index (FTS5 and vectors), sources, indexer, engine, `NotesAnswerer` | ml, store, handwriting | no | SQLite |
 | `pageboard-search-ui` | `ContentSearch` of the library, PDF source, model settings, "Ask your notes" card | search, explorer, ui | yes | — |
 | `pageboard-agent` | what an external model reads and proposes: tools, proposals, access, its messages (see [agent-tools.md](archive/agent-tools.md)) | store | no | — |
-| `pageboard-agent-ui` | the review of the proposals in the editor, the access of the clients | agent, session | yes | — |
+| `pageboard-agent-ui` | the review of the proposals in the editor, the access of the clients | agent, explorer | yes | — |
 | `pageboard-export` | export use case, PDF and image exporters | canvas, store, pdf | yes (graphics) | — |
 | `pageboard-export-ui` | export dialog and extension | export, ui | yes | — |
 | `pageboard-native-ink`, `-tex`, `-pdfium`, `-audio`, `-iroh` | Android shared libraries, one engine each | — | — | one each |
 
 ```
-platform ← model ← ink ← canvas ← ui ← session ← explorer
-              ↑            ↑   ↖ pdf, latex      ↖ sync-ui, lecture-ui, export-ui
-              ├ store ← store-room                    (+ sync-lan, lecture, export)
+platform ← model ← ink ← canvas ← ui ← explorer
+              ↑            ↑   ↖ pdf, latex    ↖ sync-ui, lecture-ui, export-ui
+              ├ store ← store-room ↗                  (+ sync-lan, lecture, export)
               │   ↖ sync ← sync-lan, sync-iroh
 platform ← sync-protocol ↗          lecture → model, store;  export → canvas, pdf
 platform ← ml ← ml-litert;  ml, store ← search ← search-ui → explorer;  lecture-ui → search

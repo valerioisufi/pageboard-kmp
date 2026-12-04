@@ -16,7 +16,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":pageboard-session"))
+            api(project(":pageboard-ui"))
+            api(project(":pageboard-store"))
+            implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -41,9 +43,10 @@ kotlin {
             implementation(project(":pageboard-latex"))
             implementation(libs.compose.uiTest)
             implementation(libs.roborazzi.composeDesktop)
-            // The thumbnails of a note of the Room store (ThumbnailBenchmark)
+            // The thumbnails of a note of the Room store (ThumbnailBenchmark) and session persistence tests
             implementation(project(":pageboard-store-room"))
             implementation(libs.androidx.room.runtime)
+            implementation(libs.androidx.sqlite.bundled)
             implementation(project(":pageboard-store-testing"))
         }
     }

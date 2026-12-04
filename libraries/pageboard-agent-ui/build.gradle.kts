@@ -15,7 +15,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":pageboard-agent"))
-            api(project(":pageboard-session"))
+            api(project(":pageboard-explorer"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

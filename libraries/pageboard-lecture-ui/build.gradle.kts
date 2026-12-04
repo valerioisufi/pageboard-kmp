@@ -49,7 +49,6 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
-            implementation(project(":pageboard-lecture-testing"))
             implementation(libs.compose.uiTest)
             implementation(libs.roborazzi.composeDesktop)
         }

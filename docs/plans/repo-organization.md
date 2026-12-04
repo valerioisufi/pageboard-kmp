@@ -63,7 +63,7 @@ One commit per phase.
 | 4 | Move `pageboard-*` under `libraries/` and `pencilnotes`/`sample` under `apps/`, with path-agnostic release tooling | Done |
 | 5 | Move completed plans to `docs/plans/archive/` and refresh `docs/plans/README.md` | Done |
 | 6 | Deduplicate identical store listing PNGs in `apps/pencilnotes/androidApp/fastlane/` with symlinks | Done |
-| 7 | Fold micro-modules `pageboard-lecture-testing` into `pageboard-lecture` and `pageboard-session` into `pageboard-explorer` | To do |
+| 7 | Fold micro-modules `pageboard-lecture-testing` into `pageboard-lecture` and `pageboard-session` into `pageboard-explorer` | Done |
 | 8 | Verify full local iOS link (`consumer-checks/check.sh` and `xcodebuild`) and open the pull request | To do |
 
 ## Decisions

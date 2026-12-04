@@ -426,6 +426,32 @@ final class io.github.valerioisufi.pageboard.lecture.platform/ChosenFile { // io
         final fun <get-temporary>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture.platform/ChosenFile.temporary.<get-temporary>|<get-temporary>(){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone : io.github.valerioisufi.pageboard.lecture.audio/AudioCapture { // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone|null[0]
+    constructor <init>() // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone.<init>|<init>(){}[0]
+
+    final fun event(io.github.valerioisufi.pageboard.lecture.audio/CaptureEvent) // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone.event|event(io.github.valerioisufi.pageboard.lecture.audio.CaptureEvent){}[0]
+    final fun speak(kotlin/Double, kotlin/Boolean, kotlin.random/Random, kotlin/Int = ...) // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone.speak|speak(kotlin.Double;kotlin.Boolean;kotlin.random.Random;kotlin.Int){}[0]
+    final fun start(kotlin/Function1<kotlin/ShortArray, kotlin/Unit>, kotlin/Function1<io.github.valerioisufi.pageboard.lecture.audio/CaptureEvent, kotlin/Unit>) // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone.start|start(kotlin.Function1<kotlin.ShortArray,kotlin.Unit>;kotlin.Function1<io.github.valerioisufi.pageboard.lecture.audio.CaptureEvent,kotlin.Unit>){}[0]
+    final fun stop() // io.github.valerioisufi.pageboard.lecture.testing/FakeMicrophone.stop|stop(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook : io.github.valerioisufi.pageboard.lecture/NotebookSource { // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook|null[0]
+    constructor <init>() // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook.<init>|<init>(){}[0]
+
+    final val documentTitle // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook.documentTitle|{}documentTitle[0]
+        final fun <get-documentTitle>(): kotlin/String // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook.documentTitle.<get-documentTitle>|<get-documentTitle>(){}[0]
+
+    final suspend fun capture(kotlin.collections/Set<kotlin/String>, kotlin/Int, kotlin/Int): io.github.valerioisufi.pageboard.lecture/NotebookSnapshot // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook.capture|capture(kotlin.collections.Set<kotlin.String>;kotlin.Int;kotlin.Int){}[0]
+    final suspend fun strokeIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.lecture.testing/FakeNotebook.strokeIds|strokeIds(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.lecture.testing/MemorySecrets : io.github.valerioisufi.pageboard.lecture/SecretStorage { // io.github.valerioisufi.pageboard.lecture.testing/MemorySecrets|null[0]
+    constructor <init>() // io.github.valerioisufi.pageboard.lecture.testing/MemorySecrets.<init>|<init>(){}[0]
+
+    final fun read(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.lecture.testing/MemorySecrets.read|read(kotlin.String){}[0]
+    final fun write(kotlin/String, kotlin/String?): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture.testing/MemorySecrets.write|write(kotlin.String;kotlin.String?){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.lecture.transcription/SpeechHints { // io.github.valerioisufi.pageboard.lecture.transcription/SpeechHints|null[0]
     constructor <init>(kotlin/String = ..., kotlin/String = ...) // io.github.valerioisufi.pageboard.lecture.transcription/SpeechHints.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
@@ -1665,6 +1691,9 @@ final val io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_
 final val io.github.valerioisufi.pageboard.lecture.platform/io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop // io.github.valerioisufi.pageboard.lecture.platform/io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.platform/isComputer // io.github.valerioisufi.pageboard.lecture.platform/isComputer|{}isComputer[0]
     final fun <get-isComputer>(): kotlin/Boolean // io.github.valerioisufi.pageboard.lecture.platform/isComputer.<get-isComputer>|<get-isComputer>(){}[0]
+final val io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop[0]
+final val io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop[0]
+final val io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop[0]
 final val io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop|#static{}io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop[0]
@@ -1771,6 +1800,9 @@ final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_
 final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter|io_github_valerioisufi_pageboard_lecture_model_PromptPart_Image$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.model/io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter|io_github_valerioisufi_pageboard_lecture_model_PromptPart_Text$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.platform/io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.platform/io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop_getter|io_github_valerioisufi_pageboard_lecture_platform_ChosenFile$stableprop_getter(){}[0]
+final fun io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop_getter|io_github_valerioisufi_pageboard_lecture_testing_FakeMicrophone$stableprop_getter(){}[0]
+final fun io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop_getter|io_github_valerioisufi_pageboard_lecture_testing_FakeNotebook$stableprop_getter(){}[0]
+final fun io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.testing/io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop_getter|io_github_valerioisufi_pageboard_lecture_testing_MemorySecrets$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop_getter|io_github_valerioisufi_pageboard_lecture_transcription_SpeechHints$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop_getter|io_github_valerioisufi_pageboard_lecture_transcription_Transcription$stableprop_getter(){}[0]
 final fun io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop_getter(): kotlin/Int // io.github.valerioisufi.pageboard.lecture.transcription/io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop_getter|io_github_valerioisufi_pageboard_lecture_transcription_WhisperTranscriber_Segment_$serializer$stableprop_getter(){}[0]

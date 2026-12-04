@@ -11,8 +11,8 @@ plugins {
 dependencies {
     implementation(project(":pencilnotes-shared"))
     implementation(project(":pageboard-ui"))
-    // Every pending change written before the application exits (PageboardSessions)
-    implementation(project(":pageboard-session"))
+    // Every pending change written before the application exits (EditorSessions)
+    implementation(project(":pageboard-explorer"))
     implementation(project(":pageboard-lecture-ui"))
 
     implementation(compose.desktop.currentOs)
