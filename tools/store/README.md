@@ -1,6 +1,6 @@
 # The store images of PencilNotes
 
-The scripts that made the listing of `pencilnotes/androidApp/fastlane/metadata/android/` and the
+The scripts that made the listing of `apps/pencilnotes/androidApp/fastlane/metadata/android/` and the
 images of `docs/images/`. How they are used: `docs/plans/store-listing.md`.
 
 * `slides.py <out.pdf>`: the demo slides, a PDF with a real text layer.

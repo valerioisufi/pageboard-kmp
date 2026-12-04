@@ -10,9 +10,10 @@ cd "$(dirname "$0")/../.."
 rm -rf "$out"
 mkdir -p "$out/diff" "$out/new"
 found=0
-for dir in */build/outputs/roborazzi; do
+for dir in libraries/*/build/outputs/roborazzi; do
   [ -d "$dir" ] || continue
-  module=${dir%%/*}
+  module=${dir#libraries/}
+  module=${module%%/*}
   for image in "$dir"/*_compare.png; do
     [ -e "$image" ] || continue
     mkdir -p "$out/diff/$module"
@@ -21,8 +22,8 @@ for dir in */build/outputs/roborazzi; do
   for image in "$dir"/*_actual.png; do
     [ -e "$image" ] || continue
     name=$(basename "$image" _actual.png)
-    mkdir -p "$out/new/$module/screenshots"
-    cp "$image" "$out/new/$module/screenshots/$name.png"
+    mkdir -p "$out/new/libraries/$module/screenshots"
+    cp "$image" "$out/new/libraries/$module/screenshots/$name.png"
     found=$((found + 1))
   done
 done

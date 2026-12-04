@@ -94,6 +94,45 @@ class ReleasePlanTest {
     }
 
     @Test
+    fun pureDirectoryMovesAreIgnored() {
+        val dirs = mapOf("pageboard-ink" to "libraries/pageboard-ink", "pageboard-canvas" to "libraries/pageboard-canvas")
+        val kept = filterPureMoves(
+            listOf(
+                "R100\tpageboard-ink/src/commonMain/kotlin/A.kt\tlibraries/pageboard-ink/src/commonMain/kotlin/A.kt",
+                "R100\tnative/bridge/ink_bridge.cpp\tnative/bridges/ink/ink_bridge.cpp",
+                "R095\tpageboard-canvas/src/commonMain/kotlin/B.kt\tlibraries/pageboard-canvas/src/commonMain/kotlin/B.kt",
+                "R100\tpageboard-ink/src/commonMain/kotlin/Old.kt\tlibraries/pageboard-ink/src/commonMain/kotlin/Renamed.kt",
+                "D\tpageboard-ink/src/commonMain/kotlin/Deleted.kt",
+                "M\tlibraries/pageboard-canvas/build.gradle.kts"
+            ),
+            dirs
+        )
+        assertEquals(
+            listOf(
+                "libraries/pageboard-canvas/src/commonMain/kotlin/B.kt",
+                "libraries/pageboard-ink/src/commonMain/kotlin/Renamed.kt",
+                "pageboard-ink/src/commonMain/kotlin/Deleted.kt",
+                "libraries/pageboard-canvas/build.gradle.kts"
+            ),
+            kept
+        )
+        val paths = ChangedPaths(kept, dirs)
+        assertEquals(
+            mapOf(
+                "pageboard-canvas" to listOf(
+                    "libraries/pageboard-canvas/build.gradle.kts",
+                    "libraries/pageboard-canvas/src/commonMain/kotlin/B.kt"
+                ),
+                "pageboard-ink" to listOf(
+                    "libraries/pageboard-ink/src/commonMain/kotlin/Renamed.kt",
+                    "pageboard-ink/src/commonMain/kotlin/Deleted.kt"
+                )
+            ),
+            paths.ofModules
+        )
+    }
+
+    @Test
     fun theReleaseBefore() {
         val tags = listOf("pageboard-v0.1.0-rc.1", "pageboard-v0.1.0", "pageboard-v0.1.9", "pageboard-v0.1.10", "pageboard-v0.2.0", "pencilnotes-v3.0.0")
         assertEquals(null, releaseBefore("0.1.0", tags))

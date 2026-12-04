@@ -32,6 +32,7 @@ class PublishConventionPlugin : Plugin<Project> {
         val version = providers.gradleProperty("VERSION_NAME").get()
         val release = !version.endsWith("-SNAPSHOT")
         val module = name
+        val modulePath = layout.projectDirectory.asFile.relativeTo(rootProject.layout.projectDirectory.asFile).invariantSeparatorsPath
         if (documented) extensions.configure<DokkaExtension> {
             moduleName.set(module)
             dokkaSourceSets.configureEach {
@@ -40,7 +41,7 @@ class PublishConventionPlugin : Plugin<Project> {
                 sourceLink {
                     localDirectory.set(layout.projectDirectory.dir("src"))
                     // The sources of the version documented: its tag, or main for a snapshot
-                    remoteUrl("$pomUrl/blob/${if (release) "pageboard-v$version" else "main"}/$module/src")
+                    remoteUrl("$pomUrl/blob/${if (release) "pageboard-v$version" else "main"}/$modulePath/src")
                     remoteLineSuffix.set("#L")
                 }
             }

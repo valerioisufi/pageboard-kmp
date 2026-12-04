@@ -80,7 +80,7 @@ jobs:
         if: failure()
         with:
           name: screenshots-test-reports
-          path: '*/build/reports/tests/jvmTest'
+          path: 'libraries/*/build/reports/tests/jvmTest'
           if-no-files-found: ignore
 
   record:
@@ -121,7 +121,7 @@ jobs:
       - name: Commit the references
         id: commit
         run: |
-          git add -A -- '*/screenshots/*.png'
+          git add -A -- 'libraries/*/screenshots/*.png'
           if git diff --cached --quiet; then
             echo "The references of $BRANCH are already those of the runner"
             exit 0

@@ -82,7 +82,7 @@ fun main() {
 
 On Android the application gives its context first, once (`PageboardAndroid.init(applicationContext)`
 in `Application.onCreate`); iOS needs nothing, but an iOS application with `pageboard-pdf` embeds
-the PDFium framework of the release (see the page of [pageboard-pdf](pageboard-pdf/Module.md)).
+the PDFium framework of the release (see the page of [pageboard-pdf](libraries/pageboard-pdf/Module.md)).
 
 | Area | Modules |
 |---|---|
@@ -99,7 +99,7 @@ the PDFium framework of the release (see the page of [pageboard-pdf](pageboard-p
 
 Every module, the features of the editor and how the native libraries are built are described in
 the [reference](docs/reference.md); `./gradlew :dokkaGenerate` writes the API documentation in
-`build/dokka/html`. The [sample](sample) is the smallest application on the libraries.
+`build/dokka/html`. The [sample](apps/sample) is the smallest application on the libraries.
 
 ## Building
 
@@ -113,7 +113,7 @@ iroh bridge. Gradle builds the native libraries on demand.
 ./gradlew checkApiDependencies checkNoPrints # the dependencies of the API, no prints
 ```
 
-iOS: open `pencilnotes/iosApp` in Xcode. More in the [reference](docs/reference.md#running-tests).
+iOS: open `apps/pencilnotes/iosApp` in Xcode. More in the [reference](docs/reference.md#running-tests).
 
 ## Contributing
 
@@ -123,7 +123,7 @@ vulnerability privately, as [SECURITY.md](SECURITY.md) says.
 ## License
 
 The code is under the [MIT License](LICENSE). The name **PencilNotes** and its icon are not: see
-[pencilnotes/TRADEMARK.md](pencilnotes/TRADEMARK.md).
+[apps/pencilnotes/TRADEMARK.md](apps/pencilnotes/TRADEMARK.md).
 
 ### Third-party libraries
 
@@ -136,9 +136,9 @@ Pageboard builds on these open-source projects:
 * **[MicroTeX](https://github.com/NanoMichael/MicroTeX)** ([MIT](./native/tex/README.md)) - Dynamic LaTeX mathematical formula rendering.
 * **[Opus](https://opus-codec.org)** ([BSD 3-Clause](./THIRD_PARTY_LICENSES.md#bsd-3-clause-license-opus)) - Compression of the lecture recordings.
 * **[VisualOn AAC encoder](https://sourceforge.net/projects/opencore-amr/files/vo-aacenc/)** ([Apache 2.0](./THIRD_PARTY_LICENSES.md#apache-license-version-20)) - AAC encoding of the exported recordings.
-* **[Plus Jakarta Sans Font](https://github.com/tokotype/PlusJakartaSans)** ([SIL OFL 1.1](./pageboard-ui/PLUS_JAKARTA_SANS_OFL_LICENSE.txt)) - Application typography.
+* **[Plus Jakarta Sans Font](https://github.com/tokotype/PlusJakartaSans)** ([SIL OFL 1.1](./libraries/pageboard-ui/PLUS_JAKARTA_SANS_OFL_LICENSE.txt)) - Application typography.
 * **[Lucide](https://lucide.dev)** ([ISC](./THIRD_PARTY_LICENSES.md#isc-license-lucide)) - Icons of the interface.
-* **[Cherry Bomb One Font](https://github.com/satsuyako/CherryBomb)** ([SIL OFL 1.1](./pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt)) - PencilNotes wordmark typography.
-* **Computer Modern, Doublestroke & AMS Fonts** ([Knuth / dsrom / OFL](./pageboard-latex/src/commonMain/composeResources/files/tex/fonts/licences/)) - LaTeX mathematical typography.
+* **[Cherry Bomb One Font](https://github.com/satsuyako/CherryBomb)** ([SIL OFL 1.1](./apps/pencilnotes/shared/CHERRY_BOMB_ONE_OFL_LICENSE.txt)) - PencilNotes wordmark typography.
+* **Computer Modern, Doublestroke & AMS Fonts** ([Knuth / dsrom / OFL](./libraries/pageboard-latex/src/commonMain/composeResources/files/tex/fonts/licences/)) - LaTeX mathematical typography.
 
 For complete license texts, copyright notices, and disclaimers, please see [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).

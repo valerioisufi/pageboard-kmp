@@ -54,19 +54,29 @@ abstract class ReleaseTask : DefaultTask() {
     @get:Input
     abstract val modules: MapProperty<String, Set<String>>
 
+    /** The directory of each module relative to the repository root. */
+    @get:Input
+    abstract val moduleDirs: MapProperty<String, String>
+
     /** What changed since the last release, or the reason it cannot be known. */
     protected class Changes(val before: String, val modules: List<ModuleChange>, val shared: List<String>)
+
+    private fun moduleDirAt(tag: String, module: String): String? =
+        listOf(moduleDirs.get().getValue(module), module).distinct()
+            .firstOrNull { gitOrNull("cat-file", "-e", "$tag:$it/build.gradle.kts") != null }
 
     protected fun changes(): Changes {
         val before = releaseBefore(release.get(), git("tag", "--list", "$RELEASE_TAG*").lines())
             ?: throw GradleException("No tag of a release before ${release.get()}: fetch the tags (git fetch --tags)")
         val names = modules.get().keys
+        val dirs = moduleDirs.get()
         // 0.1.0 published every module of its time at one version, without the file
         val recorded = gitOrNull("show", "$RELEASE_TAG$before:$MODULE_VERSIONS")
         val published = if (recorded != null) ModuleVersions.parse(before, recorded).published.filterKeys { it in names }
-        else names.filter { gitOrNull("cat-file", "-e", "$RELEASE_TAG$before:$it/build.gradle.kts") != null }.associateWith { before }
+        else names.filter { moduleDirAt("$RELEASE_TAG$before", it) != null }.associateWith { before }
         val changed = published.values.toSet().associateWith { version ->
-            ChangedPaths(git("diff", "--name-only", "--no-renames", "$RELEASE_TAG$version").lines().filter { it.isNotBlank() }, names)
+            val lines = git("diff", "--name-status", "-M", "-l0", "$RELEASE_TAG$version").lines().filter { it.isNotBlank() }
+            ChangedPaths(filterPureMoves(lines, dirs), dirs)
         }
         return Changes(
             before,
@@ -116,17 +126,23 @@ abstract class ReleaseTask : DefaultTask() {
     /** The sources a module compiles for iOS alone, as they were published. */
     private fun iosSourcesOf(module: ModuleChange): String {
         val tag = RELEASE_TAG + (module.publishedAt ?: return "")
-        return git("ls-tree", "-r", "--name-only", tag, "--", "${module.name}/src").lines()
+        val dir = moduleDirAt(tag, module.name) ?: return ""
+        return git("ls-tree", "-r", "--name-only", tag, "--", "$dir/src").lines()
             .filter { path -> IOS_SOURCES.containsMatchIn(path) }
             .joinToString("\n") { git("show", "$tag:$it") }
     }
 
     /** What breaks in the public API of a module since the release [version]. */
-    private fun breaksOf(module: String, version: String): List<ApiBreak> =
-        git("ls-tree", "-r", "--name-only", "$RELEASE_TAG$version", "--", "$module/api").lines().filter { it.endsWith(".api") }.flatMap { path ->
-            val now = repositoryRoot.get().file(path).asFile
-            apiBreaks(git("show", "$RELEASE_TAG$version:$path"), if (now.isFile) now.readText() else "")
+    private fun breaksOf(module: String, version: String): List<ApiBreak> {
+        val tag = "$RELEASE_TAG$version"
+        val oldDir = moduleDirAt(tag, module) ?: return emptyList()
+        val currentDir = moduleDirs.get().getValue(module)
+        return git("ls-tree", "-r", "--name-only", tag, "--", "$oldDir/api").lines().filter { it.endsWith(".api") }.flatMap { path ->
+            val relative = path.removePrefix("$oldDir/")
+            val now = repositoryRoot.get().file("$currentDir/$relative").asFile
+            apiBreaks(git("show", "$tag:$path"), if (now.isFile) now.readText() else "")
         }
+    }
 
     /** The files of [module] at [version] on Maven Central and their size: null when it is not there. */
     protected fun onCentral(module: String, version: String): Pair<Int, Long>? {
@@ -305,6 +321,8 @@ fun Project.registerReleaseTasks() {
     val versions = moduleVersions()
     val libraries = subprojects.filter { it.name.startsWith("pageboard-") && it.name != BOM }
     val graph = provider { libraries.associate { it.name to it.modulesItIsBuiltOn() } }
+    val rootDir = rootProject.layout.projectDirectory.asFile
+    val dirs = provider { libraries.associate { it.name to it.projectDir.relativeTo(rootDir).invariantSeparatorsPath } }
     val releaseDirectory = layout.buildDirectory.dir(RELEASE_DIRECTORY)
     val published = (versions.releasedModules.filter { name -> libraries.any { it.name == name } } + BOM).map { ":$it" }
 
@@ -315,6 +333,7 @@ fun Project.registerReleaseTasks() {
         release.set(versions.release)
         mavenGroup.set(providers.gradleProperty("GROUP"))
         modules.set(graph)
+        moduleDirs.set(dirs)
     }
 
     tasks.register("releasePlan", ReleasePlanTask::class.java) {

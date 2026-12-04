@@ -99,7 +99,9 @@ internal object NativeSources {
 }
 
 /** Where the paths changed between two commits belong. */
-internal class ChangedPaths(paths: Collection<String>, modules: Set<String>) {
+internal class ChangedPaths(paths: Collection<String>, moduleDirs: Map<String, String>) {
+    constructor(paths: Collection<String>, modules: Set<String>) : this(paths, modules.associateWith { it })
+
     /** The sources published that changed, for each module. */
     val ofModules: Map<String, List<String>>
 
@@ -109,10 +111,15 @@ internal class ChangedPaths(paths: Collection<String>, modules: Set<String>) {
     init {
         val owned = mutableMapOf<String, MutableList<String>>()
         val common = mutableListOf<String>()
+        val dirEntries = moduleDirs.entries.sortedByDescending { it.value.length }
+        val modules = moduleDirs.keys
         for (path in paths.sorted()) {
-            val module = path.substringBefore('/')
+            val match = dirEntries.firstOrNull { (_, dir) -> path.startsWith("$dir/") }
+                ?.let { it.key to path.removePrefix("${it.value}/") }
+                ?: moduleDirs.keys.firstOrNull { module -> path.startsWith("$module/") }
+                    ?.let { it to path.removePrefix("$it/") }
             when {
-                module in modules -> if (isPublished(path.substringAfter('/'))) owned.getOrPut(module) { mutableListOf() } += path
+                match != null -> if (isPublished(match.second)) owned.getOrPut(match.first) { mutableListOf() } += path
                 path.startsWith("native/") -> {
                     if (NOT_BUILT.none { it.containsMatchIn(path) }) {
                         val owners = NativeSources.ownersOf(path)
@@ -133,6 +140,34 @@ internal class ChangedPaths(paths: Collection<String>, modules: Set<String>) {
         val SHARED = setOf("build.gradle.kts", "settings.gradle.kts", "gradle/libs.versions.toml", "LICENSE", "THIRD_PARTY_LICENSES.md")
 
         fun isPublished(path: String): Boolean = UNPUBLISHED.none { it.containsMatchIn(path) }
+    }
+}
+
+/**
+ * Turns `git diff --name-status -M` lines into the changed paths, dropping 100%-identical directory
+ * moves from `<module>/` to `<moduleDirs[module]>/` or from `native/bridge/` to `native/bridges/`.
+ */
+internal fun filterPureMoves(nameStatusLines: List<String>, moduleDirs: Map<String, String>): List<String> = buildList {
+    for (line in nameStatusLines) {
+        if (line.isBlank()) continue
+        val parts = line.split('\t')
+        val status = parts[0]
+        when {
+            status == "R100" && parts.size >= 3 -> {
+                val oldPath = parts[1]
+                val newPath = parts[2]
+                val pureModuleMove = moduleDirs.any { (module, dir) ->
+                    (oldPath.startsWith("$module/") && newPath == "$dir/${oldPath.removePrefix("$module/")}") ||
+                        (oldPath.startsWith("$dir/") && newPath == "$module/${oldPath.removePrefix("$dir/")}")
+                }
+                val pureBridgeMove = oldPath.startsWith("native/bridge/") &&
+                    newPath.startsWith("native/bridges/") &&
+                    oldPath.substringAfterLast('/') == newPath.substringAfterLast('/')
+                if (!pureModuleMove && !pureBridgeMove) add(newPath)
+            }
+            (status.startsWith("R") || status.startsWith("C")) && parts.size >= 3 -> add(parts[2])
+            parts.size >= 2 -> add(parts[1])
+        }
     }
 }
 

@@ -40,7 +40,7 @@ tasks.register("checkPencilNotesVersion") {
     description = "Checks that the iOS application has the version of PencilNotes of gradle.properties"
     val version = providers.gradleProperty("PENCILNOTES_VERSION")
     val code = providers.gradleProperty("PENCILNOTES_VERSION_CODE")
-    val xcconfig = providers.fileContents(layout.projectDirectory.file("pencilnotes/iosApp/Configuration/Config.xcconfig")).asText
+    val xcconfig = providers.fileContents(layout.projectDirectory.file("apps/pencilnotes/iosApp/Configuration/Config.xcconfig")).asText
     doLast {
         fun setting(name: String) = xcconfig.get().lines().firstOrNull { it.startsWith("$name=") }?.substringAfter('=')?.trim()
         check(setting("MARKETING_VERSION") == version.get()) { "MARKETING_VERSION of Config.xcconfig is not PENCILNOTES_VERSION=${version.get()}" }
