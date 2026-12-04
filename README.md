@@ -1,7 +1,7 @@
 # Pageboard
 
 [![Check](https://github.com/valerioisufi/pageboard-kmp/actions/workflows/check.yml/badge.svg)](https://github.com/valerioisufi/pageboard-kmp/actions/workflows/check.yml)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.4.20-7f52ff?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.5.0-7f52ff?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 ![Platforms](https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20jvm-informational)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -54,7 +54,7 @@ written in the [changelog](CHANGELOG.md), but a minor version may break it.
 
 The libraries run on Android 10 (API 29) and later, on the desktop with Java 17 and later (macOS 13
 on Apple silicon and Intel, Linux with glibc 2.28 on x86_64 and arm64, Windows 10 on x86_64) and on
-iOS 15; an application needs Kotlin 2.4 or later. The desktop jars of the modules with native code
+iOS 15; an application needs Kotlin 2.5 or later. The desktop jars of the modules with native code
 carry the JNI libraries of the five desktop platforms (about 20 MB each). Material 3 is an alpha
 (`1.12.0-alpha03`): no stable release of it goes with Compose Multiplatform 1.12.
 
