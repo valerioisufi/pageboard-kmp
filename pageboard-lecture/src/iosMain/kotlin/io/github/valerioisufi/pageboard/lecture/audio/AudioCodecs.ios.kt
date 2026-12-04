@@ -16,7 +16,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 
-// The codecs of native/bridge/audio_bridge.c, linked statically (libpageboard_audio.a)
+// The codecs of native/bridges/audio/audio_bridge.c, linked statically (libpageboard_audio.a)
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual class OpusEncoder actual constructor(sampleRate: Int, bitrate: Int) {

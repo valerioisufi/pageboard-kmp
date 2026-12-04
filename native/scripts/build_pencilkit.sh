@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the PencilKit bridge (bridge/pencilkit_bridge.swift, the handwriting recognizer of the
+# Builds the PencilKit bridge (bridges/pencilkit/pencilkit_bridge.swift, the handwriting recognizer of the
 # systems 27) with the Swift compiler of Xcode:
 #   iphoneos, iphonesimulator: <out>/libpencilkit_bridge.a, a static library for cinterop
 #   darwin-aarch64, darwin-x86_64: <out>/libpencilkit_bridge.dylib, the JNI library (with
-#     bridge/pencilkit_bridge_jni.c, the JNI headers of JAVA_HOME)
+#     bridges/pencilkit/pencilkit_bridge_jni.c, the JNI headers of JAVA_HOME)
 #
 # Usage: native/scripts/build_pencilkit.sh <iphoneos|iphonesimulator|darwin-aarch64|darwin-x86_64> <out>
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 PLATFORM="${1:?usage: build_pencilkit.sh <platform> <out>}"
 OUT="${2:?usage: build_pencilkit.sh <platform> <out>}"
 NATIVE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BRIDGE="$NATIVE_DIR/bridge"
+BRIDGE="$NATIVE_DIR/bridges/pencilkit"
 
 # Gradle may run with a JDK-provided environment: make sure the Xcode toolchain is used
 unset CC CXX CFLAGS CXXFLAGS LDFLAGS SDKROOT

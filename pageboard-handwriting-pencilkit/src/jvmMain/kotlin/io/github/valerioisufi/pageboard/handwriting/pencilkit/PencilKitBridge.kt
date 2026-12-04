@@ -2,7 +2,7 @@ package io.github.valerioisufi.pageboard.handwriting.pencilkit
 
 import io.github.valerioisufi.pageboard.platform.JvmNativeLibraries
 
-/** The JNI library of the PencilKit bridge (`native/bridge/pencilkit_bridge_jni.c`), on macOS only. */
+/** The JNI library of the PencilKit bridge (`native/bridges/pencilkit/pencilkit_bridge_jni.c`), on macOS only. */
 internal object PencilKitBridge {
     val isLoaded: Boolean by lazy {
         System.getProperty("os.name").orEmpty().startsWith("Mac") &&

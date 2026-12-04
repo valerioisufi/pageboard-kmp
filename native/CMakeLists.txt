@@ -172,18 +172,18 @@ endfunction()
 # ==============================================================================
 if(PAGEBOARD_BUILD_JNI)
     add_library(ink_bridge SHARED
-        bridge/ink_bridge.cpp
-        bridge/ink_bridge_jni.cpp
+        bridges/ink/ink_bridge.cpp
+        bridges/ink/ink_bridge_jni.cpp
     )
     pageboard_configure_shared_library(ink_bridge)
 else()
     add_library(ink_bridge STATIC
-        bridge/ink_bridge.cpp
+        bridges/ink/ink_bridge.cpp
     )
 endif()
 
 target_include_directories(ink_bridge PUBLIC
-    bridge
+    bridges/ink
     ink
 )
 target_link_libraries(ink_bridge PRIVATE ink_core)
@@ -194,7 +194,7 @@ target_link_libraries(ink_bridge PRIVATE ink_core)
 # ==============================================================================
 if(PAGEBOARD_BUILD_JNI AND WIN32 AND NOT ANDROID)
     add_library(ink_recognizer_bridge SHARED
-        bridge/ink_recognizer_windows.cpp
+        bridges/windows-ink/ink_recognizer_windows.cpp
     )
     set_target_properties(ink_recognizer_bridge PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
     target_compile_options(ink_recognizer_bridge PRIVATE /EHsc)
@@ -208,7 +208,7 @@ endif()
 if(PAGEBOARD_BUILD_JNI AND APPLE AND NOT ANDROID)
     enable_language(OBJC)
     add_library(trackpad_bridge SHARED
-        bridge/trackpad_bridge_mac.m
+        bridges/canvas/trackpad_bridge_mac.m
     )
     target_compile_options(trackpad_bridge PRIVATE -fobjc-arc)
     target_link_libraries(trackpad_bridge PRIVATE "-framework AppKit")
@@ -216,7 +216,7 @@ if(PAGEBOARD_BUILD_JNI AND APPLE AND NOT ANDROID)
 
     # Audio files of other applications (import) and AAC (export) for the lecture assistant
     add_library(audio_codec_bridge SHARED
-        bridge/audio_codec_mac.c
+        bridges/lecture/audio_codec_mac.c
     )
     target_link_libraries(audio_codec_bridge PRIVATE "-framework AudioToolbox" "-framework CoreFoundation")
     pageboard_configure_shared_library(audio_codec_bridge)
@@ -315,8 +315,8 @@ if(EXISTS "${PAGEBOARD_PDFIUM_DIR}/include/fpdfview.h")
 
         # JNI shared library (desktop JVM / Android); libpdfium is shipped next to it
         add_library(pdfium_bridge SHARED
-            bridge/pdfium_bridge.cpp
-            bridge/pdfium_bridge_jni.cpp
+            bridges/pdfium/pdfium_bridge.cpp
+            bridges/pdfium/pdfium_bridge_jni.cpp
         )
         target_link_libraries(pdfium_bridge PRIVATE pdfium)
         pageboard_configure_shared_library(pdfium_bridge)
@@ -330,11 +330,11 @@ if(EXISTS "${PAGEBOARD_PDFIUM_DIR}/include/fpdfview.h")
     else()
         # Plain C API (iOS): PDFium itself is linked by the app as PDFium.xcframework
         add_library(pdfium_bridge STATIC
-            bridge/pdfium_bridge.cpp
+            bridges/pdfium/pdfium_bridge.cpp
         )
         target_include_directories(pdfium_bridge PRIVATE "${PAGEBOARD_PDFIUM_DIR}/include")
     endif()
-    target_include_directories(pdfium_bridge PUBLIC bridge)
+    target_include_directories(pdfium_bridge PUBLIC bridges/pdfium)
 endif()
 
 # ==============================================================================
@@ -364,7 +364,7 @@ if(PAGEBOARD_BUILD_JNI AND NOT ANDROID AND EXISTS "${PAGEBOARD_WHISPER_DIR}/incl
     endif()
     add_subdirectory("${PAGEBOARD_WHISPER_DIR}" whisper EXCLUDE_FROM_ALL)
 
-    add_library(whisper_bridge SHARED bridge/whisper_bridge_jni.cpp)
+    add_library(whisper_bridge SHARED bridges/lecture/whisper_bridge_jni.cpp)
     target_link_libraries(whisper_bridge PRIVATE whisper)
     pageboard_configure_shared_library(whisper_bridge)
 endif()
@@ -422,11 +422,11 @@ if(EXISTS "${PAGEBOARD_OPUS_DIR}/include/opus.h" AND EXISTS "${PAGEBOARD_AAC_DIR
     endif()
 
     if(PAGEBOARD_BUILD_JNI)
-        add_library(audio_bridge SHARED bridge/audio_bridge.c bridge/audio_bridge_jni.c)
+        add_library(audio_bridge SHARED bridges/audio/audio_bridge.c bridges/audio/audio_bridge_jni.c)
         pageboard_configure_shared_library(audio_bridge)
     else()
-        add_library(audio_bridge STATIC bridge/audio_bridge.c)
+        add_library(audio_bridge STATIC bridges/audio/audio_bridge.c)
     endif()
-    target_include_directories(audio_bridge PUBLIC bridge)
+    target_include_directories(audio_bridge PUBLIC bridges/audio)
     target_link_libraries(audio_bridge PRIVATE opus vo_aacenc)
 endif()

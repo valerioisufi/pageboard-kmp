@@ -17,7 +17,7 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 
-// The PencilKit bridge linked as a static library (native/bridge/pencilkit_bridge.swift)
+// The PencilKit bridge linked as a static library (native/bridges/pencilkit/pencilkit_bridge.swift)
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun pencilKitVersion(): Int = pk_bridge_version()

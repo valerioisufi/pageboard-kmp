@@ -23,8 +23,8 @@ val buildTouchObserverIos = listOf("iphoneos", "iphonesimulator").associateWith 
         description = "Builds the static library of the observer of the touches for $sdk"
         onlyIf { System.getProperty("os.name").lowercase().contains("mac") }
         inputs.files(
-            nativeDir.file("bridge/touch_observer.m"),
-            nativeDir.file("bridge/touch_observer.h"),
+            nativeDir.file("bridges/canvas/touch_observer.m"),
+            nativeDir.file("bridges/canvas/touch_observer.h"),
             nativeDir.file("scripts/build_touch_observer.sh")
         ).withPropertyName("bridge").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.property("appleToolchain", appleToolchainVersion())
@@ -52,7 +52,7 @@ kotlin {
     listOf(iosArm64() to "iphoneos", iosSimulatorArm64() to "iphonesimulator").forEach { (iosTarget, sdk) ->
         val interop = iosTarget.compilations.getByName("main").cinterops.create("touchobserver") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/touchobserver.def"))
-            includeDirs(nativeDir.dir("bridge"))
+            includeDirs(nativeDir.dir("bridges/canvas"))
             extraOpts("-libraryPath", layout.buildDirectory.dir("touchobserver/$sdk").get().asFile.absolutePath)
         }
         tasks.named(interop.interopProcessingTaskName) {

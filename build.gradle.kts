@@ -77,7 +77,7 @@ mapOf("iphoneos" to "ios-device-arm64", "iphonesimulator" to "ios-simulator-arm6
         environment("PAGEBOARD_AAC_DIR", aacSourceDir.get().asFile.absolutePath)
         inputs.files(
             fileTree(nativeSourcesDir) {
-                include("CMakeLists.txt", "bridge/**", "tex/src/**", "tex/port/**", "ink/ink/**", "external/**", "scripts/build_ios.sh")
+                include("CMakeLists.txt", "bridges/**", "tex/src/**", "tex/port/**", "ink/ink/**", "external/**", "scripts/build_ios.sh")
                 exclude("build/**")
             }
         ).withPropertyName("nativeSources").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -357,7 +357,7 @@ tasks.register<Exec>("buildDesktopNativeLibs") {
     if (!prebuilt) dependsOn(pdfium, extractWhisperSource, "extractOpusSource", "extractAacSource")
     inputs.files(
         fileTree(nativeSourcesDir) {
-            include("CMakeLists.txt", "bridge/**", "tex/src/**", "tex/port/**", "ink/ink/**", "ink/LICENSE", "external/**", "scripts/build_desktop.sh", "scripts/build_pencilkit.sh")
+            include("CMakeLists.txt", "bridges/**", "tex/src/**", "tex/port/**", "ink/ink/**", "ink/LICENSE", "external/**", "scripts/build_desktop.sh", "scripts/build_pencilkit.sh")
             include("iroh-bridge/**")
             exclude("build/**", "iroh-bridge/target/**")
         }

@@ -25,7 +25,7 @@ kotlin {
         // Google Ink C++ engine (native/scripts/build_ios.sh)
         val inkBridge = iosTarget.compilations.getByName("main").cinterops.create("inkbridge") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/inkbridge.def"))
-            includeDirs(nativeDir.dir("bridge"))
+            includeDirs(nativeDir.dir("bridges/ink"))
             extraOpts("-libraryPath", nativeDir.dir("build/ios/$sdk/lib").asFile.absolutePath)
         }
         tasks.named(inkBridge.interopProcessingTaskName) {

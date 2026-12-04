@@ -2,7 +2,7 @@ package io.github.valerioisufi.pageboard.lecture.audio
 
 
 
-/** JNI entry points of libaudio_bridge (native/bridge/audio_bridge_jni.c). */
+/** JNI entry points of libaudio_bridge (native/bridges/audio/audio_bridge_jni.c). */
 internal object AudioNative {
     val isAvailable: Boolean by lazy { runCatching { System.loadLibrary("audio_bridge") }.isSuccess }
 

@@ -16,7 +16,7 @@ kotlin {
         // by the application (see pdfium.def)
         val pdfium = iosTarget.compilations.getByName("main").cinterops.create("pdfium") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/pdfium.def"))
-            includeDirs(nativeDir.dir("bridge"))
+            includeDirs(nativeDir.dir("bridges/pdfium"))
             extraOpts("-libraryPath", nativeDir.dir("build/ios/$sdk/lib").asFile.absolutePath)
         }
         tasks.named(pdfium.interopProcessingTaskName) {

@@ -32,7 +32,7 @@ import platform.Foundation.NSURL
 
 /**
  * The audio files of other applications (m4a, mp3, wav, aiff, caf, flac...) decoded by Audio
- * Toolbox into the audio of the lectures (as on macOS, see `native/bridge/audio_codec_mac.c`).
+ * Toolbox into the audio of the lectures (as on macOS, see `native/bridges/lecture/audio_codec_mac.c`).
  */
 internal object AudioToolboxCodec : AudioCodec {
     private const val BLOCK_FRAMES = 16_384

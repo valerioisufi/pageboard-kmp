@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the observer of the touches of iOS (bridge/touch_observer.m) into a static library for
+# Builds the observer of the touches of iOS (bridges/canvas/touch_observer.m) into a static library for
 # cinterop: <out>/libtouch_observer.a.
 #
 # Usage: native/scripts/build_touch_observer.sh <iphoneos|iphonesimulator> <out>
@@ -8,7 +8,7 @@ set -euo pipefail
 PLATFORM="${1:?usage: build_touch_observer.sh <platform> <out>}"
 OUT="${2:?usage: build_touch_observer.sh <platform> <out>}"
 NATIVE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BRIDGE="$NATIVE_DIR/bridge"
+BRIDGE="$NATIVE_DIR/bridges/canvas"
 
 # Gradle may run with a JDK-provided environment: make sure the Xcode toolchain is used
 unset CC CXX CFLAGS CXXFLAGS LDFLAGS SDKROOT

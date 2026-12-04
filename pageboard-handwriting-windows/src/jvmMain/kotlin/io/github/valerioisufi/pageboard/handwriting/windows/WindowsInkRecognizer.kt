@@ -75,7 +75,7 @@ public class WindowsInkRecognizer : TextInkRecognizer {
     }
 }
 
-/** The JNI library of the ink of Windows (`native/bridge/ink_recognizer_windows.cpp`). */
+/** The JNI library of the ink of Windows (`native/bridges/windows-ink/ink_recognizer_windows.cpp`). */
 internal object WindowsInkBridge {
     val isLoaded: Boolean by lazy {
         System.getProperty("os.name").orEmpty().startsWith("Windows") &&

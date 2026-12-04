@@ -20,8 +20,8 @@ val buildPencilKitBridgeIos = listOf("iphoneos", "iphonesimulator").associateWit
         description = "Builds the static library of the PencilKit bridge for $sdk"
         onlyIf { System.getProperty("os.name").lowercase().contains("mac") }
         inputs.files(
-            nativeDir.file("bridge/pencilkit_bridge.swift"),
-            nativeDir.file("bridge/pencilkit_bridge.h"),
+            nativeDir.file("bridges/pencilkit/pencilkit_bridge.swift"),
+            nativeDir.file("bridges/pencilkit/pencilkit_bridge.h"),
             nativeDir.file("scripts/build_pencilkit.sh")
         ).withPropertyName("bridge").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.property("appleToolchain", appleToolchainVersion())
@@ -36,7 +36,7 @@ kotlin {
     listOf(iosArm64() to "iphoneos", iosSimulatorArm64() to "iphonesimulator").forEach { (iosTarget, sdk) ->
         val interop = iosTarget.compilations.getByName("main").cinterops.create("pencilkitbridge") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/pencilkitbridge.def"))
-            includeDirs(nativeDir.dir("bridge"))
+            includeDirs(nativeDir.dir("bridges/pencilkit"))
             extraOpts("-libraryPath", layout.buildDirectory.dir("pencilkit/$sdk").get().asFile.absolutePath)
         }
         tasks.named(interop.interopProcessingTaskName) {

@@ -2,7 +2,7 @@ package io.github.valerioisufi.pageboard.model
 
 /**
  * Brush families supported by the stroke engine. [nativeId] matches `InkBrushFamily` in
- * `native/bridge/ink_bridge.h`.
+ * `native/bridges/ink/ink_bridge.h`.
  */
 public enum class StrokeTool(public val nativeId: Int) {
     PRESSURE_PEN(0),

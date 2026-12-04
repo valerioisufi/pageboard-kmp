@@ -16,7 +16,7 @@ kotlin {
         // The audio codecs, libopus and vo-aacenc (native/scripts/build_ios.sh)
         val audio = iosTarget.compilations.getByName("main").cinterops.create("audiobridge") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/audiobridge.def"))
-            includeDirs(nativeDir.dir("bridge"))
+            includeDirs(nativeDir.dir("bridges/audio"))
             extraOpts("-libraryPath", nativeDir.dir("build/ios/$sdk/lib").asFile.absolutePath)
         }
         tasks.named(audio.interopProcessingTaskName) {

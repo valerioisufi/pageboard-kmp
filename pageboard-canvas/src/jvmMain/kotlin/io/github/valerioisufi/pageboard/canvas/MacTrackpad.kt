@@ -7,7 +7,7 @@ import java.awt.EventQueue
 /**
  * Gestures of a macOS trackpad that AWT does not deliver to Java: the phases of the two-finger
  * scroll (fingers put down or lifted, inertia of the system), which the mouse wheel events do not
- * carry, and the pinch. An event monitor of the application (`native/bridge/trackpad_bridge_mac.m`)
+ * carry, and the pinch. An event monitor of the application (`native/bridges/canvas/trackpad_bridge_mac.m`)
  * reports them to the listeners on the event dispatch thread, the phases of the scroll just before
  * the scroll events of the same gesture.
  */
