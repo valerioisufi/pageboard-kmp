@@ -14,6 +14,7 @@ import io.github.valerioisufi.pageboard.sync.ResourceFiles
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
+import kotlin.concurrent.Volatile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -67,18 +68,26 @@ class LanSyncTest {
     /** The discovery of a device on [network]; [reaches] false: its announcements and the others' get lost. */
     private class FakeDiscovery(private val network: FakeNetwork, private val reaches: Boolean = true) : LanDiscovery {
         private var name: String? = null
+        private val pendingNewAddress = MutableStateFlow(false)
+        private val announcementCount = MutableStateFlow(0)
 
         /** Whether the next [refresh] finds a new address; the announcements made. */
-        var newAddress = false
-        var announcements = 0
+        var newAddress: Boolean
+            get() = pendingNewAddress.value
+            set(value) {
+                pendingNewAddress.value = value
+            }
+        val announcements: Int
+            get() = announcementCount.value
 
         /** Whether its announcement stays as it is on the network (an old address left there). */
+        @Volatile
         var frozen = false
 
-        override suspend fun refresh(): Boolean = newAddress.also { newAddress = false }
+        override suspend fun refresh(): Boolean = pendingNewAddress.compareAndSet(expect = true, update = false)
 
         override suspend fun advertise(name: String, port: Int, attributes: Map<String, String>) {
-            announcements++
+            announcementCount.update { it + 1 }
             if (!reaches || frozen) return
             this.name = name
             network.announced.update { it + (name to LanService(name, "127.0.0.1", port, attributes)) }
@@ -144,7 +153,8 @@ class LanSyncTest {
                     (it.failure?.let { failure -> ", ${it.failures} failures: $failure" } ?: "")
             }.toString()
             val listening = if (!::transport.isInitialized) "" else if (transport.isListening) ", listening on ${transport.boundPort}" else ", not listening"
-            return "${describe(name, engine)}$listening, knows $known"
+            val announced = if (!::discovery.isInitialized) "" else ", ${discovery.announcements} announcements"
+            return "${describe(name, engine)}$listening$announced, knows $known"
         }
     }
 
@@ -195,14 +205,20 @@ class LanSyncTest {
     fun aDeviceStartedAgainIsConnectedAgainWithoutBeingFoundAgain() = lanTest { scope ->
         val network = FakeNetwork()
         val (ada, bob) = listOf("ada", "bob").map { Device(it, scope, network) }
-        val port = LanTransport(scope, 0).let { free -> free.start().also { free.close() } }
         ada.goOnline()
-        bob.goOnline(port)
+        bob.goOnline()
+        val port = bob.transport.boundPort
         val document = ada.store.createDocument("Lab")
         val invitation = assertNotNull(ada.engine.invite(document.id, "Lab"))
         ada.lan.announce()
         bob.lan.join(invitation)
         bob.awaitSame(document.id, ada)
+        // Wait until Ada has observed Bob's post-join announcement (with the document tag)
+        // before Bob goes offline and his entry is removed from the conflating network flow.
+        val bobId = bob.store.replicaId()
+        awaitThat("Ada knows Bob shares the document", { ada.describe() }) {
+            ada.lan.devices.value.any { it.id == bobId && it.shared }
+        }
 
         // Bob starts again on the same port (held by the connections just closed), but this time
         // its announcement and the ones of the others get lost: Ada connects to where it was
@@ -247,7 +263,8 @@ class LanSyncTest {
 
     @Test
     fun aDocumentAnnouncedOnceIsNotAnnouncedAgainUnlessChangedOrForced() = lanTest { scope ->
-        val ada = Device("ada", scope, FakeNetwork())
+        val network = FakeNetwork()
+        val ada = Device("ada", scope, network)
         ada.goOnline()
         val before = ada.discovery.announcements
         ada.lan.announce()
@@ -257,12 +274,17 @@ class LanSyncTest {
         val document = ada.store.createDocument("Lab")
         assertNotNull(ada.engine.invite(document.id, "Lab"))
         ada.lan.announce()
-        awaitThat("Ada announced the shared document once", { ada.describe() }) { ada.discovery.announcements == before + 1 }
+        assertNotNull(network.announced.value[ada.store.replicaId()]?.attributes?.get("t0"))
+        val afterShare = ada.discovery.announcements
+        // invite() writes the document key and the invitation grant separately, so the background
+        // sharingChanged collector may announce once (coalesced) or twice before announce() finishes.
+        assertTrue(afterShare in (before + 1)..(before + 2), "Expected 1 or 2 announcements after sharing, got ${afterShare - before}")
         ada.lan.announce()
-        assertEquals(before + 1, ada.discovery.announcements)
+        ada.lan.announce()
+        assertEquals(afterShare, ada.discovery.announcements)
 
         ada.lan.refresh(networkChanged = true)
-        assertEquals(before + 2, ada.discovery.announcements)
+        assertEquals(afterShare + 1, ada.discovery.announcements)
         ada.goOffline()
     }
 
