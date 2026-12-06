@@ -1,18 +1,18 @@
 package io.github.valerioisufi.pageboard.sync.iroh
 
+import io.github.valerioisufi.pageboard.sync.protocol.Route
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
-import kotlinx.coroutines.flow.first
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 
 /** Two endpoints meeting through a relay, as devices on different networks do. */
 class IrohRelayTest {
-    private val bridge = assertNotNull(irohBridge, "the iroh bridge of this platform is missing")
 
     /**
      * The relay of the tests (`dev_relay`, plain HTTP on the loopback) while [body] runs; with
@@ -33,26 +33,27 @@ class IrohRelayTest {
 
     @Test
     fun twoEndpointsMeetThroughTheirRelayByIdentifierOnly() = withRelay { relay ->
-        val first = bridge.bind(ByteArray(32) { 1 }, relays = relay, token = "", alpn = ALPN)
-        val second = bridge.bind(ByteArray(32) { 2 }, relays = relay, token = "", alpn = ALPN)
-        try {
-            val address = assertNotNull(bridge.address(second, 10_000))
-            assertTrue(relay in address, address)
-            // What a device learns of another one: its identifier and its relay, no direct address
-            val learned = address.split(' ').filter { ':' !in it || "://" in it }.joinToString(" ")
-            val opened = bridge.connect(first, learned, 15_000)
-            assertTrue(opened > 0, bridge.lastError())
-            val accepted = bridge.accept(second, 15_000)
-            assertTrue(accepted > 0, bridge.lastError())
-            val out = bridge.openStream(opened)
-            val frame = ByteArray(300_000) { 7 }
-            assertEquals(IrohBridge.SENT, bridge.send(out, frame, 5_000))
-            val back = bridge.acceptStream(accepted, 5_000)
-            assertContentEquals(frame, bridge.receive(back, 10_000))
-            assertNotEquals(IrohBridge.PATH_NONE, bridge.pathKind(opened))
-        } finally {
-            bridge.closeEndpoint(first)
-            bridge.closeEndpoint(second)
+        irohSyncTest { scope ->
+            val first = IrohTransport(scope, IrohSecret.generate(), RelayConfig(listOf(relay)))
+            val second = IrohTransport(scope, IrohSecret.generate(), RelayConfig(listOf(relay)))
+            try {
+                first.start()
+                val address = second.start(timeoutMs = 10_000)
+                assertTrue(relay in address, address)
+                // What a device learns of another one: its identifier and its relay, no direct address
+                val learned = address.split(' ').filter { ':' !in it || "://" in it }.joinToString(" ")
+                val outgoing = first.connect(learned)
+                val frame = ByteArray(300_000) { 7 }
+                outgoing.send(frame)
+                val incoming = second.incoming.first()
+                assertContentEquals(frame, incoming.receive())
+                assertNotEquals(Route.UNKNOWN, outgoing.route)
+                outgoing.close()
+                incoming.close()
+            } finally {
+                first.close()
+                second.close()
+            }
         }
     }
 
@@ -80,6 +81,7 @@ class IrohRelayTest {
     fun aRelayWithATokenAdmitsTheDevicesGivingIt() = withRelay(token = "secret of the relay") { relay ->
         irohSyncTest { scope ->
             fun transport(token: String?) = IrohTransport(scope, IrohSecret.generate(), RelayConfig(listOf(relay), token), connectTimeoutMs = 3_000)
+
             /** The address of [transport] as the others learn it: its identifier and its relay. */
             suspend fun learned(transport: IrohTransport) =
                 transport.start().split(' ').filter { ':' !in it || "://" in it }.joinToString(" ")
@@ -119,9 +121,5 @@ class IrohRelayTest {
                 devicesNeverOnlineTogetherMeetThroughTheStore(scope, RelayConfig(listOf(relay), "secret of the relay"), store)
             }
         }
-    }
-
-    private companion object {
-        const val ALPN = "pageboard/test"
     }
 }

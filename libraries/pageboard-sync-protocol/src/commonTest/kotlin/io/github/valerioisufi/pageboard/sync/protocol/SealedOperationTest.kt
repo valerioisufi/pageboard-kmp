@@ -80,9 +80,9 @@ class SealedOperationTest {
     @OptIn(ExperimentalSerializationApi::class)
     @Test
     fun theFirstFrameAndTheSealedOperationsKeepTheirForm() {
-        val frame = OpenFrame(PROTOCOL_VERSION, key.tag)
-        assertEquals(frame, OpenFrame.decode(frame.encode()))
-        assertEquals(null, OpenFrame.decode(byteArrayOf(1, 2, 3)))
+        val frame = WireHello(tag = key.tag)
+        assertEquals(frame, WireHello.decode(frame.encode()))
+        assertEquals(null, WireHello.decode(byteArrayOf(1, 2, 3)))
         val sealed = OperationSeal(key).seal("ada", 7, proof)
         val read = Cbor.decodeFromByteArray(SealedOperation.serializer(), Cbor.encodeToByteArray(SealedOperation.serializer(), sealed))
         assertContentEquals(content, OperationSeal(key).open(read).content)

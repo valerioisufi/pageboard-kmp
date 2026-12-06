@@ -2,14 +2,13 @@ plugins {
     id("pageboard.kmp.library")
 }
 
-description = "Synchronization of Pageboard documents on the local network: TCP transport, mDNS discovery"
+description = "Local network peer discovery for Pageboard synchronization (mDNS / DNS-SD)"
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":pageboard-sync"))
             implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.ktor.network)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

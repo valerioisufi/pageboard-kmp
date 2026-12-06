@@ -11,6 +11,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
+import io.github.valerioisufi.pageboard.sync.protocol.cborNestsWithin
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

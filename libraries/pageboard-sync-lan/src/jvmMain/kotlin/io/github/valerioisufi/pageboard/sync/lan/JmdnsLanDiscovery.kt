@@ -77,7 +77,7 @@ public class JmdnsLanDiscovery internal constructor(
             responder.value = null
             bound = now
             responder.value = createOn(now)
-            // Announced again by the caller ([LanSync]), and here for whoever does not
+            // Announced again by the caller, and here for whoever does not
             val announcement = announced
             responder.value?.let { if (announcement != null) announceOn(it, announcement) }
             true

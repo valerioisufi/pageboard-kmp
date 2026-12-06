@@ -4,6 +4,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
+import io.github.valerioisufi.pageboard.sync.protocol.cborNestsWithin
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

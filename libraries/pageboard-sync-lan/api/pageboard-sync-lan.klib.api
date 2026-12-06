@@ -198,34 +198,36 @@ final class io.github.valerioisufi.pageboard.sync.lan/LanService { // io.github.
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LanService.toString|toString(){}[0]
 }
 
-final class io.github.valerioisufi.pageboard.sync.lan/LanSync : io.github.valerioisufi.pageboard.sync/SyncNetwork { // io.github.valerioisufi.pageboard.sync.lan/LanSync|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.sync/SyncEngine, io.github.valerioisufi.pageboard.sync.lan/LanDiscovery, kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/Function0<kotlin/String>, io.github.valerioisufi.pageboard.sync.lan/LanTransport = ..., kotlin/Long = ..., kotlin/Long = ...) // io.github.valerioisufi.pageboard.sync.lan/LanSync.<init>|<init>(io.github.valerioisufi.pageboard.sync.SyncEngine;io.github.valerioisufi.pageboard.sync.lan.LanDiscovery;kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.Function0<kotlin.String>;io.github.valerioisufi.pageboard.sync.lan.LanTransport;kotlin.Long;kotlin.Long){}[0]
+final class io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement { // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Int, kotlin/Int, kotlin/String = ...) // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int;kotlin.Int;kotlin.String){}[0]
 
-    final val devices // io.github.valerioisufi.pageboard.sync.lan/LanSync.devices|{}devices[0]
-        final fun <get-devices>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.sync.lan/LanDevice>> // io.github.valerioisufi.pageboard.sync.lan/LanSync.devices.<get-devices>|<get-devices>(){}[0]
-    final val problems // io.github.valerioisufi.pageboard.sync.lan/LanSync.problems|{}problems[0]
-        final fun <get-problems>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.sync.lan/DiscoveryProblem>> // io.github.valerioisufi.pageboard.sync.lan/LanSync.problems.<get-problems>|<get-problems>(){}[0]
+    final val endpointId // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.endpointId|{}endpointId[0]
+        final fun <get-endpointId>(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.endpointId.<get-endpointId>|<get-endpointId>(){}[0]
+    final val host // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.host|{}host[0]
+        final fun <get-host>(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.host.<get-host>|<get-host>(){}[0]
+    final val name // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.name|{}name[0]
+        final fun <get-name>(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.name.<get-name>|<get-name>(){}[0]
+    final val port // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.port|{}port[0]
+        final fun <get-port>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.port.<get-port>|<get-port>(){}[0]
+    final val wireVersion // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.wireVersion|{}wireVersion[0]
+        final fun <get-wireVersion>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.wireVersion.<get-wireVersion>|<get-wireVersion>(){}[0]
 
-    final suspend fun announce() // io.github.valerioisufi.pageboard.sync.lan/LanSync.announce|announce(){}[0]
-    final suspend fun check(kotlin/Long = ...): io.github.valerioisufi.pageboard.sync.lan/LanCheck // io.github.valerioisufi.pageboard.sync.lan/LanSync.check|check(kotlin.Long){}[0]
-    final suspend fun join(io.github.valerioisufi.pageboard.sync.protocol/Invitation) // io.github.valerioisufi.pageboard.sync.lan/LanSync.join|join(io.github.valerioisufi.pageboard.sync.protocol.Invitation){}[0]
-    final suspend fun refresh(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.lan/LanSync.refresh|refresh(kotlin.Boolean){}[0]
-    final suspend fun start() // io.github.valerioisufi.pageboard.sync.lan/LanSync.start|start(){}[0]
-    final suspend fun stop() // io.github.valerioisufi.pageboard.sync.lan/LanSync.stop|stop(){}[0]
-}
+    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.component1|component1(){}[0]
+    final fun component2(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.component4|component4(){}[0]
+    final fun component5(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.copy|copy(kotlin.String;kotlin.String;kotlin.Int;kotlin.Int;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.hashCode|hashCode(){}[0]
+    final fun toIrohAddress(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.toIrohAddress|toIrohAddress(){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.toString|toString(){}[0]
+    final fun toTxtAttributes(): kotlin.collections/Map<kotlin/String, kotlin/String> // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.toTxtAttributes|toTxtAttributes(){}[0]
 
-final class io.github.valerioisufi.pageboard.sync.lan/LanTransport : io.github.valerioisufi.pageboard.sync.protocol/SyncTransport { // io.github.valerioisufi.pageboard.sync.lan/LanTransport|null[0]
-    constructor <init>(kotlinx.coroutines/CoroutineScope, kotlin/Int = ...) // io.github.valerioisufi.pageboard.sync.lan/LanTransport.<init>|<init>(kotlinx.coroutines.CoroutineScope;kotlin.Int){}[0]
+    final object Companion { // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.Companion|null[0]
+        final const val MAX_NAME_LENGTH // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.Companion.MAX_NAME_LENGTH|{}MAX_NAME_LENGTH[0]
+            final fun <get-MAX_NAME_LENGTH>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.Companion.MAX_NAME_LENGTH.<get-MAX_NAME_LENGTH>|<get-MAX_NAME_LENGTH>(){}[0]
 
-    final val incoming // io.github.valerioisufi.pageboard.sync.lan/LanTransport.incoming|{}incoming[0]
-        final fun <get-incoming>(): kotlinx.coroutines.flow/Flow<io.github.valerioisufi.pageboard.sync.protocol/SyncChannel> // io.github.valerioisufi.pageboard.sync.lan/LanTransport.incoming.<get-incoming>|<get-incoming>(){}[0]
-
-    final fun close() // io.github.valerioisufi.pageboard.sync.lan/LanTransport.close|close(){}[0]
-    final suspend fun connect(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/SyncChannel // io.github.valerioisufi.pageboard.sync.lan/LanTransport.connect|connect(kotlin.String){}[0]
-    final suspend fun start(): kotlin/Int // io.github.valerioisufi.pageboard.sync.lan/LanTransport.start|start(){}[0]
-
-    final object Companion { // io.github.valerioisufi.pageboard.sync.lan/LanTransport.Companion|null[0]
-        final const val NAME // io.github.valerioisufi.pageboard.sync.lan/LanTransport.Companion.NAME|{}NAME[0]
-            final fun <get-NAME>(): kotlin/String // io.github.valerioisufi.pageboard.sync.lan/LanTransport.Companion.NAME.<get-NAME>|<get-NAME>(){}[0]
+        final fun fromService(io.github.valerioisufi.pageboard.sync.lan/LanService): io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement? // io.github.valerioisufi.pageboard.sync.lan/LocalPeerAnnouncement.Companion.fromService|fromService(io.github.valerioisufi.pageboard.sync.lan.LanService){}[0]
     }
 }

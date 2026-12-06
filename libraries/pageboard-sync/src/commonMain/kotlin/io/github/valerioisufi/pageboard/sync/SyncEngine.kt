@@ -32,10 +32,10 @@ import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
 import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
-import io.github.valerioisufi.pageboard.sync.protocol.OpenFrame
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
 import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
+import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
@@ -45,7 +45,6 @@ import io.github.valerioisufi.pageboard.sync.protocol.Grant
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.Route
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
-import io.github.valerioisufi.pageboard.sync.protocol.SecureChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
@@ -136,9 +135,8 @@ public enum class JoinStatus { LOOKING_FOR_OWNER, WAITING_APPROVAL, ADMITTED, RE
  * (see [OpenDocument.compact]).
  *
  * The documents are changed through their [OpenDocuments] session, open in an editor or not;
- * the connections come from any [SyncTransport] and are encrypted with the key of their document
- * ([SecureChannel]). The documents received from the other devices are stored in the folder
- * [receivedFolder] gives.
+ * the connections come from any [SyncTransport] (encrypted and authenticated by QUIC/TLS 1.3 and MLS).
+ * The documents received from the other devices are stored in the folder [receivedFolder] gives.
  *
  * [scope] runs the connections (a supervisor scope: a connection failing does not stop the
  * others). A connection with nothing to send says it is still there every [keepAliveMs]; one the
@@ -967,16 +965,17 @@ public class SyncEngine(
             }
         }
         try {
-            val open = receiveLive(channel, OpenFrame.MAX_SIZE)?.let(OpenFrame::decode) ?: return@launch
-            if (open.protocol != PROTOCOL_VERSION) {
-                otherVersion.value = true
-                return@launch
-            }
+            val open = receiveLive(channel, WireHello.MAX_SIZE)?.let(WireHello::decode) ?: return@launch
             val (match, access) = matchOf(open.tag) ?: return@launch
             // A device joins through the owner only
             if (match is TagMatch.Joining) return@launch
-            val secure = SecureChannel.of(channel, match.key)
-            run(Link(secure, match, opened = false, access), if (access === sharing) acquire(match.documentId) else null, known)
+            val localHello = WireHello(tag = match.key.tag)
+            channel.send(localHello.encode())
+            if (localHello.negotiate(open) == null) {
+                otherVersion.value = true
+                return@launch
+            }
+            run(Link(channel, match, opened = false, access), if (access === sharing) acquire(match.documentId) else null, known)
         } catch (_: SyncException) {
             // Refused or lost before it started
         } catch (e: CancellationException) {
@@ -996,9 +995,15 @@ public class SyncEngine(
     public fun connect(channel: SyncChannel, documentId: String, key: DocumentKey): Job = scope.launch {
         try {
             val (match, access) = matchOf(key.tag)?.takeIf { it.first.documentId == documentId } ?: return@launch
-            channel.send(OpenFrame(PROTOCOL_VERSION, key.tag).encode())
-            val secure = SecureChannel.of(channel, key)
-            run(Link(secure, match, opened = true, access), if (access === sharing) acquire(documentId) else null)
+            val localHello = WireHello(tag = key.tag)
+            channel.send(localHello.encode())
+            val remoteHello = receiveLive(channel, WireHello.MAX_SIZE)?.let(WireHello::decode) ?: return@launch
+            if (remoteHello.tag != key.tag) return@launch
+            if (localHello.negotiate(remoteHello) == null) {
+                otherVersion.value = true
+                return@launch
+            }
+            run(Link(channel, match, opened = true, access), if (access === sharing) acquire(documentId) else null)
         } catch (_: SyncException) {
             // Refused or lost before it started
         } catch (e: CancellationException) {
@@ -1499,6 +1504,10 @@ public class SyncEngine(
 
     private suspend fun onHello(link: Link, hello: Hello) {
         if (link.peerHello != null) return
+        if (hello.device == device) {
+            link.channel.close()
+            return
+        }
         // Who it says it is, proven: it signed the challenge of this connection
         if (!DeviceIdentity.verify(hello.device, helloProof(link.nonce, link.tag, hello.device), hello.proof)) {
             link.channel.close()

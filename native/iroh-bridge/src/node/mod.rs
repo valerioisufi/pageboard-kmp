@@ -100,10 +100,6 @@ impl NodeState {
     fn runtime(&self) -> &Runtime {
         self.runtime.as_ref().expect("node runtime")
     }
-
-    fn emit(&self, event: NodeEventRaw) {
-        let _ = self.events_tx.try_send(event);
-    }
 }
 
 static NODES: LazyLock<Mutex<HashMap<u64, Arc<NodeState>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -162,7 +158,7 @@ fn register_stream(node: &Arc<NodeState>, mut send: SendStream, mut recv: RecvSt
             if send.write_all(&length).await.is_err() || send.write_all(&frame).await.is_err() {
                 if let Some(state) = weak_writer.upgrade() {
                     state.streams.lock().unwrap().remove(&stream_id);
-                    state.emit(NodeEventRaw::stream_closed(stream_id));
+                    let _ = state.events_tx.send(NodeEventRaw::stream_closed(stream_id)).await;
                 }
                 return;
             }
@@ -197,7 +193,7 @@ fn register_stream(node: &Arc<NodeState>, mut send: SendStream, mut recv: RecvSt
         }
         if let Some(state) = weak_reader.upgrade() {
             state.streams.lock().unwrap().remove(&stream_id);
-            state.emit(NodeEventRaw::stream_closed(stream_id));
+            let _ = state.events_tx.send(NodeEventRaw::stream_closed(stream_id)).await;
         }
     });
 
@@ -221,14 +217,14 @@ fn register_connection(node: &Arc<NodeState>, connection: Connection, slot: Opti
                 Ok((send, recv)) => {
                     let Some(state) = weak_node.upgrade() else { break };
                     let stream_id = register_stream(&state, send, recv);
-                    state.emit(NodeEventRaw::incoming_stream(conn_id, stream_id));
+                    let _ = state.events_tx.send(NodeEventRaw::incoming_stream(conn_id, stream_id)).await;
                 }
                 Err(_) => break,
             }
         }
         if let Some(state) = weak_node.upgrade() {
             state.connections.lock().unwrap().remove(&conn_id);
-            state.emit(NodeEventRaw::connection_closed(conn_id));
+            let _ = state.events_tx.send(NodeEventRaw::connection_closed(conn_id)).await;
         }
     });
     let entry = Arc::new(NodeConnection {
@@ -329,7 +325,7 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
                 }
                 let remote_id = connection.remote_id().to_string();
                 let conn_id = register_connection(&state, connection, Some(NodeIncomingSlot(count)));
-                state.emit(NodeEventRaw::incoming_connection(conn_id, remote_id));
+                let _ = state.events_tx.send(NodeEventRaw::incoming_connection(conn_id, remote_id)).await;
             });
         }
     });

@@ -4,27 +4,67 @@ import io.github.valerioisufi.pageboard.sync.InternetSync
 import io.github.valerioisufi.pageboard.sync.MailboxStore
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
-import kotlinx.coroutines.CoroutineScope
+import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
+import kotlinx.coroutines.CoroutineScope
 
 /**
- * The synchronization over the internet with iroh, for an application to give the modules
- * showing it ([InternetSync]): an [IrohSync] with the key of the connections of this device
- * ([IrohSecret.ofThisDevice]).
+ * Unified local-network and internet synchronization provider backed by iroh (`IrohSync`).
  */
 @ExperimentalSyncApi
 public object IrohInternet : InternetSync {
     override val isAvailable: Boolean get() = IrohTransport.isAvailable
 
     /**
-     * The network of [engine] through [relay] (its address: `https://` when it gives none;
-     * several separated by spaces), with the access [token]; without [relay], the public relays
-     * of n0 ([RelayConfig.N0_PUBLIC], rate-limited, for trying).
+     * Builds an internet-enabled [SyncNetwork] over [relay] with [token], enforcing
+     * [IrohTransport.PRE_AUTH_MAX_FRAME] prior to `WireHello` negotiation.
      */
     override fun network(engine: SyncEngine, scope: CoroutineScope, relay: String, token: String): SyncNetwork =
-        IrohSync(engine, IrohTransport(scope, IrohSecret.ofThisDevice(), relays(relay, token)), scope)
+        unifiedNetwork(
+            engine = engine,
+            scope = scope,
+            discovery = null,
+            deviceName = { "" },
+            relaysEnabled = true,
+            relay = relay,
+            token = token,
+            firstDelayMs = 3_000L
+        )
 
-    /** The store [store] beside the relay [relay]; `null` without one, or with the public relays of n0 (they have none). */
+    /**
+     * Builds a single unified [IrohSync] instance covering both LAN ([discovery]) and internet
+     * relays (when [relaysEnabled] is true, else `RelayConfig.NONE`).
+     */
+    public fun unifiedNetwork(
+        engine: SyncEngine,
+        scope: CoroutineScope,
+        discovery: LanDiscovery? = null,
+        deviceName: () -> String = { "" },
+        relaysEnabled: Boolean = false,
+        relay: String = "",
+        token: String = "",
+        firstDelayMs: Long = 0L
+    ): IrohSync {
+        val config = if (relaysEnabled) relays(relay, token) else RelayConfig.NONE
+        val transport = IrohTransport(
+            scope = scope,
+            secret = IrohSecret.ofThisDevice(),
+            relays = config,
+            connectTimeoutMs = 15_000L,
+            alpn = IrohTransport.ALPN,
+            initialMaxFrame = IrohTransport.PRE_AUTH_MAX_FRAME
+        )
+        return IrohSync(
+            engine = engine,
+            transport = transport,
+            scope = scope,
+            firstDelayMs = firstDelayMs,
+            discovery = discovery,
+            deviceName = deviceName
+        )
+    }
+
+    /** The store [store] beside the relay [relay]; `null` without one, or with the public relays of n0. */
     override fun mailboxStore(scope: CoroutineScope, relay: String, token: String, store: String): MailboxStore? {
         val relays = relays(relay, token)
         if (store.isBlank() || relays == RelayConfig.N0_PUBLIC) return null

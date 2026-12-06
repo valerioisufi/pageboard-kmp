@@ -1,7 +1,7 @@
 package io.github.valerioisufi.pageboard.sync.lan
 
 /**
- * A device of the local network as this one sees it (see [LanSync.devices]): what it announces,
+ * A device of the local network as this one sees it: what it announces,
  * whether it shares something with this device, whether the connections to it work.
  *
  * What it announces comes from the other device and is not trusted: its [name] is only shown,
@@ -29,7 +29,7 @@ public data class LanDevice(
 )
 
 /**
- * The result of [LanSync.check]: what works on the local network and what does not, for this
+ * The result of checking local network discovery and reachability: what works and what does not, for this
  * device and for the others.
  */
 public data class LanCheck(

@@ -28,7 +28,7 @@ internal fun ConnectionMeasure.with(
     isDirect = stats?.isDirect ?: isDirect
 )
 
-/** The bytes of a connection and the path it takes now, read from the bridge. */
+/** The bytes of a connection and the path it takes now, read from the native node. */
 internal class LinkStats(
     val relaySent: Long,
     val relayReceived: Long,
@@ -38,11 +38,19 @@ internal class LinkStats(
     val isDirect: Boolean
 ) {
     companion object {
-        /** The statistics of [connection], `null` once it is closed. */
-        fun of(bridge: IrohBridge, connection: Long): LinkStats? {
-            val values = bridge.stats(connection)?.takeIf { it.size >= 5 } ?: return null
-            val direct = bridge.pathKind(connection) == IrohBridge.PATH_DIRECT
-            return LinkStats(values[0], values[1], values[2], values[3], values[4], direct)
+        /** The statistics of [connection] on [node], or `null` once closed. */
+        fun of(bridge: SyncNativeBridge, node: Long, connection: Long): LinkStats? {
+            if (node <= 0L || connection <= 0L) return null
+            val reply = bridge.command(node, CommandCbor(t = "connection_stats", connId = connection))
+            if (!reply.ok) return null
+            return LinkStats(
+                relaySent = reply.relaySent ?: 0L,
+                relayReceived = reply.relayReceived ?: 0L,
+                directSent = reply.directSent ?: 0L,
+                directReceived = reply.directReceived ?: 0L,
+                rttMs = reply.rttMs ?: 0L,
+                isDirect = reply.pathKind == 1
+            )
         }
     }
 }

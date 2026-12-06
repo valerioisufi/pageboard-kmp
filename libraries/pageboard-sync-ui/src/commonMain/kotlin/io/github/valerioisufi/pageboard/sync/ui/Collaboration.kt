@@ -34,9 +34,11 @@ import io.github.valerioisufi.pageboard.sync.protocol.Grant
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
 import io.github.valerioisufi.pageboard.sync.ItemAccess
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
+import io.github.valerioisufi.pageboard.sync.iroh.IrohInternet
+import io.github.valerioisufi.pageboard.sync.iroh.IrohSync
+import io.github.valerioisufi.pageboard.sync.iroh.IrohTransport
 import io.github.valerioisufi.pageboard.sync.lan.LanCheck
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
-import io.github.valerioisufi.pageboard.sync.lan.LanSync
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
@@ -113,12 +115,14 @@ public class Collaboration(
     private val store: DocumentStore = documents.store
     private val shared = StoreSharedDocuments(store, documents)
     private val mutex = Mutex()
-    private var lan: LanSync? = null
+    private var sync: IrohSync? = null
         set(value) {
             field = value
-            lanState.value = value
+            syncState.value = value
         }
-    private val lanState = MutableStateFlow<LanSync?>(null)
+    private val syncState = MutableStateFlow<IrohSync?>(null)
+    private var syncHasDiscovery = false
+    private var syncRelaysEnabled = false
     private var internetNetwork: SyncNetwork? = null
     private val online = MutableStateFlow(false)
     private val settingsStore = InternetSettingsStore()
@@ -299,8 +303,8 @@ public class Collaboration(
      * discovery reports, the devices that do not answer, nobody found after a while.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal val problems: Flow<List<SharingProblem>> = lanState.flatMapLatest { lan ->
-        if (lan == null) {
+    internal val problems: Flow<List<SharingProblem>> = syncState.flatMapLatest { activeSync ->
+        if (activeSync == null) {
             flowOf(emptyList())
         } else {
             val lookedLong = flow {
@@ -308,28 +312,30 @@ public class Collaboration(
                 delay(NOBODY_FOUND_AFTER_MS)
                 emit(true)
             }
-            combine(lan.problems, lan.devices, engine.peers, lookedLong, internetSettingsState) { problems, devices, peers, long, internet ->
+            combine(activeSync.problems, activeSync.devices, engine.peers, lookedLong, internetSettingsState) { problems, devices, peers, long, internet ->
                 sharingProblems(problems, devices, connected = peers.isNotEmpty(), lookedLong = long, internetOff = isInternetAvailable && !internet.enabled)
             }
         }
     }.distinctUntilChanged()
 
     /**
-     * Checks the local network now (see [LanSync.check]), starting it if needed: the report, and
+     * Checks the local network now (see [IrohSync.check]), starting it if needed: the report, and
      * whether the local network could be used (the permission of Android 17 refused: not).
      */
     internal suspend fun check(): CheckResult {
-        val lan = if (start()) mutex.withLock { lan } else null
+        val current = if (start()) mutex.withLock { sync } else null
         val internet = internetCheck()
-        lan ?: return CheckResult(LanCheck(false, null, null, null, emptyList(), discovery.problems.value), started = false, internet = internet)
-        return CheckResult(lan.check(), started = true, internet = internet)
+        current ?: return CheckResult(LanCheck(false, null, null, null, emptyList(), discovery.problems.value), started = false, internet = internet)
+        return CheckResult(current.check(), started = true, internet = internet)
     }
 
     /** What the network of the internet says of itself, the devices named as the memberships name them; `null` while it is off. */
     @OptIn(ExperimentalSyncApi::class)
     private suspend fun internetCheck(): InternetCheck? {
-        val network = mutex.withLock { internetNetwork } ?: return null
-        val check = network.report() ?: return null
+        val network: SyncNetwork? = mutex.withLock {
+            if (internet === IrohInternet && internetSettingsState.value.enabled) sync else internetNetwork
+        }
+        val check = network?.report() ?: return null
         val names = (engine.memberships.value.values + engine.spaceMemberships.value.values)
             .flatMap { it.members }.associate { it.device to it.name }
         return InternetCheck(check, names)
@@ -356,15 +362,17 @@ public class Collaboration(
      * turned on); returns whether started.
      */
     public suspend fun start(): Boolean {
-        startInternet()
-        if (online.value) return true
-        if (!requestAccess()) return false
-        mutex.withLock {
-            if (lan == null) {
-                lan = LanSync(engine, discovery, scope, store.replicaId(), { DeviceProfile.name.value }).also { it.start() }
-                online.value = true
-            }
+        if (online.value) {
+            startInternet()
+            return true
         }
+        if (!requestAccess()) {
+            startInternet()
+            return false
+        }
+        mutex.withLock { online.value = true }
+        ensureUnifiedSync(wantDiscovery = true)
+        if (internet != null && internet !== IrohInternet) startInternet()
         return true
     }
 
@@ -375,7 +383,7 @@ public class Collaboration(
      */
     public suspend fun share(documentId: String, title: String, role: Role = Role.EDITOR, approval: Boolean = false): Invitation? {
         val invitation = engine.invite(documentId, title, role, approval)
-        if (start()) lan?.announce()
+        if (start()) sync?.announce()
         return invitation
     }
 
@@ -402,7 +410,7 @@ public class Collaboration(
     /** Revokes an invitation: nobody joins with it anymore. */
     public suspend fun revokeInvitation(documentId: String, grant: InvitationGrant) {
         engine.revokeInvitation(documentId, grant.id)
-        lan?.announce()
+        sync?.announce()
     }
 
     /** Approves (or refuses) a device joining. */
@@ -432,7 +440,7 @@ public class Collaboration(
      */
     internal suspend fun stopSharing(documentId: String) {
         engine.unshare(documentId)
-        lan?.announce()
+        sync?.announce()
     }
 
     /**
@@ -442,8 +450,8 @@ public class Collaboration(
     public suspend fun join(link: String, root: SpaceRoot = SpaceRoot.NewFolder): Invitation? {
         val invitation = Invitation.parse(link) ?: return null
         if (invitation.kind != InvitationKind.DOCUMENT) engine.joinSpace(invitation, root)
-        if (start()) lan?.join(invitation) else engine.join(invitation)
-        // Over the internet too: the owner may be elsewhere
+        if (start()) sync?.join(invitation) else engine.join(invitation)
+        // Over the internet too when a custom InternetSync is separate from the unified node
         mutex.withLock { internetNetwork }?.join(invitation)
         return invitation
     }
@@ -451,7 +459,7 @@ public class Collaboration(
     /** Shows this device as [name] to the others (blank: the name of the device). */
     public suspend fun rename(name: String?) {
         DeviceProfile.rename(name)
-        lan?.announce()
+        sync?.announce()
     }
 
     /**
@@ -459,8 +467,8 @@ public class Collaboration(
      * foreground: the system may have closed them meanwhile).
      */
     public suspend fun refresh() {
-        val (lan, internet) = mutex.withLock { lan to internetNetwork }
-        lan?.refresh(networkChanged = true)
+        val (currentSync, internet) = mutex.withLock { sync to internetNetwork }
+        currentSync?.refresh(networkChanged = true)
         internet?.refresh(networkChanged = true)
         mutex.withLock { visits }?.visitSoon()
     }
@@ -493,15 +501,16 @@ public class Collaboration(
 
     /** Stops working with the other devices (started again by [start]). */
     public suspend fun stop() {
-        mutex.withLock {
-            lan?.stop()
-            lan = null
-            internetNetwork?.stop()
-            internetNetwork = null
-            visits?.stop()
-            visits = null
-            online.value = false
+        val (oldSync, oldInternet, oldVisits) = mutex.withLock {
+            Triple(
+                sync.also { sync = null; syncHasDiscovery = false; syncRelaysEnabled = false },
+                internetNetwork.also { internetNetwork = null },
+                visits.also { visits = null }
+            ).also { online.value = false }
         }
+        oldSync?.stop()
+        oldInternet?.stop()
+        oldVisits?.stop()
     }
 
     /**
@@ -512,23 +521,79 @@ public class Collaboration(
         if (settings == internetSettingsState.value) return
         settingsStore.save(settings)
         internetSettingsState.value = settings
-        mutex.withLock {
-            internetNetwork?.stop()
-            internetNetwork = null
-            visits?.stop()
-            visits = null
+        val resetUnified = internet == null || internet === IrohInternet
+        val (oldSync, oldInternet, oldVisits) = mutex.withLock {
+            Triple(
+                if (resetUnified) sync.also { sync = null; syncHasDiscovery = false; syncRelaysEnabled = false } else null,
+                internetNetwork.also { internetNetwork = null },
+                visits.also { visits = null }
+            )
         }
-        // Over the internet once some documents are shared (or when the user shares or joins one)
-        if (online.value || store.sharingSecrets().isNotEmpty()) startInternet()
+        oldSync?.stop()
+        oldInternet?.stop()
+        oldVisits?.stop()
+        // Over the internet once some documents or spaces are shared (or when sharing/joining)
+        if (online.value || hasSharedDocuments()) {
+            if (online.value) ensureUnifiedSync(wantDiscovery = true)
+            if (internet !== IrohInternet || !online.value) startInternet()
+        }
+    }
+
+    /** Ensures the single unified [IrohSync] node matches the active discovery and relay settings. */
+    private suspend fun ensureUnifiedSync(wantDiscovery: Boolean) {
+        if (!IrohTransport.isAvailable) return
+        val settings = internetSettingsState.value
+        val wantRelays = internet === IrohInternet && settings.enabled
+        if (!wantDiscovery && !wantRelays) return
+
+        var previous: IrohSync? = null
+        val created = mutex.withLock {
+            val current = sync
+            if (current != null && syncHasDiscovery == wantDiscovery && syncRelaysEnabled == wantRelays) {
+                return
+            }
+            previous = current
+            IrohInternet.unifiedNetwork(
+                engine = engine,
+                scope = scope,
+                discovery = if (wantDiscovery) discovery else null,
+                deviceName = { DeviceProfile.name.value },
+                relaysEnabled = wantRelays,
+                relay = settings.relay,
+                token = settings.token
+            ).also {
+                sync = it
+                syncHasDiscovery = wantDiscovery
+                syncRelaysEnabled = wantRelays
+            }
+        }
+        previous?.stop()
+        try {
+            created.start()
+        } catch (_: SyncException) {
+            mutex.withLock {
+                if (sync === created) {
+                    sync = null
+                    syncHasDiscovery = false
+                    syncRelaysEnabled = false
+                }
+            }
+            return
+        }
+        if (wantRelays) startMailboxVisits(settings, expectedUnified = created, expectedInternet = null)
     }
 
     /** Starts working over the internet, when turned on and possible. */
     private suspend fun startInternet() {
         val settings = internetSettingsState.value
-        val internet = internet?.takeIf { settings.enabled && it.isAvailable } ?: return
+        val provider = internet?.takeIf { settings.enabled && it.isAvailable } ?: return
+        if (provider === IrohInternet) {
+            ensureUnifiedSync(wantDiscovery = online.value)
+            return
+        }
         val network = mutex.withLock {
             if (internetNetwork != null) return
-            internet.network(engine, scope, settings.relay, settings.token).also { internetNetwork = it }
+            provider.network(engine, scope, settings.relay, settings.token).also { internetNetwork = it }
         }
         // Started outside of the lock: it waits for its relay
         try {
@@ -537,10 +602,23 @@ public class Collaboration(
             mutex.withLock { if (internetNetwork === network) internetNetwork = null }
             return
         }
-        // The store beside the relay, if the settings name one: visited as MailboxVisits decides
-        val mailboxes = internet.mailboxStore(scope, settings.relay, settings.token, settings.store) ?: return
+        startMailboxVisits(settings, expectedUnified = null, expectedInternet = network, provider = provider)
+    }
+
+    private suspend fun startMailboxVisits(
+        settings: InternetSettings,
+        expectedUnified: IrohSync?,
+        expectedInternet: SyncNetwork?,
+        provider: InternetSync? = internet
+    ) {
+        val mailboxes = provider?.mailboxStore(scope, settings.relay, settings.token, settings.store) ?: return
         mutex.withLock {
-            if (visits != null || internetNetwork !== network) return
+            val matches = when {
+                expectedUnified != null -> sync === expectedUnified
+                expectedInternet != null -> internetNetwork === expectedInternet
+                else -> false
+            }
+            if (visits != null || !matches) return
             visits = MailboxVisits(engine, mailboxes, scope, changes = store.documents).also {
                 it.inBackground(background)
                 it.start()

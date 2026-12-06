@@ -1,6 +1,7 @@
 package io.github.valerioisufi.pageboard.sync.iroh
 
-import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
+import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
+import io.github.valerioisufi.pageboard.sync.protocol.SYNC_ALPN
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import io.github.valerioisufi.pageboard.sync.protocol.SyncTransport
@@ -18,44 +19,50 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Reaches the other devices over the internet with iroh (GRASP Polymorphism of the transports of
- * the synchronization): by their address (their identifier, their relays, the direct addresses
- * they know: see [address]), directly when the networks allow it, through the [relays]
- * otherwise. The connections are authenticated and encrypted by iroh with the key of each
- * device ([secret]); the synchronization still proves who each device is, and encrypts with the
- * key of each document, inside them.
+ * Reaches the other devices over both the local network and internet with iroh: direct QUIC
+ * when possible (including addresses injected from local discovery via [addLocalPeer]), or via
+ * [relays] otherwise. All connections are authenticated and TLS 1.3 encrypted by iroh; every
+ * stream enforces framed reads up to [initialMaxFrame] until updated by the protocol handshake.
  *
- * One connection per device, one stream per channel: the channels to the same device share its
+ * One connection per device, one stream per channel: channels to the same device share its
  * connection, closed with the last of them.
- *
- * Without the iroh bridge on this platform ([isAvailable]), [start] fails.
  */
 public class IrohTransport internal constructor(
     private val scope: CoroutineScope,
     private val secret: IrohSecret,
     private val relays: RelayConfig,
     private val connectTimeoutMs: Long,
-    /** The protocol the endpoint answers and connects with: the synchronization's, or a store's ([IrohMailboxStore]). */
-    private val alpn: String
+    /** The protocol ALPN the endpoint answers and connects with. */
+    private val alpn: String,
+    /** Initial maximum frame size enforced per stream until raised after handshake. */
+    private val initialMaxFrame: Int = MAX_FRAME_SIZE
 ) : SyncTransport {
     public constructor(scope: CoroutineScope, secret: IrohSecret, relays: RelayConfig, connectTimeoutMs: Long = 15_000) :
-        this(scope, secret, relays, connectTimeoutMs, ALPN)
+        this(scope, secret, relays, connectTimeoutMs, ALPN, MAX_FRAME_SIZE)
 
     private val accepted = Channel<SyncChannel>(Channel.UNLIMITED)
     private val lock = SynchronizedObject()
     private val connections = mutableMapOf<String, Opened>()
-    private var endpoint = 0L
-    private var listening: Job? = null
+    private val connectionPeers = mutableMapOf<Long, String>()
+    private val localPeers = mutableSetOf<String>()
+    private val streams = mutableMapOf<Long, IrohChannel>()
+    private val pendingFrames = mutableMapOf<Long, MutableList<ByteArray>>()
+    private val pendingClosed = mutableSetOf<Long>()
+    private var node = 0L
+    private var eventPump: Job? = null
 
-    private fun endpoint(): Long = synchronized(lock) { endpoint }
+    private fun node(): Long = synchronized(lock) { node }
 
-    /**
-     * A connection to a device, being opened or open, with the channels on it: its number, or
-     * what went wrong (the error read on the thread of the call, where the bridge keeps it).
-     */
-    private class Opened(val result: Deferred<Pair<Long, String>>) {
+    /** An outgoing connection being dialed or established, with active channel refcount. */
+    private class Opened(val result: Deferred<CommandReplyCbor>) {
         var channels = 0
-        val number: Long? get() = if (result.isCompleted && !result.isCancelled) @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class) result.getCompleted().first else null
+        val number: Long?
+            get() = if (result.isCompleted && !result.isCancelled) {
+                @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+                result.getCompleted().id
+            } else {
+                null
+            }
     }
 
     override val incoming: Flow<SyncChannel> = accepted.receiveAsFlow()
@@ -68,150 +75,282 @@ public class IrohTransport internal constructor(
     public var address: String? = null
         private set
 
+    internal val isStarted: Boolean get() = node() > 0L
+
     /**
-     * Binds the endpoint, starts accepting the connections and gives its [address], once it
-     * reached its home relay (at most [timeoutMs]).
+     * Starts the unified native sync node, begins pumping events and returns its [address],
+     * waiting up to [timeoutMs] for home relay reachability when relays are configured.
      *
-     * @throws SyncException without the iroh bridge, or when the endpoint cannot be bound.
+     * @throws SyncException without the native bridge, or when the endpoint cannot start.
      */
     public suspend fun start(timeoutMs: Long = 10_000): String {
         val bridge = bridge()
-        address?.takeIf { endpoint() > 0 }?.let { return it }
-        val number = withContext(IrohDispatcher) {
-            bridge.bind(secret.bytes, relays.bridgeRelays, relays.token.orEmpty(), alpn).also {
-                if (it <= 0) throw SyncException("iroh: ${bridge.lastError()}")
-            }
+        address?.takeIf { node() > 0L }?.let { return it }
+        val config = NodeConfigCbor(
+            secretKey = secret.bytes,
+            relays = relays.bridgeRelays,
+            token = relays.token.orEmpty(),
+            alpn = alpn,
+            mlsDbPath = null,
+            credentialIdentity = NODE_CREDENTIAL_IDENTITY,
+            initialMaxFrame = initialMaxFrame.toLong()
+        )
+        val created = withContext(IrohDispatcher) { bridge.createNode(config) }
+        val nodeId = created.node
+        if (!created.ok || nodeId == null || nodeId <= 0L) {
+            throw SyncException("iroh: ${created.error ?: "failed to start node"}")
         }
-        synchronized(lock) { endpoint = number }
-        id = bridge.id(number)
-        listening = scope.launch(IrohDispatcher) { acceptConnections(bridge, number) }
-        val address = withContext(IrohDispatcher) { bridge.address(number, timeoutMs) }
-            ?: throw SyncException("iroh: the endpoint is closed")
-        this.address = address
-        return address
+        synchronized(lock) { node = nodeId }
+        id = created.endpointId
+        eventPump = scope.launch(IrohDispatcher) { pumpEvents(bridge, nodeId) }
+        val addr = try {
+            withContext(IrohDispatcher) {
+                bridge.command(nodeId, CommandCbor(t = "get_address", timeoutMs = timeoutMs))
+            }.takeIf { it.ok }?.text ?: throw SyncException("iroh: the endpoint is closed")
+        } catch (e: Throwable) {
+            close()
+            throw e
+        }
+        this.address = addr
+        return addr
     }
 
     /** The address of this device now (its relays and direct addresses change with the network). */
     public suspend fun currentAddress(timeoutMs: Long = 0): String? {
-        val endpoint = endpoint().takeIf { it > 0 } ?: return null
-        return withContext(IrohDispatcher) { bridge().address(endpoint, timeoutMs) }?.also { address = it }
+        val nodeId = node().takeIf { it > 0L } ?: return null
+        val reply = withContext(IrohDispatcher) {
+            bridge().command(nodeId, CommandCbor(t = "get_address", timeoutMs = timeoutMs))
+        }
+        return reply.takeIf { it.ok }?.text?.also { address = it }
     }
 
-    /** Tells the endpoint that the network changed (after the background, another Wi-Fi...). */
+    /** The first direct UDP port currently bound on this endpoint, or `null` when unavailable. */
+    internal fun localPort(): Int? =
+        address?.split(' ')?.drop(1)?.firstOrNull { "://" !in it }
+            ?.substringAfterLast(':')?.toIntOrNull()?.takeIf { it in 1..65_535 }
+
+    /** Tells the endpoint that the network changed (after background, Wi-Fi switch, etc.). */
     public suspend fun networkChanged() {
-        val endpoint = endpoint().takeIf { it > 0 } ?: return
-        withContext(IrohDispatcher) { bridge().networkChange(endpoint) }
+        val nodeId = node().takeIf { it > 0L } ?: return
+        withContext(IrohDispatcher) { bridge().command(nodeId, CommandCbor(t = "network_change")) }
+    }
+
+    /** Registers a locally discovered peer address into iroh's `MemoryLookup`. */
+    internal suspend fun addLocalPeer(address: String) {
+        val peerId = address.substringBefore(' ').trim()
+        if (peerId.isEmpty()) return
+        val nodeId = node().takeIf { it > 0L } ?: return
+        val reply = withContext(IrohDispatcher) {
+            bridge().command(nodeId, CommandCbor(t = "add_local_peer", address = address))
+        }
+        if (reply.ok) {
+            synchronized(lock) { localPeers.add(peerId) }
+        }
+    }
+
+    /** Removes a previously discovered local peer from iroh's `MemoryLookup`. */
+    internal suspend fun removeLocalPeer(peerId: String) {
+        synchronized(lock) { localPeers.remove(peerId) }
+        val nodeId = node().takeIf { it > 0L } ?: return
+        withContext(IrohDispatcher) {
+            bridge().command(nodeId, CommandCbor(t = "remove_local_peer", peerId = peerId))
+        }
     }
 
     /**
-     * Opens a channel to the device at [address]: a stream on its connection, opened first when
-     * there is none.
+     * Opens a channel to the device at [address]: a stream on its shared connection, dialed
+     * first if none is open yet.
      */
     override suspend fun connect(address: String): SyncChannel {
         val bridge = bridge()
-        val id = address.substringBefore(' ')
-        // A connection found closed (the other device went away) is opened again, once
+        val peerId = address.substringBefore(' ')
         repeat(2) {
             val opened = synchronized(lock) {
-                val endpoint = endpoint.takeIf { it > 0 } ?: throw SyncException("The transport is not started")
-                connections.getOrPut(id) {
+                val nodeId = node.takeIf { it > 0L } ?: throw SyncException("The transport is not started")
+                connections.getOrPut(peerId) {
                     Opened(
                         scope.async(IrohDispatcher) {
-                            val number = bridge.connect(endpoint, address, connectTimeoutMs)
-                            number to if (number == IrohBridge.ERROR) bridge.lastError() else ""
+                            bridge.command(
+                                nodeId,
+                                CommandCbor(t = "dial", address = address, alpn = alpn, timeoutMs = connectTimeoutMs)
+                            )
                         }
                     )
                 }.also { it.channels++ }
             }
-            val (connection, connectError) = opened.result.await()
-            val (stream, streamError) = if (connection <= 0) connection to connectError else withContext(IrohDispatcher) {
-                val number = bridge.openStream(connection)
-                number to if (number == IrohBridge.ERROR) bridge.lastError() else ""
-            }
-            if (stream > 0) return IrohChannel(bridge, stream, connection) { release(id, opened) }
-            val error = streamError
-            forget(id, opened)
-            if (connection <= 0) {
-                throw SyncException(if (connection == IrohBridge.TIMEOUT) "No answer from $id" else "Cannot connect to $id: $error")
+            var transferred = false
+            try {
+                val dial = opened.result.await()
+                val connId = dial.id
+                if (!dial.ok || connId == null || connId <= 0L) {
+                    forget(peerId, opened)
+                    val message = dial.error ?: "failed"
+                    throw SyncException(if ("timeout" in message.lowercase()) "No answer from $peerId" else "Cannot connect to $peerId: $message")
+                }
+                synchronized(lock) { dial.text?.let { connectionPeers[connId] = it } }
+                val nodeId = node().takeIf { it > 0L } ?: throw SyncException("The transport is closed")
+                val streamReply = withContext(IrohDispatcher) {
+                    bridge.command(nodeId, CommandCbor(t = "open_stream", connId = connId))
+                }
+                val streamId = streamReply.id
+                if (streamReply.ok && streamId != null && streamId > 0L) {
+                    val channel = IrohChannel(bridge, nodeId, streamId, connId, initialMaxFrame, { isLocalConnection(connId) }) {
+                        removeStream(streamId)
+                        release(peerId, opened)
+                    }
+                    registerStream(streamId, channel)
+                    transferred = true
+                    return channel
+                }
+                forget(peerId, opened)
+                release(peerId, opened)
+                transferred = true
+            } finally {
+                if (!transferred) release(peerId, opened)
             }
         }
-        throw SyncException("Cannot open a channel to $id")
+        throw SyncException("Cannot open a channel to $peerId")
     }
 
-    /** A channel on the connection of [opened] closed: the connection too with the last one. */
-    private fun release(id: String, opened: Opened) {
+    private fun isLocalConnection(connId: Long): Boolean = synchronized(lock) {
+        val remoteId = connectionPeers[connId] ?: return@synchronized false
+        remoteId in localPeers
+    }
+
+    private fun registerStream(streamId: Long, channel: IrohChannel) {
+        val (buffered, closedEarly) = synchronized(lock) {
+            streams[streamId] = channel
+            val frames = pendingFrames.remove(streamId)
+            val closed = pendingClosed.remove(streamId)
+            if (closed) streams.remove(streamId)
+            frames to closed
+        }
+        buffered?.forEach { channel.deliver(it) }
+        if (closedEarly) channel.markRemoteClosed()
+    }
+
+    private fun removeStream(streamId: Long) {
+        synchronized(lock) {
+            streams.remove(streamId)
+            pendingFrames.remove(streamId)
+            pendingClosed.remove(streamId)
+        }
+    }
+
+    private fun release(peerId: String, opened: Opened) {
         val close = synchronized(lock) {
             opened.channels--
-            (opened.channels == 0 && connections[id] === opened).also { if (it) connections.remove(id) }
+            (opened.channels <= 0 && connections[peerId] === opened).also { if (it) connections.remove(peerId) }
         }
         if (close) closeConnection(opened)
     }
 
-    /** The connection of [opened] is not to be used again. */
-    private fun forget(id: String, opened: Opened) {
-        synchronized(lock) { if (connections[id] === opened) connections.remove(id) }
+    private fun forget(peerId: String, opened: Opened) {
+        synchronized(lock) { if (connections[peerId] === opened) connections.remove(peerId) }
         closeConnection(opened)
     }
 
-    /** Closes the connection of [opened] (open: its channels are all closed or failed). */
     private fun closeConnection(opened: Opened) {
-        val connection = opened.number ?: return
-        if (connection > 0) irohBridge?.closeConnection(connection)
+        val nodeId = node().takeIf { it > 0L } ?: return
+        val connId = opened.number?.takeIf { it > 0L } ?: return
+        synchronized(lock) { connectionPeers.remove(connId) }
+        syncNativeBridge?.command(nodeId, CommandCbor(t = "close_connection", connId = connId))
     }
 
-    private fun CoroutineScope.acceptConnections(bridge: IrohBridge, endpoint: Long) {
-        while (isActive) {
-            val connection = bridge.accept(endpoint, SLICE_MS)
-            when {
-                connection > 0 -> launch(IrohDispatcher) { acceptStreams(bridge, connection) }
-                connection == IrohBridge.TIMEOUT -> continue
-                // Closed
-                else -> return
-            }
-        }
-    }
-
-    private fun CoroutineScope.acceptStreams(bridge: IrohBridge, connection: Long) {
+    private fun CoroutineScope.pumpEvents(bridge: SyncNativeBridge, nodeId: Long) {
         try {
             while (isActive) {
-                val stream = bridge.acceptStream(connection, SLICE_MS)
-                when {
-                    stream > 0 -> {
-                        val channel = IrohChannel(bridge, stream, connection)
-                        // Closed meanwhile: the stream with it
+                val event = bridge.nextEvent(nodeId, SLICE_MS) ?: continue
+                when (event.t) {
+                    "incoming_connection" -> {
+                        val connId = event.connId ?: continue
+                        val remoteId = event.remoteId ?: continue
+                        synchronized(lock) { connectionPeers[connId] = remoteId }
+                    }
+                    "incoming_stream" -> {
+                        val connId = event.connId ?: continue
+                        val streamId = event.streamId ?: continue
+                        val channel = IrohChannel(bridge, nodeId, streamId, connId, initialMaxFrame, { isLocalConnection(connId) }) {
+                            removeStream(streamId)
+                        }
+                        registerStream(streamId, channel)
                         if (accepted.trySend(channel).isFailure) channel.close()
                     }
-                    stream == IrohBridge.TIMEOUT -> continue
-                    // The other device closed the connection, or went away
-                    else -> return
+                    "frame" -> {
+                        val streamId = event.streamId ?: continue
+                        val bytes = event.bytes ?: ByteArray(0)
+                        val channel = synchronized(lock) {
+                            streams[streamId] ?: run {
+                                pendingFrames.getOrPut(streamId) { mutableListOf() }.add(bytes)
+                                null
+                            }
+                        }
+                        channel?.deliver(bytes)
+                    }
+                    "stream_closed", "stream_error" -> {
+                        val streamId = event.streamId ?: continue
+                        val channel = synchronized(lock) {
+                            streams.remove(streamId) ?: run {
+                                pendingClosed.add(streamId)
+                                null
+                            }
+                        }
+                        channel?.markRemoteClosed()
+                    }
+                    "connection_closed" -> {
+                        val connId = event.connId ?: continue
+                        synchronized(lock) {
+                            connectionPeers.remove(connId)
+                            val stale = connections.entries.filter { it.value.number == connId }.map { it.key }
+                            stale.forEach { connections.remove(it) }
+                        }
+                    }
+                    "node_closed" -> return
                 }
             }
         } finally {
-            bridge.closeConnection(connection)
+            val active = synchronized(lock) {
+                streams.values.toList().also { streams.clear() }
+            }
+            active.forEach { it.markRemoteClosed() }
         }
     }
 
-    /** Closes the endpoint, its connections and their channels. */
+    /** Destroys the unified native node, its connections, and its streams. */
     override fun close() {
-        listening?.cancel()
+        eventPump?.cancel()
+        eventPump = null
         accepted.close()
-        val endpoint = synchronized(lock) {
+        val (nodeId, activeStreams) = synchronized(lock) {
             connections.clear()
-            endpoint.also { endpoint = 0 }
+            connectionPeers.clear()
+            localPeers.clear()
+            pendingFrames.clear()
+            pendingClosed.clear()
+            val s = streams.values.toList()
+            streams.clear()
+            (node.also { node = 0L }) to s
         }
-        if (endpoint > 0) irohBridge?.closeEndpoint(endpoint)
+        activeStreams.forEach { it.markRemoteClosed() }
+        if (nodeId > 0L) syncNativeBridge?.nodeDestroy(nodeId)
     }
 
-    private fun bridge(): IrohBridge = irohBridge ?: throw SyncException("No iroh bridge on this platform")
+    private fun bridge(): SyncNativeBridge = syncNativeBridge ?: throw SyncException("No native sync bridge on this platform")
 
     public companion object {
         /** The name of this transport in the addresses of the devices and of the invitations. */
         public const val NAME: String = "iroh"
 
-        /** The protocol the endpoints answer (the version of the synchronization with it). */
-        internal val ALPN: String = "pageboard/sync/$PROTOCOL_VERSION"
+        /** Initial pre-auth per-stream frame limit enforced on production connections before `WireHello`. */
+        internal const val PRE_AUTH_MAX_FRAME: Int = 64 * 1024
 
-        /** Whether the iroh bridge is on this platform (its native library is). */
-        public val isAvailable: Boolean get() = irohBridge != null
+        /** The protocol ALPN the endpoints answer for unified v2 wire negotiation. */
+        internal val ALPN: String = SYNC_ALPN
+
+        /** Non-secret default identity placeholder until Phase 3 wires OpenMLS persistent storage. */
+        private val NODE_CREDENTIAL_IDENTITY: ByteArray = "pageboard-node".encodeToByteArray()
+
+        /** Whether the unified native bridge is available on this platform. */
+        public val isAvailable: Boolean get() = syncNativeBridge != null
     }
 }
