@@ -161,6 +161,23 @@ fn a_frame_larger_than_allowed_is_held_back_unread() {
 }
 
 #[test]
+fn an_oversize_frame_arriving_during_receive_wakes_immediately() {
+    let (endpoints, _, [out, back]) = pair("", |address| address.to_string());
+    let sender = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        bridge::send(out, vec![9; 5_000], 5_000).unwrap();
+    });
+    let started = std::time::Instant::now();
+    let result = bridge::receive(back, 60_000, 1_000);
+    let elapsed = started.elapsed();
+    sender.join().unwrap();
+    assert!(matches!(result, Err(Failure::Error(_))), "{result:?}");
+    assert!(elapsed < std::time::Duration::from_secs(2), "took {elapsed:?}");
+    assert!(bridge::is_ended(back));
+    endpoints.iter().for_each(|&e| bridge::close_endpoint(e));
+}
+
+#[test]
 fn an_endpoint_keeps_a_few_connections_of_others_at_once() {
     let server = bridge::bind(&key(50), "", "", ALPN).unwrap();
     let address = bridge::address(server, 10_000).unwrap();

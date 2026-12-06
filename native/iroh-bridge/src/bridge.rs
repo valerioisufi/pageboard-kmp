@@ -36,6 +36,9 @@ const FIRST_PART: usize = 64 * 1024;
 /// application): the next ones are closed as soon as they are open.
 const MAX_INCOMING: usize = 32;
 
+/// Maximum concurrent bidirectional streams allowed per peer connection.
+const MAX_CONCURRENT_STREAMS: u32 = 16;
+
 /// The bytes another endpoint may send on a connection before this one reads them (all of its
 /// streams together): 40 MB/s at 100 ms of round trip.
 const RECEIVE_WINDOW: u32 = 4 * 1024 * 1024;
@@ -118,6 +121,8 @@ struct StreamEntry {
     limit: watch::Sender<usize>,
     /// The length of the frame the reader holds back, larger than [limit] (0: none).
     held: Arc<AtomicUsize>,
+    /// Wakes [receive] immediately when an oversize frame is held back.
+    held_notify: Arc<tokio::sync::Notify>,
     /// Set by the [receive] that found the stream ended.
     ended: AtomicBool,
     reader: AbortHandle,
@@ -205,7 +210,11 @@ pub fn bind(secret_key: &[u8], relays: &str, token: &str, alpn: &str) -> Result<
         .enable_all()
         .build()
         .map_err(|e| error("runtime", e))?;
-    let transport = QuicTransportConfig::builder().receive_window(VarInt::from_u32(RECEIVE_WINDOW)).build();
+    let transport = QuicTransportConfig::builder()
+        .receive_window(VarInt::from_u32(RECEIVE_WINDOW))
+        .max_concurrent_bidi_streams(VarInt::from_u32(MAX_CONCURRENT_STREAMS))
+        .max_concurrent_uni_streams(VarInt::from_u32(0))
+        .build();
     let endpoint = runtime
         .block_on(
             Endpoint::builder(presets::Minimal)
@@ -408,6 +417,8 @@ fn register_stream(owner: Arc<EndpointEntry>, mut send: SendStream, mut recv: Re
     let (limit, mut allowed) = watch::channel(0usize);
     let held = Arc::new(AtomicUsize::new(0));
     let holding = held.clone();
+    let held_notify = Arc::new(tokio::sync::Notify::new());
+    let held_signal = held_notify.clone();
     let reader = runtime.spawn(async move {
         loop {
             let mut length = [0u8; 4];
@@ -416,11 +427,14 @@ fn register_stream(owner: Arc<EndpointEntry>, mut send: SendStream, mut recv: Re
             }
             let length = u32::from_be_bytes(length) as usize;
             if length > MAX_FRAME {
+                holding.store(length, Ordering::Release);
+                held_signal.notify_waiters();
                 break;
             }
             // Held back until a receive takes frames this large (it fails the stream otherwise)
             if length > *allowed.borrow_and_update() {
                 holding.store(length, Ordering::Release);
+                held_signal.notify_waiters();
                 while length > *allowed.borrow_and_update() {
                     if allowed.changed().await.is_err() {
                         return;
@@ -444,6 +458,7 @@ fn register_stream(owner: Arc<EndpointEntry>, mut send: SendStream, mut recv: Re
         incoming: tokio::sync::Mutex::new(incoming),
         limit,
         held,
+        held_notify,
         ended: AtomicBool::new(false),
         reader: reader.abort_handle(),
     })))
@@ -504,11 +519,28 @@ pub fn receive(stream_id: u64, timeout_ms: i64, max_size: usize) -> Result<Vec<u
         entry.reader.abort();
         Failure::Error(format!("a frame of {size} bytes"))
     };
-    let held = entry.held.load(Ordering::Acquire);
-    if held > max_size {
-        return Err(too_large(held));
-    }
-    match wait(entry.owner.runtime(), timeout_ms, async { entry.incoming.lock().await.recv().await })? {
+    let timeout = Duration::from_millis(timeout_ms.max(0) as u64);
+    let received = entry.owner.runtime().block_on(async {
+        let deadline = tokio::time::Instant::now() + timeout;
+        let mut incoming = entry.incoming.lock().await;
+        loop {
+            if let Ok(frame) = incoming.try_recv() {
+                return Ok(Some(frame));
+            }
+            let notified = entry.held_notify.notified();
+            tokio::pin!(notified);
+            let held = entry.held.load(Ordering::Acquire);
+            if held > max_size {
+                return Err(too_large(held));
+            }
+            tokio::select! {
+                _ = tokio::time::sleep_until(deadline) => return Err(Failure::Timeout),
+                frame = incoming.recv() => return Ok(frame),
+                _ = &mut notified => continue,
+            }
+        }
+    })?;
+    match received {
         Some(frame) if frame.len() > max_size => Err(too_large(frame.len())),
         Some(frame) => Ok(frame),
         None => {

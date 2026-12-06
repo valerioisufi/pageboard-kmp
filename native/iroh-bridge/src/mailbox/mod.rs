@@ -4,7 +4,6 @@
 //! mailboxes ([store]). It reads none of the records. Built only with the feature `mailbox-store`,
 //! never in the libraries.
 
-pub mod cbor;
 pub mod frame;
 pub mod store;
 

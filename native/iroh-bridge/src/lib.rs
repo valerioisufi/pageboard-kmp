@@ -8,7 +8,10 @@
 
 pub mod address;
 pub mod bridge;
+pub mod cbor;
 pub mod ffi;
+pub mod mls;
+pub mod node;
 #[cfg(feature = "mailbox-store")]
 pub mod mailbox;
 #[cfg(not(target_os = "ios"))]

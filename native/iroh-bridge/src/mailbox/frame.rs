@@ -4,7 +4,13 @@
 //! them, absent when they have no value. The fixtures of `tests/fixtures/mailbox-frames.txt` are
 //! read by both sides.
 
-use super::cbor::{self, Value};
+use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
+
+use crate::cbor;
+
+/// Maximum CBOR container depth allowed on an untrusted mailbox frame.
+const MAX_FRAME_DEPTH: usize = 8;
 
 /// A record in a frame: its bytes, its position and its slot (in `records` and `put`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,170 +37,125 @@ pub enum Frame {
     Done,
 }
 
-/// The fields of a frame, in the order they are written.
-#[derive(Default)]
-struct Fields {
-    t: String,
-    token: Option<String>,
-    cap: Option<Vec<u8>>,
+#[derive(Serialize, Deserialize)]
+struct RawRecord {
+    b: ByteBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    p: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     slot: Option<String>,
-    records: Option<Vec<Record>>,
+}
+
+/// Exact field declaration order matching `StoreFrame` and `tests/fixtures/mailbox-frames.txt`.
+#[derive(Default, Serialize, Deserialize)]
+struct RawFrame {
+    t: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cap: Option<ByteBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    slot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    records: Option<Vec<RawRecord>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     positions: Option<Vec<u64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     after: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     max: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     oldest: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     latest: Option<u64>,
-    reader: Option<Vec<u8>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reader: Option<ByteBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     position: Option<u64>,
 }
 
-fn text(key: &str) -> Value {
-    Value::Text(key.into())
-}
-
-fn record_value(record: &Record) -> Value {
-    let mut entries = vec![(text("b"), Value::Bytes(record.bytes.clone()))];
-    if let Some(position) = record.position {
-        entries.push((text("p"), Value::Unsigned(position)));
-    }
-    if let Some(slot) = &record.slot {
-        entries.push((text("slot"), Value::Text(slot.clone())));
-    }
-    Value::Map(entries)
-}
-
-fn record_of(value: Value) -> Option<Record> {
-    let Value::Map(entries) = value else { return None };
-    let mut record = Record { bytes: Vec::new(), position: None, slot: None };
-    let mut bytes = None;
-    for (key, value) in entries {
-        let Value::Text(key) = key else { return None };
-        match (key.as_str(), value) {
-            ("b", Value::Bytes(b)) => bytes = Some(b),
-            ("p", Value::Unsigned(p)) => record.position = Some(p),
-            ("slot", Value::Text(s)) => record.slot = Some(s),
-            (_, Value::Null) => {}
-            ("b" | "p" | "slot", _) => return None,
-            _ => {}
+impl From<&Record> for RawRecord {
+    fn from(record: &Record) -> Self {
+        Self {
+            b: ByteBuf::from(record.bytes.clone()),
+            p: record.position,
+            slot: record.slot.clone(),
         }
     }
-    record.bytes = bytes?;
-    Some(record)
+}
+
+impl From<RawRecord> for Record {
+    fn from(raw: RawRecord) -> Self {
+        Self { bytes: raw.b.into_vec(), position: raw.p, slot: raw.slot }
+    }
 }
 
 impl Frame {
-    fn fields(&self) -> Fields {
-        let mut f = Fields::default();
+    fn to_raw(&self) -> RawFrame {
         match self {
-            Frame::Open { token } => {
-                f.t = "open".into();
-                f.token = Some(token.clone());
-            }
-            Frame::Put { capability, slot, records } => {
-                f.t = "put".into();
-                f.cap = Some(capability.clone());
-                f.slot = slot.clone();
-                f.records = Some(records.clone());
-            }
-            Frame::Stored { positions } => {
-                f.t = "stored".into();
-                f.positions = Some(positions.clone());
-            }
-            Frame::Full => f.t = "full".into(),
-            Frame::Refused { reason } => {
-                f.t = "refused".into();
-                f.reason = Some(reason.clone());
-            }
-            Frame::Fetch { capability, after, max } => {
-                f.t = "fetch".into();
-                f.cap = Some(capability.clone());
-                f.after = Some(*after);
-                f.max = Some(*max);
-            }
-            Frame::Records { oldest, latest, records } => {
-                f.t = "records".into();
-                f.records = Some(records.clone());
-                f.oldest = Some(*oldest);
-                f.latest = Some(*latest);
-            }
-            Frame::Ack { capability, reader, position } => {
-                f.t = "ack".into();
-                f.cap = Some(capability.clone());
-                f.reader = Some(reader.clone());
-                f.position = Some(*position);
-            }
-            Frame::Done => f.t = "done".into(),
+            Frame::Open { token } => RawFrame { t: "open".into(), token: Some(token.clone()), ..Default::default() },
+            Frame::Put { capability, slot, records } => RawFrame {
+                t: "put".into(),
+                cap: Some(ByteBuf::from(capability.clone())),
+                slot: slot.clone(),
+                records: Some(records.iter().map(RawRecord::from).collect()),
+                ..Default::default()
+            },
+            Frame::Stored { positions } => RawFrame { t: "stored".into(), positions: Some(positions.clone()), ..Default::default() },
+            Frame::Full => RawFrame { t: "full".into(), ..Default::default() },
+            Frame::Refused { reason } => RawFrame { t: "refused".into(), reason: Some(reason.clone()), ..Default::default() },
+            Frame::Fetch { capability, after, max } => RawFrame {
+                t: "fetch".into(),
+                cap: Some(ByteBuf::from(capability.clone())),
+                after: Some(*after),
+                max: Some(*max),
+                ..Default::default()
+            },
+            Frame::Records { oldest, latest, records } => RawFrame {
+                t: "records".into(),
+                records: Some(records.iter().map(RawRecord::from).collect()),
+                oldest: Some(*oldest),
+                latest: Some(*latest),
+                ..Default::default()
+            },
+            Frame::Ack { capability, reader, position } => RawFrame {
+                t: "ack".into(),
+                cap: Some(ByteBuf::from(capability.clone())),
+                reader: Some(ByteBuf::from(reader.clone())),
+                position: Some(*position),
+                ..Default::default()
+            },
+            Frame::Done => RawFrame { t: "done".into(), ..Default::default() },
         }
-        f
     }
 
     /// The frame as it is sent.
     pub fn encode(&self) -> Vec<u8> {
-        let f = self.fields();
-        let mut entries = vec![(text("t"), Value::Text(f.t))];
-        let mut put = |key: &str, value: Option<Value>| {
-            if let Some(value) = value {
-                entries.push((text(key), value));
-            }
-        };
-        put("token", f.token.map(Value::Text));
-        put("cap", f.cap.map(Value::Bytes));
-        put("slot", f.slot.map(Value::Text));
-        put("records", f.records.map(|records| Value::Array(records.iter().map(record_value).collect())));
-        put("positions", f.positions.map(|p| Value::Array(p.into_iter().map(Value::Unsigned).collect())));
-        put("reason", f.reason.map(Value::Text));
-        put("after", f.after.map(Value::Unsigned));
-        put("max", f.max.map(Value::Unsigned));
-        put("oldest", f.oldest.map(Value::Unsigned));
-        put("latest", f.latest.map(Value::Unsigned));
-        put("reader", f.reader.map(Value::Bytes));
-        put("position", f.position.map(Value::Unsigned));
-        cbor::encode(&Value::Map(entries))
+        cbor::encode(&self.to_raw()).unwrap_or_default()
     }
 
     /// The frame of [bytes], `None` for anything that is not one (the session is closed then).
     pub fn decode(bytes: &[u8]) -> Option<Frame> {
-        let Value::Map(entries) = cbor::decode(bytes)? else { return None };
-        let mut f = Fields::default();
-        let mut t = None;
-        for (key, value) in entries {
-            let Value::Text(key) = key else { return None };
-            if value == Value::Null {
-                continue;
-            }
-            match (key.as_str(), value) {
-                ("t", Value::Text(v)) => t = Some(v),
-                ("token", Value::Text(v)) => f.token = Some(v),
-                ("cap", Value::Bytes(v)) => f.cap = Some(v),
-                ("slot", Value::Text(v)) => f.slot = Some(v),
-                ("records", Value::Array(v)) => f.records = Some(v.into_iter().map(record_of).collect::<Option<_>>()?),
-                ("positions", Value::Array(v)) => {
-                    f.positions = Some(v.into_iter().map(|p| if let Value::Unsigned(p) = p { Some(p) } else { None }).collect::<Option<_>>()?)
-                }
-                ("reason", Value::Text(v)) => f.reason = Some(v),
-                ("after", Value::Unsigned(v)) => f.after = Some(v),
-                ("max", Value::Unsigned(v)) => f.max = Some(v),
-                ("oldest", Value::Unsigned(v)) => f.oldest = Some(v),
-                ("latest", Value::Unsigned(v)) => f.latest = Some(v),
-                ("reader", Value::Bytes(v)) => f.reader = Some(v),
-                ("position", Value::Unsigned(v)) => f.position = Some(v),
-                // A field of a later version: skipped; a known one of another type: not a frame
-                ("t" | "token" | "cap" | "slot" | "records" | "positions" | "reason" | "after" | "max" | "oldest" | "latest" | "reader" | "position", _) => {
-                    return None;
-                }
-                _ => {}
-            }
-        }
-        Some(match t?.as_str() {
-            "open" => Frame::Open { token: f.token? },
-            "put" => Frame::Put { capability: f.cap?, slot: f.slot, records: f.records? },
-            "stored" => Frame::Stored { positions: f.positions? },
+        let raw: RawFrame = cbor::decode_bounded(bytes, MAX_FRAME_DEPTH).ok()?;
+        Some(match raw.t.as_str() {
+            "open" => Frame::Open { token: raw.token? },
+            "put" => Frame::Put {
+                capability: raw.cap?.into_vec(),
+                slot: raw.slot,
+                records: raw.records?.into_iter().map(Record::from).collect(),
+            },
+            "stored" => Frame::Stored { positions: raw.positions? },
             "full" => Frame::Full,
-            "refused" => Frame::Refused { reason: f.reason.unwrap_or_default() },
-            "fetch" => Frame::Fetch { capability: f.cap?, after: f.after?, max: f.max? },
-            "records" => Frame::Records { oldest: f.oldest?, latest: f.latest?, records: f.records? },
-            "ack" => Frame::Ack { capability: f.cap?, reader: f.reader?, position: f.position? },
+            "refused" => Frame::Refused { reason: raw.reason.unwrap_or_default() },
+            "fetch" => Frame::Fetch { capability: raw.cap?.into_vec(), after: raw.after?, max: raw.max? },
+            "records" => Frame::Records {
+                oldest: raw.oldest?,
+                latest: raw.latest?,
+                records: raw.records?.into_iter().map(Record::from).collect(),
+            },
+            "ack" => Frame::Ack { capability: raw.cap?.into_vec(), reader: raw.reader?.into_vec(), position: raw.position? },
             "done" => Frame::Done,
             _ => return None,
         })
@@ -239,6 +200,7 @@ pub fn fixtures() -> Vec<(&'static str, Frame)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -270,16 +232,28 @@ mod tests {
     #[test]
     fn what_is_not_a_frame_is_refused() {
         assert_eq!(Frame::decode(&[]), None);
-        assert_eq!(Frame::decode(&cbor::encode(&Value::Map(vec![(text("t"), Value::Text("open".into()))]))), None, "a field missing");
-        assert_eq!(Frame::decode(&cbor::encode(&Value::Map(vec![(text("t"), Value::Text("other".into()))]))), None);
+        assert_eq!(Frame::decode(&cbor::encode(&BTreeMap::from([("t", "open")])).unwrap()), None, "a field missing");
+        assert_eq!(Frame::decode(&cbor::encode(&BTreeMap::from([("t", "other")])).unwrap()), None);
         assert_eq!(
-            Frame::decode(&cbor::encode(&Value::Map(vec![(text("t"), Value::Text("open".into())), (text("token"), Value::Unsigned(3))]))),
+            Frame::decode(
+                &cbor::encode(&ciborium::Value::Map(vec![
+                    (ciborium::Value::Text("t".into()), ciborium::Value::Text("open".into())),
+                    (ciborium::Value::Text("token".into()), ciborium::Value::Integer(3.into())),
+                ]))
+                .unwrap()
+            ),
             None,
             "a field of another type"
         );
         // A field of a later version is skipped
         assert_eq!(
-            Frame::decode(&cbor::encode(&Value::Map(vec![(text("t"), Value::Text("done".into())), (text("later"), Value::Unsigned(3))]))),
+            Frame::decode(
+                &cbor::encode(&ciborium::Value::Map(vec![
+                    (ciborium::Value::Text("t".into()), ciborium::Value::Text("done".into())),
+                    (ciborium::Value::Text("later".into()), ciborium::Value::Integer(3.into())),
+                ]))
+                .unwrap()
+            ),
             Some(Frame::Done)
         );
     }

@@ -84,6 +84,22 @@ unsafe fn new_bytes(env: *mut JNIEnv, value: &[u8]) -> jbyteArray {
 
 // The functions take the object `IrohJni` (`this`) second: they are its members
 
+#[cfg(target_os = "android")]
+static ANDROID_INIT: std::sync::Once = std::sync::Once::new();
+
+#[cfg(target_os = "android")]
+unsafe fn init_android_once(env: *mut JNIEnv, context: jobject) {
+    ANDROID_INIT.call_once(|| unsafe {
+        let mut vm: *mut jni_sys::JavaVM = null_mut();
+        if ((**env).v1_1.GetJavaVM)(env, &mut vm) != 0 {
+            return;
+        }
+        // Kept for the life of the process
+        let context = ((**env).v1_1.NewGlobalRef)(env, context);
+        iroh::dns::install_android_jni_context(vm.cast(), context.cast());
+    });
+}
+
 /// Gives iroh the Java VM and the application context, before any endpoint (Android only).
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
@@ -92,15 +108,7 @@ pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_Ir
     _this: jobject,
     context: jobject,
 ) {
-    caught((), || unsafe {
-        let mut vm: *mut jni_sys::JavaVM = null_mut();
-        if ((**env).v1_1.GetJavaVM)(env, &mut vm) != 0 {
-            return;
-        }
-        // Kept for the life of the process
-        let context = ((**env).v1_1.NewGlobalRef)(env, context);
-        iroh::dns::install_android_jni_context(vm.cast(), context.cast());
-    })
+    caught((), || unsafe { init_android_once(env, context) })
 }
 
 #[unsafe(no_mangle)]
@@ -323,4 +331,71 @@ pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_Ir
     stream: jlong,
 ) {
     caught((), || bridge::close_stream(stream as u64))
+}
+
+// =============================================================================
+// 5-function event-driven CBOR JNI bridge (SyncNativeJni)
+// =============================================================================
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_SyncNativeJni_initAndroid(
+    env: *mut JNIEnv,
+    _this: jobject,
+    context: jobject,
+) {
+    caught((), || unsafe { init_android_once(env, context) })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_SyncNativeJni_nodeCreate(
+    env: *mut JNIEnv,
+    _this: jobject,
+    config_cbor: jbyteArray,
+) -> jbyteArray {
+    let config = unsafe { bytes(env, config_cbor) };
+    caught(null_mut(), || {
+        let reply = crate::node::create(&config);
+        unsafe { new_bytes(env, &reply) }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_SyncNativeJni_sendCommand(
+    env: *mut JNIEnv,
+    _this: jobject,
+    node: jlong,
+    cmd_cbor: jbyteArray,
+) -> jbyteArray {
+    let cmd = unsafe { bytes(env, cmd_cbor) };
+    caught(null_mut(), || {
+        let reply = crate::node::send_command(node as u64, &cmd);
+        unsafe { new_bytes(env, &reply) }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_SyncNativeJni_pollEvent(
+    env: *mut JNIEnv,
+    _this: jobject,
+    node: jlong,
+    timeout_ms: jlong,
+) -> jbyteArray {
+    caught(null_mut(), || match crate::node::poll_event(node as u64, timeout_ms) {
+        crate::node::PollResult::Event(ev) => unsafe { new_bytes(env, &ev) },
+        crate::node::PollResult::Timeout => null_mut(),
+        crate::node::PollResult::Closed => {
+            let closed = crate::cbor::encode(&crate::node::protocol::NodeEventRaw::node_closed()).unwrap_or_default();
+            unsafe { new_bytes(env, &closed) }
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_valerioisufi_pageboard_sync_iroh_SyncNativeJni_nodeDestroy(
+    _env: *mut JNIEnv,
+    _this: jobject,
+    node: jlong,
+) {
+    caught((), || crate::node::destroy(node as u64))
 }
