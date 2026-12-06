@@ -5,6 +5,16 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# Hide internal symbols (Abseil, Google Ink, MicroTeX, whisper.cpp, libopus, vo-aacenc) from the
+# dynamic symbol table so that dyld / the dynamic linker never coalesces them with other JNI
+# libraries loaded in the same process (such as LiteRT-LM's own Abseil). Only JNIEXPORT entry
+# points remain externally visible in the shared libraries.
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJC_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJCXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
 # ==============================================================================
 # Target platform
 # ==============================================================================
@@ -164,6 +174,8 @@ function(pageboard_configure_shared_library target)
             MACOSX_RPATH ON
             INSTALL_NAME_DIR "@rpath"
         )
+    elseif(UNIX)
+        target_link_options(${target} PRIVATE "-Wl,--exclude-libs,ALL")
     endif()
 endfunction()
 
