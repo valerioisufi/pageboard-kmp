@@ -2,6 +2,7 @@ package io.github.valerioisufi.pageboard.sync.iroh
 
 import dev.whyoleg.cryptography.random.CryptographyRandom
 import io.github.valerioisufi.pageboard.platform.SecureStore
+import io.github.valerioisufi.pageboard.platform.SecureStoreResult
 import kotlin.io.encoding.Base64
 
 /**
@@ -23,10 +24,18 @@ public class IrohSecret private constructor(internal val bytes: ByteArray) {
 
         /** The key of this device, kept in the [SecureStore] (made the first time). */
         public fun ofThisDevice(): IrohSecret {
-            SecureStore.read(SECRET_NAME)
-                ?.let { stored -> runCatching { Base64.decode(stored) }.getOrNull() }
-                ?.takeIf { it.size == SIZE }
-                ?.let { return IrohSecret(it) }
+            when (val result = SecureStore.readResult(SECRET_NAME)) {
+                is SecureStoreResult.Found -> {
+                    val decoded = runCatching { Base64.decode(result.value) }.getOrNull()?.takeIf { it.size == SIZE }
+                        ?: throw IllegalStateException("Stored iroh secret is unreadable")
+                    return IrohSecret(decoded)
+                }
+                is SecureStoreResult.Error -> throw IllegalStateException(
+                    "Cannot read iroh secret: ${result.message}",
+                    result.cause
+                )
+                SecureStoreResult.NotFound -> Unit
+            }
             return generate().also { SecureStore.write(SECRET_NAME, Base64.encode(it.bytes)) }
         }
     }

@@ -17,16 +17,17 @@ public actual object SecureStore {
 
     private val preferences get() = PageboardAndroid.context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    public actual fun read(name: String): String? = try {
-        preferences.getString(name, null)?.let { stored ->
-            val (iv, encrypted) = stored.split(':').map { Base64.decode(it, Base64.NO_WRAP) }
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-            cipher.doFinal(encrypted).decodeToString()
-        }
-    } catch (_: Exception) {
-        null
+    public actual fun readResult(name: String): SecureStoreResult = try {
+        val stored = preferences.getString(name, null) ?: return SecureStoreResult.NotFound
+        val (iv, encrypted) = stored.split(':').map { Base64.decode(it, Base64.NO_WRAP) }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        SecureStoreResult.Found(cipher.doFinal(encrypted).decodeToString())
+    } catch (e: Exception) {
+        SecureStoreResult.Error(e, e.message)
     }
+
+    public actual fun read(name: String): String? = (readResult(name) as? SecureStoreResult.Found)?.value
 
     public actual fun write(name: String, value: String?): Boolean = try {
         if (value == null) {

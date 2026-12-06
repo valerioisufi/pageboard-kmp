@@ -5,6 +5,7 @@ import dev.whyoleg.cryptography.algorithms.EC
 import dev.whyoleg.cryptography.algorithms.ECDSA
 import dev.whyoleg.cryptography.algorithms.SHA256
 import io.github.valerioisufi.pageboard.platform.SecureStore
+import io.github.valerioisufi.pageboard.platform.SecureStoreResult
 import io.github.valerioisufi.pageboard.platform.Sha256
 import kotlin.io.encoding.Base64
 
@@ -38,7 +39,15 @@ public class DeviceIdentity private constructor(private val privateKey: ECDSA.Pr
 
         /** The identity kept in the [SecureStore] under [slot] (made the first time). */
         public fun ofThisDevice(slot: String): DeviceIdentity {
-            SecureStore.read(slot)?.let { stored -> decode(stored)?.let { return it } }
+            when (val result = SecureStore.readResult(slot)) {
+                is SecureStoreResult.Found -> return decode(result.value)
+                    ?: throw IllegalStateException("Stored device identity in slot '$slot' is unreadable")
+                is SecureStoreResult.Error -> throw IllegalStateException(
+                    "Cannot read device identity from slot '$slot': ${result.message}",
+                    result.cause
+                )
+                SecureStoreResult.NotFound -> Unit
+            }
             val identity = generate()
             SecureStore.write(slot, identity.encode())
             return identity

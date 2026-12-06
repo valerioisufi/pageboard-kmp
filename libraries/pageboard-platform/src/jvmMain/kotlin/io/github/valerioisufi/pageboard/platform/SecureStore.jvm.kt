@@ -7,11 +7,14 @@ import java.nio.file.attribute.PosixFilePermissions
 public actual object SecureStore {
     private val directory: File get() = File(PageboardDesktop.dataDirectory, "secure").apply { mkdirs() }
 
-    public actual fun read(name: String): String? = try {
-        File(directory, fileName(name)).takeIf { it.exists() }?.readText()
-    } catch (_: Exception) {
-        null
+    public actual fun readResult(name: String): SecureStoreResult = try {
+        val file = File(directory, fileName(name))
+        if (!file.exists()) SecureStoreResult.NotFound else SecureStoreResult.Found(file.readText())
+    } catch (e: Exception) {
+        SecureStoreResult.Error(e, e.message)
     }
+
+    public actual fun read(name: String): String? = (readResult(name) as? SecureStoreResult.Found)?.value
 
     public actual fun write(name: String, value: String?): Boolean = try {
         val file = File(directory, fileName(name))
