@@ -178,19 +178,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          cache-read-only: true
-      - name: CMake and the toolchain of the iroh bridge
-        run: |
-          dnf install -y cmake
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
       - name: Restore the JNI libraries
         id: libraries
         uses: actions/cache/restore@v4
@@ -198,9 +185,38 @@ jobs:
           path: build/nativeLibs/jvm
           key: native-libraries-manylinux-${{ matrix.platform }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml', 'build.gradle.kts', 'build-logic/native/**') }}
 
+      - uses: actions/setup-java@v5
+        if: steps.libraries.outputs.cache-hit != 'true'
+        with:
+          distribution: zulu
+          java-version: 21
+      - name: CMake and the toolchain of the iroh bridge
+        if: steps.libraries.outputs.cache-hit != 'true'
+        run: |
+          export CARGO_HOME="$HOME/.cargo"
+          export RUSTUP_HOME="$HOME/.rustup"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUSTUP_HOME" >> "$GITHUB_ENV"
+          for attempt in 1 2 3; do
+            dnf install -y cmake && break
+            if [[ $attempt -eq 3 ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          for attempt in 1 2 3; do
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none && break
+            if [[ $attempt -eq 3 ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
-        run: ./gradlew buildDesktopNativeLibs -Ppageboard.desktop.platform=${{ matrix.platform }}
+        run: |
+          native/scripts/fetch_native_sources.sh "${{ matrix.platform }}" "$RUNNER_TEMP/native-sources.env"
+          set -a
+          source "$RUNNER_TEMP/native-sources.env"
+          set +a
+          native/scripts/build_desktop.sh "${{ matrix.platform }}"
 
       - name: Check them against glibc 2.28
         run: native/scripts/check_linux_libraries.sh build/nativeLibs/jvm
@@ -240,7 +256,12 @@ jobs:
 
       # Skiko loads them, and the ARM image of the runners does not have them
       - name: Install the libraries of Skiko
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update && sudo apt-get install -y libegl1 libgl1 && break
+            if [[ $attempt -eq 3 ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
 
       - uses: actions/download-artifact@v4
         with:

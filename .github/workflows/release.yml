@@ -95,16 +95,30 @@ jobs:
         with:
           distribution: zulu
           java-version: 21
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-        with:
-          cache-disabled: true
       - name: CMake and the toolchain of the iroh bridge
         run: |
-          dnf install -y cmake
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export CARGO_HOME="$HOME/.cargo"
+          export RUSTUP_HOME="$HOME/.rustup"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUSTUP_HOME" >> "$GITHUB_ENV"
+          for attempt in 1 2 3; do
+            dnf install -y cmake && break
+            if [[ $attempt -eq 3 ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          for attempt in 1 2 3; do
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none && break
+            if [[ $attempt -eq 3 ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
       - name: JNI libraries of ${{ matrix.platform }}
-        run: ./gradlew buildDesktopNativeLibs --no-build-cache -Ppageboard.desktop.platform=${{ matrix.platform }}
+        run: |
+          native/scripts/fetch_native_sources.sh "${{ matrix.platform }}" "$RUNNER_TEMP/native-sources.env"
+          set -a
+          source "$RUNNER_TEMP/native-sources.env"
+          set +a
+          native/scripts/build_desktop.sh "${{ matrix.platform }}"
       - name: Check them against glibc 2.28
         run: native/scripts/check_linux_libraries.sh build/nativeLibs/jvm
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
