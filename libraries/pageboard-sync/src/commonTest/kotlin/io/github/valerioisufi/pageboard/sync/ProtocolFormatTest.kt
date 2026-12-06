@@ -5,7 +5,7 @@ import io.github.valerioisufi.pageboard.store.space.CatalogOperation
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.Versions
 import io.github.valerioisufi.pageboard.model.change.DocumentSnapshot
-import io.github.valerioisufi.pageboard.sync.protocol.OpenFrame
+import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +33,7 @@ class ProtocolFormatTest {
         // folders and the presence, signed in bytes too; and what the devices leave in a store (since
         // protocol 7), the versions and the documents in the bytes their devices signed
         val format = describe(
-            OpenFrame.serializer().descriptor,
+            WireHello.serializer().descriptor,
             SyncMessage.serializer().descriptor,
             Operation.serializer().descriptor,
             PresenceContent.serializer().descriptor,

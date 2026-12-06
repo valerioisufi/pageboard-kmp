@@ -1,13 +1,12 @@
-package io.github.valerioisufi.pageboard.sync
+package io.github.valerioisufi.pageboard.sync.protocol
 
 /**
- * Whether the CBOR of [bytes] nests its arrays, maps, tags and strings in parts [maxDepth] deep at
- * most, read without recursion. What another device sends is checked so before it is decoded: the
- * decoding of a deeper nesting (composite changes in composite changes, as an application of its
- * own could send) would run out of stack, which cannot be caught on every platform. Bytes that are
- * not CBOR are refused too (the decoding would refuse them).
+ * Checks whether the CBOR payload of [bytes] is structurally complete and nests arrays, maps,
+ * tags, and indefinite-length strings at most [maxDepth] levels deep, validated without recursion.
  */
-internal fun cborNestsWithin(bytes: ByteArray, maxDepth: Int): Boolean {
+@ExperimentalSyncApi
+public fun cborNestsWithin(bytes: ByteArray, maxDepth: Int): Boolean {
+    if (bytes.isEmpty() || maxDepth < 0) return false
     // The items left in each container open, -1: until its break
     val open = LongArray(maxDepth)
     var depth = 0
@@ -68,7 +67,7 @@ internal fun cborNestsWithin(bytes: ByteArray, maxDepth: Int): Boolean {
             6 -> if (depth == maxDepth) return false else open[depth++] = 1
         }
     }
-    return true
+    return depth == 0
 }
 
 private const val BREAK = 0xFF

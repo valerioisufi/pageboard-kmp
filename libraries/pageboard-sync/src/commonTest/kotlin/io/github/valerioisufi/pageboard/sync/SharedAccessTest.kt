@@ -12,9 +12,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryChannel
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
-import io.github.valerioisufi.pageboard.sync.protocol.OpenFrame
-import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
-import io.github.valerioisufi.pageboard.sync.protocol.SecureChannel
+import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
@@ -296,12 +294,12 @@ class SharedAccessTest {
      * A device with an application of its own: [member]'s identity, connected to [target] with
      * [key] and saying it has [membership]. The channel, once [target] took its hello.
      */
-    private suspend fun TestScope.connectAs(member: Device, target: Device, key: DocumentKey, membership: Membership): SecureChannel {
-        val (mine, theirs) = InMemoryChannel.pair()
+    private suspend fun TestScope.connectAs(member: Device, target: Device, key: DocumentKey, membership: Membership): SyncChannel {
+        val (channel, theirs) = InMemoryChannel.pair()
         target.engine.accept(theirs)
-        mine.send(OpenFrame(PROTOCOL_VERSION, key.tag).encode())
-        val channel = SecureChannel.of(mine, key)
+        channel.send(WireHello(tag = key.tag).encode())
         runCurrent()
+        assertNotNull(WireHello.decode(assertNotNull(channel.receive())))
         val challenge = assertIs<Challenge>(SyncCodec.decode(assertNotNull(channel.receive())))
         val proof = member.identity.sign(helloProof(challenge.nonce, key.tag, member.device))
         val hello = Hello(member.name, emptyMap(), hasDocument = true, device = member.device, proof = proof, membershipVersion = membership.version, epoch = membership.epoch)

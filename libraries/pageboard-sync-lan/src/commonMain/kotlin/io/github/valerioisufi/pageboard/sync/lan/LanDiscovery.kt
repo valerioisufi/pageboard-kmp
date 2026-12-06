@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** A device announcing itself on the local network: its name, its address and its [attributes]. */
 public data class LanService(val name: String, val host: String, val port: Int, val attributes: Map<String, String>) {
-    /** Its address for [LanTransport.connect]. */
+    /** Its socket address formatted as `host:port` (or `[host]:port` for IPv6). */
     val address: String get() = if (':' in host) "[$host]:$port" else "$host:$port"
 }
 

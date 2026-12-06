@@ -18,6 +18,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":pageboard-sync-lan"))
             api(project(":pageboard-ui"))
+            implementation(project(":pageboard-sync-iroh"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

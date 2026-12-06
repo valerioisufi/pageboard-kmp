@@ -6,6 +6,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot
 import io.github.valerioisufi.pageboard.sync.protocol.SignedVersions
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
+import io.github.valerioisufi.pageboard.sync.protocol.cborNestsWithin
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

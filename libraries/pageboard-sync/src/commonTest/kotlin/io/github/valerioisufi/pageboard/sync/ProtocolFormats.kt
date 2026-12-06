@@ -1,7 +1,7 @@
 package io.github.valerioisufi.pageboard.sync
 
 import io.github.valerioisufi.pageboard.model.SelectionActivity
-import io.github.valerioisufi.pageboard.sync.protocol.OpenFrame
+import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 
 /**
@@ -430,7 +430,6 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.Member CLASS(device: kotlin.String, replica: kotlin.String, name: kotlin.String, role: io.github.valerioisufi.pageboard.sync.protocol.Role, writesUpTo?: kotlin.Long?)
         io.github.valerioisufi.pageboard.sync.protocol.Membership CLASS(documentId: kotlin.String, owner: kotlin.String, version?: kotlin.Long, epoch?: kotlin.Int, members?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, removed?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, ended?: kotlin.Boolean, keyHash?: kotlin.String, kind?: io.github.valerioisufi.pageboard.sync.protocol.MembershipKind, grants?: List<io.github.valerioisufi.pageboard.sync.protocol.Grant>, spaces?: List<io.github.valerioisufi.pageboard.sync.protocol.SpaceRef>)
         io.github.valerioisufi.pageboard.sync.protocol.MembershipKind ENUM(DOCUMENT, SPACE)
-        io.github.valerioisufi.pageboard.sync.protocol.OpenFrame CLASS(protocol: kotlin.Int, tag: kotlin.String)
         io.github.valerioisufi.pageboard.sync.protocol.Placement CLASS(itemId: kotlin.String, ref: io.github.valerioisufi.pageboard.sync.protocol.SpaceRef, device: kotlin.String, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.Role ENUM(OWNER, EDITOR, READER)
         io.github.valerioisufi.pageboard.sync.protocol.SealedOperation CLASS(replica: kotlin.String, sequence: kotlin.Long, content: ByteString, signature: ByteString)
@@ -562,7 +561,6 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.Member CLASS(device: kotlin.String, replica: kotlin.String, name: kotlin.String, role: io.github.valerioisufi.pageboard.sync.protocol.Role, writesUpTo?: kotlin.Long?)
         io.github.valerioisufi.pageboard.sync.protocol.Membership CLASS(documentId: kotlin.String, owner: kotlin.String, version?: kotlin.Long, epoch?: kotlin.Int, members?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, removed?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, ended?: kotlin.Boolean, keyHash?: kotlin.String, kind?: io.github.valerioisufi.pageboard.sync.protocol.MembershipKind, grants?: List<io.github.valerioisufi.pageboard.sync.protocol.Grant>, spaces?: List<io.github.valerioisufi.pageboard.sync.protocol.SpaceRef>)
         io.github.valerioisufi.pageboard.sync.protocol.MembershipKind ENUM(DOCUMENT, SPACE)
-        io.github.valerioisufi.pageboard.sync.protocol.OpenFrame CLASS(protocol: kotlin.Int, tag: kotlin.String)
         io.github.valerioisufi.pageboard.sync.protocol.Placement CLASS(itemId: kotlin.String, ref: io.github.valerioisufi.pageboard.sync.protocol.SpaceRef, device: kotlin.String, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.Role ENUM(OWNER, EDITOR, READER)
         io.github.valerioisufi.pageboard.sync.protocol.SealedOperation CLASS(replica: kotlin.String, sequence: kotlin.Long, content: ByteString, signature: ByteString)
@@ -700,7 +698,6 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.Member CLASS(device: kotlin.String, replica: kotlin.String, name: kotlin.String, role: io.github.valerioisufi.pageboard.sync.protocol.Role, writesUpTo?: kotlin.Long?)
         io.github.valerioisufi.pageboard.sync.protocol.Membership CLASS(documentId: kotlin.String, owner: kotlin.String, version?: kotlin.Long, epoch?: kotlin.Int, members?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, removed?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, ended?: kotlin.Boolean, keyHash?: kotlin.String, kind?: io.github.valerioisufi.pageboard.sync.protocol.MembershipKind, grants?: List<io.github.valerioisufi.pageboard.sync.protocol.Grant>, spaces?: List<io.github.valerioisufi.pageboard.sync.protocol.SpaceRef>)
         io.github.valerioisufi.pageboard.sync.protocol.MembershipKind ENUM(DOCUMENT, SPACE)
-        io.github.valerioisufi.pageboard.sync.protocol.OpenFrame CLASS(protocol: kotlin.Int, tag: kotlin.String)
         io.github.valerioisufi.pageboard.sync.protocol.Placement CLASS(itemId: kotlin.String, ref: io.github.valerioisufi.pageboard.sync.protocol.SpaceRef, device: kotlin.String, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.Role ENUM(OWNER, EDITOR, READER)
         io.github.valerioisufi.pageboard.sync.protocol.SealedOperation CLASS(replica: kotlin.String, sequence: kotlin.Long, content: ByteString, signature: ByteString)
@@ -844,7 +841,6 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.Member CLASS(device: kotlin.String, replica: kotlin.String, name: kotlin.String, role: io.github.valerioisufi.pageboard.sync.protocol.Role, writesUpTo?: kotlin.Long?)
         io.github.valerioisufi.pageboard.sync.protocol.Membership CLASS(documentId: kotlin.String, owner: kotlin.String, version?: kotlin.Long, epoch?: kotlin.Int, members?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, removed?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, ended?: kotlin.Boolean, keyHash?: kotlin.String, kind?: io.github.valerioisufi.pageboard.sync.protocol.MembershipKind, grants?: List<io.github.valerioisufi.pageboard.sync.protocol.Grant>, spaces?: List<io.github.valerioisufi.pageboard.sync.protocol.SpaceRef>)
         io.github.valerioisufi.pageboard.sync.protocol.MembershipKind ENUM(DOCUMENT, SPACE)
-        io.github.valerioisufi.pageboard.sync.protocol.OpenFrame CLASS(protocol: kotlin.Int, tag: kotlin.String)
         io.github.valerioisufi.pageboard.sync.protocol.Placement CLASS(itemId: kotlin.String, ref: io.github.valerioisufi.pageboard.sync.protocol.SpaceRef, device: kotlin.String, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.Role ENUM(OWNER, EDITOR, READER)
         io.github.valerioisufi.pageboard.sync.protocol.SealedOperation CLASS(replica: kotlin.String, sequence: kotlin.Long, content: ByteString, signature: ByteString)
@@ -853,6 +849,7 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.SignedVersions CLASS(bytes: ByteString, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.SpaceRef CLASS(space: kotlin.String, owner: kotlin.String, writesUpTo?: Map<kotlin.String, kotlin.Long>)
         io.github.valerioisufi.pageboard.sync.protocol.Versions CLASS(sharing: kotlin.String, device: kotlin.String, versions: Map<kotlin.String, Map<kotlin.String, kotlin.Long>>)
+        io.github.valerioisufi.pageboard.sync.protocol.WireHello CLASS(minWireVersion?: kotlin.Int, maxWireVersion?: kotlin.Int, tag: kotlin.String, capabilities?: List<kotlin.String>)
         joinRefused OBJECT()
         key CLASS(epoch: kotlin.Int, key: kotlin.String)
         kotlin.Boolean BOOLEAN()
@@ -996,7 +993,6 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.Member CLASS(device: kotlin.String, replica?: kotlin.String, name: kotlin.String, role: io.github.valerioisufi.pageboard.sync.protocol.Role, writesUpTo?: kotlin.Long?, deviceWritesUpTo?: kotlin.Long?)
         io.github.valerioisufi.pageboard.sync.protocol.Membership CLASS(documentId: kotlin.String, owner: kotlin.String, version?: kotlin.Long, epoch?: kotlin.Int, members?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, removed?: List<io.github.valerioisufi.pageboard.sync.protocol.Member>, ended?: kotlin.Boolean, keyHash?: kotlin.String, kind?: io.github.valerioisufi.pageboard.sync.protocol.MembershipKind, grants?: List<io.github.valerioisufi.pageboard.sync.protocol.Grant>, spaces?: List<io.github.valerioisufi.pageboard.sync.protocol.SpaceRef>)
         io.github.valerioisufi.pageboard.sync.protocol.MembershipKind ENUM(DOCUMENT, SPACE)
-        io.github.valerioisufi.pageboard.sync.protocol.OpenFrame CLASS(protocol: kotlin.Int, tag: kotlin.String)
         io.github.valerioisufi.pageboard.sync.protocol.Placement CLASS(itemId: kotlin.String, ref: io.github.valerioisufi.pageboard.sync.protocol.SpaceRef, device: kotlin.String, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.Role ENUM(OWNER, EDITOR, READER)
         io.github.valerioisufi.pageboard.sync.protocol.SealedOperation CLASS(replica: kotlin.String, sequence: kotlin.Long, content: ByteString, signature: ByteString)
@@ -1005,6 +1001,7 @@ internal val PROTOCOL_FORMATS: Map<Int, String> = mapOf(
         io.github.valerioisufi.pageboard.sync.protocol.SignedVersions CLASS(bytes: ByteString, signature: ByteString)
         io.github.valerioisufi.pageboard.sync.protocol.SpaceRef CLASS(space: kotlin.String, owner: kotlin.String, writesUpTo?: Map<kotlin.String, kotlin.Long>)
         io.github.valerioisufi.pageboard.sync.protocol.Versions CLASS(sharing: kotlin.String, device: kotlin.String, versions: Map<kotlin.String, Map<kotlin.String, kotlin.Long>>)
+        io.github.valerioisufi.pageboard.sync.protocol.WireHello CLASS(minWireVersion?: kotlin.Int, maxWireVersion?: kotlin.Int, tag: kotlin.String, capabilities?: List<kotlin.String>)
         joinRefused OBJECT()
         key CLASS(epoch: kotlin.Int, key: kotlin.String)
         kotlin.Boolean BOOLEAN()

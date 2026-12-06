@@ -8,8 +8,8 @@ import io.github.valerioisufi.pageboard.platform.Sha256
 import kotlin.io.encoding.Base64
 
 /**
- * The secret of a shared document: whoever has it can read and change the document. It encrypts
- * everything the devices exchange about the document (see [SecureChannel]) and travels in the
+ * The secret of a shared document: whoever has it can read and change the document. It wraps
+ * operations in the legacy cipher while MLS groups replace static keys and travels in the
  * invitations (see [Invitation]).
  */
 public class DocumentKey private constructor(private val bytes: ByteArray) {

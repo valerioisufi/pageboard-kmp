@@ -27,11 +27,17 @@ final class io.github.valerioisufi.pageboard.sync.iroh/IrohSecret { // io.github
 }
 
 final class io.github.valerioisufi.pageboard.sync.iroh/IrohSync : io.github.valerioisufi.pageboard.sync/SyncNetwork { // io.github.valerioisufi.pageboard.sync.iroh/IrohSync|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.sync/SyncEngine, io.github.valerioisufi.pageboard.sync.iroh/IrohTransport, kotlinx.coroutines/CoroutineScope, kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...) // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.<init>|<init>(io.github.valerioisufi.pageboard.sync.SyncEngine;io.github.valerioisufi.pageboard.sync.iroh.IrohTransport;kotlinx.coroutines.CoroutineScope;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.sync/SyncEngine, io.github.valerioisufi.pageboard.sync.iroh/IrohTransport, kotlinx.coroutines/CoroutineScope, kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., io.github.valerioisufi.pageboard.sync.lan/LanDiscovery? = ..., kotlin/Function0<kotlin/String> = ...) // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.<init>|<init>(io.github.valerioisufi.pageboard.sync.SyncEngine;io.github.valerioisufi.pageboard.sync.iroh.IrohTransport;kotlinx.coroutines.CoroutineScope;kotlin.Long;kotlin.Long;kotlin.Long;io.github.valerioisufi.pageboard.sync.lan.LanDiscovery?;kotlin.Function0<kotlin.String>){}[0]
 
+    final val devices // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.devices|{}devices[0]
+        final fun <get-devices>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.sync.lan/LanDevice>> // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.devices.<get-devices>|<get-devices>(){}[0]
     final val measures // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.measures|{}measures[0]
         final fun <get-measures>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.sync/ConnectionMeasure>> // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.measures.<get-measures>|<get-measures>(){}[0]
+    final val problems // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.problems|{}problems[0]
+        final fun <get-problems>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<io.github.valerioisufi.pageboard.sync.lan/DiscoveryProblem>> // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.problems.<get-problems>|<get-problems>(){}[0]
 
+    final suspend fun announce() // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.announce|announce(){}[0]
+    final suspend fun check(): io.github.valerioisufi.pageboard.sync.lan/LanCheck // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.check|check(){}[0]
     final suspend fun join(io.github.valerioisufi.pageboard.sync.protocol/Invitation) // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.join|join(io.github.valerioisufi.pageboard.sync.protocol.Invitation){}[0]
     final suspend fun refresh(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.refresh|refresh(kotlin.Boolean){}[0]
     final suspend fun report(): io.github.valerioisufi.pageboard.sync/NetworkReport // io.github.valerioisufi.pageboard.sync.iroh/IrohSync.report|report(){}[0]
@@ -97,4 +103,5 @@ final object io.github.valerioisufi.pageboard.sync.iroh/IrohInternet : io.github
 
     final fun mailboxStore(kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/MailboxStore? // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.mailboxStore|mailboxStore(kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String;kotlin.String){}[0]
     final fun network(io.github.valerioisufi.pageboard.sync/SyncEngine, kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin/String): io.github.valerioisufi.pageboard.sync/SyncNetwork // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.network|network(io.github.valerioisufi.pageboard.sync.SyncEngine;kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.String){}[0]
+    final fun unifiedNetwork(io.github.valerioisufi.pageboard.sync/SyncEngine, kotlinx.coroutines/CoroutineScope, io.github.valerioisufi.pageboard.sync.lan/LanDiscovery? = ..., kotlin/Function0<kotlin/String> = ..., kotlin/Boolean = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long = ...): io.github.valerioisufi.pageboard.sync.iroh/IrohSync // io.github.valerioisufi.pageboard.sync.iroh/IrohInternet.unifiedNetwork|unifiedNetwork(io.github.valerioisufi.pageboard.sync.SyncEngine;kotlinx.coroutines.CoroutineScope;io.github.valerioisufi.pageboard.sync.lan.LanDiscovery?;kotlin.Function0<kotlin.String>;kotlin.Boolean;kotlin.String;kotlin.String;kotlin.Long){}[0]
 }

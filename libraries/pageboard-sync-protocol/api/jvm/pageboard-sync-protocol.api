@@ -5,6 +5,10 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/Capability {
 	public static final field SHARE_INSIDE Ljava/lang/String;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/protocol/CborNestingKt {
+	public static final fun cborNestsWithin ([BI)Z
+}
+
 public final class io/github/valerioisufi/pageboard/sync/protocol/DeviceAddress {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/DeviceAddress$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J[B)V
@@ -284,42 +288,6 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/MembershipKind
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class io/github/valerioisufi/pageboard/sync/protocol/OpenFrame {
-	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame$Companion;
-	public static final field MAX_SIZE I
-	public fun <init> (ILjava/lang/String;)V
-	public final fun component1 ()I
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (ILjava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;
-	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;ILjava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;
-	public final fun encode ()[B
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getProtocol ()I
-	public final fun getTag ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final synthetic class io/github/valerioisufi/pageboard/sync/protocol/OpenFrame$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
-}
-
-public final class io/github/valerioisufi/pageboard/sync/protocol/OpenFrame$Companion {
-	public final fun decode ([B)Lio/github/valerioisufi/pageboard/sync/protocol/OpenFrame;
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class io/github/valerioisufi/pageboard/sync/protocol/OpenFrameKt {
-	public static final field PROTOCOL_VERSION I
-}
-
 public final class io/github/valerioisufi/pageboard/sync/protocol/OperationProof {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/OperationProof$Companion;
 	public fun <init> ([B[B)V
@@ -470,18 +438,6 @@ public final synthetic class io/github/valerioisufi/pageboard/sync/protocol/Seal
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/SealedOperation$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class io/github/valerioisufi/pageboard/sync/protocol/SecureChannel : io/github/valerioisufi/pageboard/sync/protocol/SyncChannel {
-	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/SecureChannel$Companion;
-	public fun close ()V
-	public fun getRoute ()Lio/github/valerioisufi/pageboard/sync/protocol/Route;
-	public fun receive (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun send ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class io/github/valerioisufi/pageboard/sync/protocol/SecureChannel$Companion {
-	public final fun of (Lio/github/valerioisufi/pageboard/sync/protocol/SyncChannel;Lio/github/valerioisufi/pageboard/sync/protocol/DocumentKey;)Lio/github/valerioisufi/pageboard/sync/protocol/SecureChannel;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/SignedMembership {
@@ -635,5 +591,50 @@ public final synthetic class io/github/valerioisufi/pageboard/sync/protocol/Vers
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/Versions$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/WireHello {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/WireHello$Companion;
+	public static final field MAX_SIZE I
+	public fun <init> (IILjava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (IILjava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Set;
+	public final fun copy (IILjava/lang/String;Ljava/util/Set;)Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;IILjava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;
+	public final fun encode ()[B
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapabilities ()Ljava/util/Set;
+	public final fun getMaxWireVersion ()I
+	public final fun getMinWireVersion ()I
+	public final fun getTag ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun negotiate (Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;)Ljava/lang/Integer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/sync/protocol/WireHello$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/protocol/WireHello$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/WireHello$Companion {
+	public final fun decode ([B)Lio/github/valerioisufi/pageboard/sync/protocol/WireHello;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/WireHelloKt {
+	public static final field MIN_WIRE_VERSION I
+	public static final field PROTOCOL_VERSION I
+	public static final field SYNC_ALPN Ljava/lang/String;
+	public static final field WIRE_VERSION I
 }
 

@@ -12,8 +12,14 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InMemorySharedDocuments
 import io.github.valerioisufi.pageboard.sync.ResourceFiles
 import io.github.valerioisufi.pageboard.sync.SyncEngine
+import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
+import io.github.valerioisufi.pageboard.sync.lan.LanService
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -213,5 +219,70 @@ class IrohSyncControllerTest {
         assertNotNull(ada.engine.ownAddresses.value[IrohTransport.NAME])
         ada.goOffline()
         assertNull(ada.engine.ownAddresses.value[IrohTransport.NAME])
+    }
+
+    @Test
+    @OptIn(ExperimentalSyncApi::class)
+    fun devicesOnLanDiscoverEachOtherWithoutRelaysOrDocumentTagsAndConverge() = irohSyncTest { scope ->
+        val bus = MutableStateFlow<Map<String, LanService>>(emptyMap())
+        fun lanDiscovery(): LanDiscovery = object : LanDiscovery {
+            private var ownName: String? = null
+            override val services: Flow<List<LanService>> = bus.map { it.values.toList() }
+
+            override suspend fun advertise(name: String, port: Int, attributes: Map<String, String>) {
+                ownName = name
+                val service = LanService(name, "127.0.0.1", port, attributes)
+                bus.value = bus.value + (name to service)
+            }
+
+            override fun close() {
+                ownName?.let { name -> bus.value = bus.value - name }
+            }
+        }
+
+        val adaDiscovery = lanDiscovery()
+        val bobDiscovery = lanDiscovery()
+        val adaBase = RoamingDevice("ada", scope, RelayConfig.NONE)
+        val bobBase = RoamingDevice("bob", scope, RelayConfig.NONE)
+        val adaTransport = IrohTransport(scope, IrohSecret.generate(), RelayConfig.NONE)
+        val bobTransport = IrohTransport(scope, IrohSecret.generate(), RelayConfig.NONE)
+        val adaSync = IrohSync(adaBase.engine, adaTransport, scope, retryMs = 200, firstDelayMs = 0, discovery = adaDiscovery, deviceName = { "Ada" })
+        val bobSync = IrohSync(bobBase.engine, bobTransport, scope, retryMs = 200, firstDelayMs = 0, discovery = bobDiscovery, deviceName = { "Bob" })
+
+        try {
+            adaSync.start()
+            bobSync.start()
+
+            // Verify TXT announcements carry only v/i/n and never document tags
+            val advertised = bus.value.values
+            assertEquals(2, advertised.size)
+            for (service in advertised) {
+                assertEquals(setOf("v", "i", "n"), service.attributes.keys)
+            }
+
+            // Invitation without addresses: peers can only find each other via LanDiscovery + MemoryLookup
+            val document = adaBase.store.createDocument("LAN Note")
+            val invitation = assertNotNull(adaBase.engine.invite(document.id, "LAN Note", addresses = emptyMap()))
+            assertTrue(invitation.addresses.isEmpty())
+            bobSync.join(invitation)
+
+            adaBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(1))) }
+            bobBase.awaitSame(document.id, adaBase)
+
+            bobBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(0))) }
+            adaBase.awaitSame(document.id, bobBase)
+            assertEquals(3, assertNotNull(adaBase.snapshot(document.id)).pages.size)
+
+            awaitThat("Ada's LAN devices reflect Bob connected") {
+                adaSync.devices.value.any { it.name == "Bob" && it.shared && it.connected }
+            }
+        } finally {
+            adaSync.stop()
+            bobSync.stop()
+            adaBase.engine.stop()
+            bobBase.engine.stop()
+            adaDiscovery.close()
+            bobDiscovery.close()
+        }
     }
 }

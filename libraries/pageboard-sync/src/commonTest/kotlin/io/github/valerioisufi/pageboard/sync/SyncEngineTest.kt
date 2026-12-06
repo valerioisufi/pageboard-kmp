@@ -66,7 +66,8 @@ import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
-import io.github.valerioisufi.pageboard.sync.protocol.OpenFrame
+import io.github.valerioisufi.pageboard.sync.protocol.WIRE_VERSION
+import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
 import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
@@ -78,7 +79,6 @@ import io.github.valerioisufi.pageboard.sync.protocol.Capability
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SealedOperation
-import io.github.valerioisufi.pageboard.sync.protocol.SecureChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import kotlin.random.Random
@@ -141,17 +141,8 @@ class SyncEngineTest {
     }
 
     @Test
-    fun theFramesAreEncryptedWithTheKeyOfTheDocument() = runTest {
+    fun documentKeyTagsAreDistinctAndEncoded() = runTest {
         val key = DocumentKey.generate()
-        val (one, other) = InMemoryChannel.pair()
-        val sender = SecureChannel.of(one, key)
-        sender.send("hello".encodeToByteArray())
-        assertEquals("hello", SecureChannel.of(other, key).receive()?.decodeToString())
-
-        // Another key cannot read them
-        val (third, fourth) = InMemoryChannel.pair()
-        SecureChannel.of(third, key).send("secret".encodeToByteArray())
-        assertFailsWith<SyncException> { SecureChannel.of(fourth, DocumentKey.generate()).receive() }
         assertEquals(key, DocumentKey.decode(key.encode()))
         assertTrue(key.tag != DocumentKey.generate().tag)
     }
@@ -569,9 +560,36 @@ class SyncEngineTest {
         val ada = Device("ada", work, this, network)
         val document = ada.store.createDocument("Notes")
         val invitation = ada.share(document.id, "Notes")
-        network.transport("older").connect("ada").send(OpenFrame(PROTOCOL_VERSION + 1, invitation.key.tag).encode())
+        // Unauthenticated stranger with an unknown tag must not poison otherVersionMet
+        network.transport("stranger").connect("ada")
+            .send(WireHello(minWireVersion = WIRE_VERSION + 1, maxWireVersion = WIRE_VERSION + 1, tag = "unknown-tag").encode())
+        advanceUntilIdle()
+        assertFalse(ada.engine.otherVersionMet.value)
+
+        // Matching routing tag with incompatible wire version sets otherVersionMet
+        network.transport("older").connect("ada")
+            .send(WireHello(minWireVersion = WIRE_VERSION + 1, maxWireVersion = WIRE_VERSION + 1, tag = invitation.key.tag).encode())
         advanceUntilIdle()
         assertTrue(ada.engine.otherVersionMet.value)
+        assertTrue(ada.engine.peers.value.isEmpty())
+    }
+
+    @Test
+    fun selfReflectedHelloIsRejectedImmediately() = syncTest { work ->
+        val network = InMemoryNetwork()
+        val ada = Device("ada", work, this, network)
+        val document = ada.store.createDocument("Notes")
+        val invitation = ada.share(document.id, "Notes")
+        val (mine, theirs) = InMemoryChannel.pair()
+        ada.engine.accept(theirs)
+        mine.send(WireHello(tag = invitation.key.tag).encode())
+        runCurrent()
+        assertNotNull(WireHello.decode(assertNotNull(mine.receive())))
+        val challenge = SyncCodec.decodeOrThrow(assertNotNull(mine.receive())) as Challenge
+        val proof = ada.identity.sign(helloProof(challenge.nonce, invitation.key.tag, ada.identity.publicKey))
+        mine.send(SyncCodec.encode(Hello("Reflected", emptyMap(), hasDocument = true, device = ada.identity.publicKey, proof = proof)))
+        advanceUntilIdle()
+        assertTrue(isClosed(mine))
         assertTrue(ada.engine.peers.value.isEmpty())
     }
 
@@ -581,9 +599,10 @@ class SyncEngineTest {
         val ada = Device("ada", work, this, network)
         val document = ada.store.createDocument("Notes")
         val invitation = ada.share(document.id, "Notes")
-        val channel = network.transport("newer").connect("ada")
-        channel.send(OpenFrame(PROTOCOL_VERSION, invitation.key.tag).encode())
-        val newer = SecureChannel.of(channel, invitation.key)
+        val newer = network.transport("newer").connect("ada")
+        newer.send(WireHello(tag = invitation.key.tag).encode())
+        advanceUntilIdle()
+        assertNotNull(WireHello.decode(assertNotNull(newer.receive())))
         newer.send(SyncCodec.encode(Challenge(ByteArray(16))))
         advanceUntilIdle()
         // Who it is, proven, admitted by the owner
@@ -963,9 +982,14 @@ class SyncEngineTest {
         }
     }
 
-    /** An [OpenFrame] with more in it. */
+    /** A [WireHello] with extra padding. */
     @Serializable
-    private class PaddedOpenFrame(val protocol: Int, val tag: String, val padding: ByteArray)
+    private class PaddedWireHello(
+        val minWireVersion: Int = WIRE_VERSION,
+        val maxWireVersion: Int = WIRE_VERSION,
+        val tag: String,
+        val padding: ByteArray
+    )
 
     /** Whether the other end closed [end]: what it sent is read, and nothing more comes. */
     private suspend fun TestScope.isClosed(end: SyncChannel): Boolean {
@@ -994,8 +1018,8 @@ class SyncEngineTest {
         bob.engine.connect(other, document.id, invitation.key)
         advanceUntilIdle()
         assertSame(document.id, listOf(ada, bob))
-        // Its open frame, its handshake (256 KiB, and what the encryption adds), anything once admitted
-        assertEquals(listOf(OpenFrame.MAX_SIZE, 256 * 1024 + 28, MAX_FRAME_SIZE), accepted.sizes.distinct())
+        // Its wire hello, its handshake (256 KiB), anything once admitted
+        assertEquals(listOf(WireHello.MAX_SIZE, 256 * 1024, MAX_FRAME_SIZE), accepted.sizes.distinct())
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -1006,24 +1030,24 @@ class SyncEngineTest {
         val document = ada.store.createDocument("Physics")
         val invitation = ada.share(document.id, "Physics")
 
-        // A good open frame, too large (what it adds is skipped otherwise)
+        // A good wire hello, too large (what it adds is skipped otherwise)
         val (one, other) = InMemoryChannel.pair()
         ada.engine.accept(one)
-        other.send(Cbor.encodeToByteArray(PaddedOpenFrame.serializer(), PaddedOpenFrame(PROTOCOL_VERSION, invitation.key.tag, ByteArray(OpenFrame.MAX_SIZE))))
+        other.send(Cbor.encodeToByteArray(PaddedWireHello.serializer(), PaddedWireHello(tag = invitation.key.tag, padding = ByteArray(WireHello.MAX_SIZE))))
         assertTrue(isClosed(other))
 
         // With the key of the invitation, a good challenge larger than a handshake (answered otherwise)
         val (three, four) = InMemoryChannel.pair()
         ada.engine.accept(three)
-        four.send(OpenFrame(PROTOCOL_VERSION, invitation.key.tag).encode())
-        SecureChannel.of(four, invitation.key).send(SyncCodec.encode(Challenge(ByteArray(300 * 1024))))
+        four.send(WireHello(tag = invitation.key.tag).encode())
+        four.send(SyncCodec.encode(Challenge(ByteArray(300 * 1024))))
         assertTrue(isClosed(four))
 
         // The same, small: answered
         val (five, six) = InMemoryChannel.pair()
         ada.engine.accept(five)
-        six.send(OpenFrame(PROTOCOL_VERSION, invitation.key.tag).encode())
-        SecureChannel.of(six, invitation.key).send(SyncCodec.encode(Challenge(ByteArray(16))))
+        six.send(WireHello(tag = invitation.key.tag).encode())
+        six.send(SyncCodec.encode(Challenge(ByteArray(16))))
         assertFalse(isClosed(six))
         assertTrue(ada.engine.peers.value.isEmpty())
     }
@@ -1057,13 +1081,13 @@ class SyncEngineTest {
      * about [documentId] (with [key], the key of the document by default). The channel, once
      * [target] took it as [member] (what [target] sends on it is not read).
      */
-    private suspend fun TestScope.impostor(member: Device, target: Device, documentId: String, key: DocumentKey? = null): SecureChannel {
+    private suspend fun TestScope.impostor(member: Device, target: Device, documentId: String, key: DocumentKey? = null): SyncChannel {
         val documentKey = key ?: member.engine.connectionKeys().first { it.first == documentId }.second
-        val (mine, theirs) = InMemoryChannel.pair()
+        val (channel, theirs) = InMemoryChannel.pair()
         target.engine.accept(theirs)
-        mine.send(OpenFrame(PROTOCOL_VERSION, documentKey.tag).encode())
-        val channel = SecureChannel.of(mine, documentKey)
+        channel.send(WireHello(tag = documentKey.tag).encode())
         runCurrent()
+        assertNotNull(WireHello.decode(assertNotNull(channel.receive())))
         val challenge = assertIs<Challenge>(SyncCodec.decode(assertNotNull(channel.receive())))
         val device = member.identity.publicKey
         val membership = assertNotNull(member.engine.memberships.value[documentId])
@@ -1793,7 +1817,7 @@ class SyncEngineTest {
                 SyncCodec.decodeOperation(mutated(operations.random(random), random))
             } catch (_: SyncException) {
             }
-            OpenFrame.decode(mutated(OpenFrame(PROTOCOL_VERSION, "tag").encode(), random))
+            WireHello.decode(mutated(WireHello(tag = "tag").encode(), random))
             OperationProof.decode(mutated(OperationProof(random.nextBytes(20), random.nextBytes(64)).encode(), random))
             try {
                 SyncCodec.decodeCatalogOperation(mutated(catalog.random(random), random))

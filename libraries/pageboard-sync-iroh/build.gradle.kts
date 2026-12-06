@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-description = "Synchronization of Pageboard documents over the internet: iroh connections by device key, direct or through a relay"
+description = "Unified synchronization of Pageboard documents over the local network and internet using iroh"
 
 val irohBridge = rootProject.layout.projectDirectory.dir("native/iroh-bridge")
 val bridgeSources = fileTree(irohBridge) { exclude("target/**") }
@@ -79,6 +79,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":pageboard-sync"))
+            api(project(":pageboard-sync-lan"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.cbor)
             implementation(libs.cryptography.core)
