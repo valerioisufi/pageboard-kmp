@@ -1,8 +1,8 @@
 # Blocks of code: copying, indenting, languages, first line
 
-Stage D of the roadmap of `docs/plans/text-editor-enhancements.md`: what `docs/plans/code-blocks.md`
+Stage D of the roadmap of `docs/plans/archive/text-editor-enhancements.md`: what `docs/plans/archive/code-blocks.md`
 left for later about the blocks of code of the texts. It starts from `feat/tables` after stage C
-(`docs/plans/boxes-tables-quotes.md`).
+(`docs/plans/archive/boxes-tables-quotes.md`).
 
 The responsibilities are assigned following the GRASP principles.
 

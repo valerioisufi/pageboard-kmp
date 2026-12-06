@@ -1,6 +1,6 @@
 # The secondary window of PencilNotes
 
-Phase 5 of `docs/plans/architecture.md` (design D, Controller): a document opened in a window of its own
+Phase 5 of `docs/plans/archive/architecture.md` (design D, Controller): a document opened in a window of its own
 (desktop) gets the editor of the main window, with the lecture assistant, the collaboration and the
 search of the application. Nothing stored and nothing that travels changes.
 
@@ -9,7 +9,7 @@ The responsibilities are assigned following the GRASP principles.
 ## Starting point
 
 1. **The secondary window has an editor without the application.** `PencilNotesDocumentWindow`
-   (`pencilnotes/shared`) gives its editor the export and the agents only: no lecture panel or
+   (`apps/pencilnotes/shared`) gives its editor the export and the agents only: no lecture panel or
    button, no sharing or presence of the other devices, and the texts are placed without the
    search (its `contentSearch` is never set, so `PageTopics` finds nothing).
 2. **The services of the application live in the composition of the library window.**
@@ -69,7 +69,7 @@ The responsibilities are assigned following the GRASP principles.
 
 ### PencilNotes: the services of the application
 
-* **Creator / High Cohesion.** A new `PencilNotesServices` object (`pencilnotes/shared`) creates,
+* **Creator / High Cohesion.** A new `PencilNotesServices` object (`apps/pencilnotes/shared`) creates,
   once per process and on first use, what the windows share: the engines (`DrawViewEngines` with
   the formula engine, the image cache and the topics of the search), the lecture assistant, the
   collaboration, the local models, the search, the export. `PencilNotesData` keeps the notes (the
@@ -100,7 +100,7 @@ The responsibilities are assigned following the GRASP principles.
 | 3 | The secondary window with the editor of the application and the dialogs in one window; run on the desktop | done |
 
 One commit per step on `feat/document-window`, each with its ABI dumps updated on purpose and the
-checks of `CLAUDE.md`. Step 3 is checked by `DocumentWindowTest` (`pencilnotes/shared`, on the data
+checks of `CLAUDE.md`. Step 3 is checked by `DocumentWindowTest` (`apps/pencilnotes/shared`, on the data
 directory of the tests): a document in its own window has the button of the lecture assistant and
 the action Share (the test fails on the window of before). The desktop of PencilNotes starts on a
 scratch data directory; opening a document window and closing the library are left to a test by

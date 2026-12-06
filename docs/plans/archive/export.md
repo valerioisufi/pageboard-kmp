@@ -192,7 +192,7 @@ editor give in common code: no drawing of a platform is captured.
 
 ## Export of a folder and Home
 
-> Replaced by `docs/plans/export-ux.md`: `ExportScope`, `ExportFormat` and `DocumentExport.export` took
+> Replaced by `docs/plans/archive/export-ux.md`: `ExportScope`, `ExportFormat` and `DocumentExport.export` took
 > the place of `exportFolder`, `FolderExportFormat`, `FolderExportOptions` and
 > `FolderExportResult`; the export sheet took the place of `FolderExportDialog`. What follows is
 > kept as the record of the first version.

@@ -31,7 +31,7 @@ Variations).
    of the list, drawn at the left edge, not under the text of the item.
 4. **The box.** `DrawText` keeps its corner (`x`, `y`), the width its lines wrap on (`width`,
    `autoWidth`), rotation, content, alignment, color, size; its height is laid out, never stored
-   (`docs/plans/text-heights.md`). `TextData` is what changes, the operations log (JSON) and the sync
+   (`docs/plans/archive/text-heights.md`). `TextData` is what changes, the operations log (JSON) and the sync
    (CBOR, `PROTOCOL_VERSION` 1) carry; the table `texts` keeps it (Room 22). There is no fill.
 5. **A text longer than its page.** The tiles of a page draw only that page: the lines of a text
    below the bottom of its page are cut. While written, the box may grow under the page
@@ -92,7 +92,7 @@ Variations).
 16. The texts pasted or imported long go into linked boxes.
 17. **Untrusted input**: a link that is a cycle, or names a box that is not a text of the document,
     is read as no link; a reflow never changes a box another member owns beyond what the rules of
-    `docs/plans/untrusted-members.md` allow.
+    `docs/plans/archive/untrusted-members.md` allow.
 
 ### For all
 
@@ -391,7 +391,7 @@ Taken alone, revertible:
 - A height of a box of a chain set by the user (a box that stops above a figure).
 - Merging and splitting cells, widths of the columns set by hand, tables pasted from HTML.
 - A line break in an item typed on a soft keyboard (no Shift): a key of the bar, if needed.
-- Checklists (`- [ ]`), still left for later from `docs/plans/text-editing.md`.
+- Checklists (`- [ ]`), still left for later from `docs/plans/archive/text-editing.md`.
 - Tables in the notes of the lecture assistant (its prompts).
 - The boxes of a chain while another box is written: drawn as they are until the text flows.
 - The pieces of an imported text are joined with a blank line; chained, they are joined by one

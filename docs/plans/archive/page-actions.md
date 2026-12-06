@@ -1,6 +1,6 @@
 # Duplicating pages, adding a page before another
 
-Two actions on the pages left for later by `docs/plans/new-page-format.md` ("Duplicating a page with its
+Two actions on the pages left for later by `docs/plans/archive/new-page-format.md` ("Duplicating a page with its
 content", "Adding a page before another"). This document starts from the code as it is (main at
 ee07934d, 2026-11-14).
 
@@ -11,7 +11,7 @@ Variations).
 ## Starting point
 
 1. **A page is added after another only** (`PageManager.addNewPageAfter`, `addNewPageAtBottom`),
-   of the format of the page it follows (`docs/plans/new-page-format.md`). A page before the first one
+   of the format of the page it follows (`docs/plans/archive/new-page-format.md`). A page before the first one
    is made by adding it after, then moving it.
 2. **A page is copied with its content through the clipboard**: `copyPages(ids)` puts a
    `CopiedPages` in the `EditorClipboard` of the application, `pastePages(index)` pastes it with
@@ -78,5 +78,5 @@ Taken alone on 2026-11-14 (the maintainer asked to go on without asking), every 
 
 ## Left for later
 
-* Cut on pages (from `docs/plans/page-selection.md`).
+* Cut on pages (from `docs/plans/archive/page-selection.md`).
 * Choosing the format while adding.

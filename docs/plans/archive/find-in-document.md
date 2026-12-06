@@ -1,7 +1,7 @@
 # Find in the document
 
 A bar in the editor finding a text in the note open, its places marked on the pages, the current
-one shown. `docs/plans/search.md` and `docs/plans/library-search.md` search the notes from the library
+one shown. `docs/plans/archive/search.md` and `docs/plans/archive/library-search.md` search the notes from the library
 (`ContentSearch`, FTS5 and the meaning); inside a note there is no search. This document starts from
 the code as it is (main at ee07934d, 2026-11-14).
 
@@ -77,7 +77,7 @@ Taken alone on 2026-11-14 (the maintainer asked to go on without asking), every 
 
 1. **The words shown, not the source**: what the user reads is what is found; the formulas are not
    searched (their source is hidden on the page).
-2. **No handwriting**: reading the ink is the costly part of `docs/plans/search.md`; the bar finds what is
+2. **No handwriting**: reading the ink is the costly part of `docs/plans/archive/search.md`; the bar finds what is
    typed and the PDFs.
 3. **Without capitals and accents, always**: no options in the bar (case, whole words).
 4. **The bar at the top right**, as in the browsers, not over the selection bars at the top centre.

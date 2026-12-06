@@ -104,7 +104,7 @@ Variations).
 /** A resource named by what was copied, with its file on this device (empty: not received yet). */
 public class CopiedResource(public val resource: ResourceData, public val path: String)
 
-/** What was copied in [sourceDocumentId], detached from it (see `docs/plans/cross-document-paste.md`). */
+/** What was copied in [sourceDocumentId], detached from it (see `docs/plans/archive/cross-document-paste.md`). */
 public sealed class CopiedContent {
     public abstract val sourceDocumentId: String
     public abstract val resources: List<CopiedResource>

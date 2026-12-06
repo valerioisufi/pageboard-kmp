@@ -36,7 +36,7 @@ Low Coupling, Pure Fabrication, Protected Variations).
    the horizontal part of a macOS trackpad scroll as separate events with Shift. Nothing in the
    handler locks an axis.
 6. **Touch.** One finger with the pan tool (`Mode.PAN`) and two fingers (`Mode.PINCH`) move the
-   camera freely, with a fling (`docs/plans/touch-gestures.md`).
+   camera freely, with a fling (`docs/plans/archive/touch-gestures.md`).
 
 Measured on main with a temporary test driving `CalcPage` and `CameraPhysicsEngine` (an A4 page,
 the canvas pushed as far as it goes to the left and to the right):

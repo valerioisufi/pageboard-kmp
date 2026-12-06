@@ -1,6 +1,6 @@
 # The lecture panel and the editor toolbar, by section
 
-Phase 9 of `docs/plans/architecture.md` (design C, High Cohesion): `LecturePanel.kt`
+Phase 9 of `docs/plans/archive/architecture.md` (design C, High Cohesion): `LecturePanel.kt`
 (`drawview-lecture-ui`, 1670 lines) and `EditorToolbar.kt` (`drawview-ui`, 918 lines) split into
 files by section, with the same composables, the same behaviour and the same public API (the
 screenshots unchanged). `LectureAssistant` gives its top-level declarations a file of their own;
@@ -28,7 +28,7 @@ The responsibilities are assigned following the GRASP principles.
 | Step | Content | Status |
 |------|---------|--------|
 | 1 | `LecturePanel`, `EditorToolbar` by section; the top-level declarations of `LectureAssistant` | done |
-| 2 | The state of `LectureAssistant` (the lectures, the requests, the models) | done in phase 11 (`docs/plans/lecture-backends.md`) |
+| 2 | The state of `LectureAssistant` (the lectures, the requests, the models) | done in phase 11 (`docs/plans/archive/lecture-backends.md`) |
 
 ## Decisions
 

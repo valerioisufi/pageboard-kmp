@@ -19,7 +19,7 @@ Variations).
    after (once pages were copied), Edit Background, Delete Page (not the last page). Each one sets
    `PageManager.contextMenuTargetPageIndex` to the page.
 3. **The actions, one page each** (`PageManager`, `drawview-canvas`): `copyPage(index)` (into the
-   `EditorClipboard`, as `CopiedPages`, a list already: `docs/plans/cross-document-paste.md`),
+   `EditorClipboard`, as `CopiedPages`, a list already: `docs/plans/archive/cross-document-paste.md`),
    `pastePages(index)`, `deletePage(index)` (`RemovePage`), `changeSinglePageTemplate(index, …)`
    (`SetPageFormat`), `movePage(from, to)` (`MovePages.toOrder`).
 4. **The configurator of a page** (`DrawScreen`, `showSinglePageConfigurator`): opened from the
@@ -70,7 +70,7 @@ Variations).
 ### The page manager
 
 ```kotlin
-/** The pages selected in the grid (see `docs/plans/page-selection.md`). */
+/** The pages selected in the grid (see `docs/plans/archive/page-selection.md`). */
 public val selection: PageSelection
 
 /** Copies the pages [ids] (in the order of the document) into the clipboard of the application. */

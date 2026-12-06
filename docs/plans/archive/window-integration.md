@@ -99,7 +99,7 @@ Variations).
 | System bars and immersive mode controller | `SystemBarsHidden` | `drawview-explorer` / `drawview-ui` | Polymorphism, Protected Variations |
 | System gesture exclusion rects on Android canvas | `CanvasGestureExclusionModifier` | `drawview-canvas` (androidMain) | Information Expert, Low Coupling |
 | Multi-window / multi-instance activity launch on Android | `MainActivity` / `openDocumentIntent` | `pencilnotes-android` | Controller |
-| iPadOS multi-scene activation for notes | `iOSApp.swift` (`WindowGroup(for:)`) | `pencilnotes/iosApp` | Controller, Polymorphism |
+| iPadOS multi-scene activation for notes | `iOSApp.swift` (`WindowGroup(for:)`) | `apps/pencilnotes/iosApp` | Controller, Polymorphism |
 
 ### Desktop Unified Window Decor
 

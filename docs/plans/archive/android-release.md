@@ -63,13 +63,13 @@ Variations).
 
 | Responsibility | Where | GRASP |
 |---|---|---|
-| The identity of the application on Play, the debug one apart | `pencilnotes/androidApp/build.gradle.kts` (`applicationId`, `androidComponents.onVariants`) | Protected Variations (the tablets keep their id) |
+| The identity of the application on Play, the debug one apart | `apps/pencilnotes/androidApp/build.gradle.kts` (`applicationId`, `androidComponents.onVariants`) | Protected Variations (the tablets keep their id) |
 | Where the key comes from: `local.properties` or the environment, else unsigned | `ReleaseSigning` in `build-logic` (`drawview.android.signing`) | Pure Fabrication, Protected Variations (the source of the secrets) |
 | The rules of the code reached from native code, per library | `consumer-rules.pro` of `drawview-ink`, `-latex`, `-pdf`, `-lecture`, `-sync-iroh`, given by `drawview.android.native` / the library plugins | Information Expert (the module knows its JNI), Low Coupling (no rule in the applications) |
-| The rules of the application itself | `pencilnotes/androidApp/proguard-rules.pro` | Information Expert |
+| The rules of the application itself | `apps/pencilnotes/androidApp/proguard-rules.pro` | Information Expert |
 | What a backup or a transfer keeps | `res/xml/data_extraction_rules.xml` (API 31+), `res/xml/backup_rules.xml` (API 29-30) of the application | Information Expert |
 | A device restored with a new identity | decided in phase 3 (see Decisions) | Controller, Protected Variations |
-| The privacy policy and the answers of the Play Console | `docs/privacy.md`, `docs/plans/play-console.md` | Information Expert |
+| The privacy policy and the answers of the Play Console | `docs/privacy.md`, `docs/plans/archive/play-console.md` | Information Expert |
 
 ### The signing
 
@@ -97,7 +97,7 @@ PDF, so that a missing rule fails before the application does.
 | 1 | `applicationId` `com.studiomath.pencilnotes` on the release, the debug kept on `io.github.valerioisufi.pencilnotes`; `drawview.android.signing`; the release built signed on the machine of the maintainer, unsigned in the CI | Done |
 | 2 | R8 and resource shrinking on the release; the `consumer-rules.pro` of the five libraries; the rules of the application; `-keepattributes SourceFile,LineNumberTable` and the mapping file kept with the bundle; the release of the sample run with R8 | Done |
 | 3 | The backup rules; the case of a restored device (test and decision, see Decisions); `allowBackup` as decided | Done |
-| 4 | `docs/privacy.md` (English and Italian), `docs/plans/play-console.md` (Data safety, the foreground services and their video, content rating, audience, non-trader status, countries); where the policy is published | Done |
+| 4 | `docs/privacy.md` (English and Italian), `docs/plans/archive/play-console.md` (Data safety, the foreground services and their video, content rating, audience, non-trader status, countries); where the policy is published | Done |
 | 5 | `bundleRelease`; its size per ABI; installed over 2.1 on the tablet (from the Play Store, then the bundle with `bundletool`); the list of the release: library, pen and eraser, text, formula, PDF import and marks, export PDF and archive, lecture recorded with the screen off, LAN sync with the desktop, search with the local models | Done on emulators (the tablet left: see the results) |
 
 The upload to the Play Console (internal testing, then production) is the maintainer's.
@@ -198,16 +198,16 @@ The upload to the Play Console (internal testing, then production) is the mainta
   direct or through the relays of n0 or the user's, end-to-end encrypted; the iroh endpoint is the
   `Minimal` preset, with no discovery service). No analytics, no crash reporting, no server of the
   developer. The contact address is pencilnotes@proton.me (the maintainer's, 2026-11-15).
-* `docs/plans/play-console.md`: the listing, the forms of App content, Data safety (the requests to
+* `docs/plans/archive/play-console.md`: the listing, the forms of App content, Data safety (the requests to
   Gemini declared as collected and optional; the sync exempt as end-to-end encrypted), the two
   foreground services with their videos, the other declarations and the steps of the upload. The
   merged manifest of the release has no `AD_ID`.
 * Found: `SyncService` lasts as long as devices are connected, while the policy of Google describes
-  data sync as a transfer that ends. Written as a risk in `docs/plans/play-console.md`, with the change to
+  data sync as a transfer that ends. Written as a risk in `docs/plans/archive/play-console.md`, with the change to
   make if the review refuses it.
 * The policy is published at <https://valerioisufi.github.io/pencilnotes/privacy/> (the repository
   `valerioisufi/valerioisufi.github.io`, public, GitHub Pages; a copy of `docs/privacy.md` to keep
-  the same; `DrawView-KMP` stays private until `docs/plans/open-source.md`).
+  the same; `DrawView-KMP` stays private until `docs/plans/archive/open-source.md`).
 
 ### Phase 5 results
 
@@ -258,7 +258,7 @@ The upload to the Play Console (internal testing, then production) is the mainta
   original is left with none, and the editor adds a blank page to it. Seen on the emulator
   (API 29) and read in its database (`adb root`). On `main` since the archive (2026-11-14), not
   caused by this branch; `ArchiveTest` imports into another store, where ids never collide. Fixed on
-  `fix/archive-identifiers` (`docs/plans/archive.md`, phase 2: `ArchiveIdentifiers`), brought here: on
+  `fix/archive-identifiers` (`docs/plans/archive/archive.md`, phase 2: `ArchiveIdentifiers`), brought here: on
   the emulator (API 29) the archive of "slides (2)" imported into its library, the original keeps
   its 2 pages, its 2 PDF pages and its stroke (read in the database), the copy has its own.
 * Seen besides:
@@ -290,4 +290,4 @@ The upload to the Play Console (internal testing, then production) is the mainta
 * The room a model needs, checked before its download starts, and the part of a failed download
   shown with its size and a way to remove it.
 * The foreground service of the sync (`dataSync`), if the review of Google refuses it: see the risk
-  in `docs/plans/play-console.md`.
+  in `docs/plans/archive/play-console.md`.

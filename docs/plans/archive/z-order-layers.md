@@ -1,6 +1,6 @@
 # Z-Order: Stack Cycling, Element Locking & Per-Page Layers
 
-This plan implements the items left for later by `docs/plans/z-order.md`: selecting elements underneath others via repeated long presses, locking elements as background/protected items, and per-page layers with visibility, locking, ordering, and element assignment.
+This plan implements the items left for later by `docs/plans/archive/z-order.md`: selecting elements underneath others via repeated long presses, locking elements as background/protected items, and per-page layers with visibility, locking, ordering, and element assignment.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator, Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected Variations).
 

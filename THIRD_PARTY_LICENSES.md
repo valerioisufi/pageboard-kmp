@@ -14,9 +14,9 @@ The PencilNotes application (`apps/pencilnotes/`) includes every Pageboard compo
 | **Abseil C++** | The Abseil Authors / Google LLC | [Apache License 2.0](#apache-license-version-20) | C++ foundation library used by Google Ink |
 | **libtess2** | Silicon Graphics, Inc. / Mikko Mononen | [SGI Free Software License B](#sgi-free-software-license-b) | Polygon tessellation used by Google Ink |
 | **PDFium** | The PDFium Authors / Chromium Project | [BSD 3-Clause License](#bsd-3-clause-license-pdfium) | PDF rendering engine (Desktop JVM, Android and iOS) |
-| **pdfium-binaries** | Benoit Blanchon | [MIT License](#mit-license-bblanchonpdfium-binaries) | Precompiled native binaries for PDFium |
+| **pdfium-binaries** | Benoit Blanchon | [MIT License](#mit-license-bblanchonpdfium-binaries-microtex--whispercpp) | Precompiled native binaries for PDFium |
 | **The FreeType Project** | David Turner, Robert Wilhelm, Werner Lemberg | [FreeType Project License](#the-freetype-project-license-ftl) | Font rasterization engine statically linked in PDFium |
-| **MicroTeX** | NanoMichael | [MIT License](#mit-license-microtex) | Dynamic LaTeX mathematical formula rendering |
+| **MicroTeX** | NanoMichael | [MIT License](#mit-license-bblanchonpdfium-binaries-microtex--whispercpp) | Dynamic LaTeX mathematical formula rendering |
 | **whisper.cpp** (with **ggml**) | The ggml authors | [MIT License](#mit-license-bblanchonpdfium-binaries-microtex--whispercpp) | Speech recognition of the lecture assistant (Desktop JVM) |
 | **LiteRT-LM** | The LiteRT-LM Authors / Google LLC | [Apache License 2.0](#apache-license-version-20) | Runtime of the local models, Gemma 4 and EmbeddingGemma 2 (Desktop JVM, Android; its C API in the iOS application, `CLiteRTLM.framework`, which carries its own `LICENSE` and the licenses of its dependencies in `third_party_licenses.bundle`) |
 | **Gemma 4, EmbeddingGemma 2** (the files of `litert-community`) | Google LLC | [Apache License 2.0](#apache-license-version-20) | The local models, downloaded on request into the data directory and checked by their SHA-256; never shipped with the applications |

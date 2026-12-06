@@ -34,7 +34,7 @@ Variations).
 6. **Placing.** `TextFlow` and `PlacementPlanner` are headless (`drawview-model`), given the height
    of a text as a function; `TextPlacer` is the part in the canvas, tied to `DrawViewController`.
    `TextData.estimatedHeight` guesses a height without laying the text out, and a text box is laid out
-   when drawn, not stored (`docs/plans/text-heights.md`).
+   when drawn, not stored (`docs/plans/archive/text-heights.md`).
 7. **Versions.** `TextData.versions` (`Versions`, with `covers`) tells what changes a text has seen.
 8. **The models.** `ModelBackend` is `internal` to `drawview-lecture`, `ModelProvider` is a closed
    enum (`GEMINI`, `LOCAL`), stored in the settings of the assistant. The answers are structured by
@@ -102,7 +102,7 @@ Claude Code / Codex / script            panel in the application (stage 2)
 | Which documents a client may reach, and how | `AgentAccess` (`drawview-agent`) | Information Expert, Protected Variations |
 | The height of a text, the search, the handwriting, the image of a page: given by the application | `AgentEngines` (`drawview-agent`), ports with no default | Indirection, Protected Variations (rule 1 of the libraries) |
 | One message of the client turned into a call of a tool and its answer, bounded and checked | `AgentEndpoint` (`drawview-agent`): JSON-RPC, no socket | Controller, Low Coupling |
-| The local socket, the lock of the data directory, the command line, the MCP bridge | `AgentHost`, `DataDirectoryLock`, `AgentCli` (`pencilnotes/desktopApp`) | Low Coupling (not published: the libraries stay on JVM 11) |
+| The local socket, the lock of the data directory, the command line, the MCP bridge | `AgentHost`, `DataDirectoryLock`, `AgentCli` (`apps/pencilnotes/desktopApp`) | Low Coupling (not published: the libraries stay on JVM 11) |
 | The review: the list of the proposals, the texts before and after, accept and reject | `AgentReviewPanel` (`drawview-agent-ui`), a panel and a command of `EditorExtension` | Controller, Polymorphism (no new hook in `EditorExtension`) |
 | The access turned on, the documents granted, the clients connected | `AgentSettingsSection` (`drawview-agent-ui`) | Controller |
 | Stage 2: a model asked with the tools, step by step | `AgentLoop`, `ChatModel` (port), `OpenAiCompatibleModel` (`drawview-agent`) | Indirection, Protected Variations |
@@ -136,7 +136,7 @@ The items:
 | `replace_text(text, base, markdown)` | `UpdateTexts` | same `base` |
 | `remove_text(text, base)` | `RemoveElements` | same `base` |
 | `insert_text(markdown, page?, new_page?)` | `AddElements`, `AddPage` for what does not fit | the page is there; placed when accepted |
-| `add_page(after?)` | `AddPage`, in the format of the page it follows (`docs/plans/new-page-format.md`) | the page it follows is there |
+| `add_page(after?)` | `AddPage`, in the format of the page it follows (`docs/plans/archive/new-page-format.md`) | the page it follows is there |
 
 `base` is an opaque value made by the reading tools from `TextData.versions` and a hash of the text.
 The hash is there because a text written before the versions has none.
@@ -159,7 +159,7 @@ accepted items → their base checked → one CompositeChange → submit → one
   (`DrawViewController` passes only the changes of other devices to them). What was just written is
   a newer version of the text, so a proposal on it comes out stale and overwrites nothing.
 * **Inserted text** is in the blue of the assistant, as the notes of a model
-  (`docs/plans/text-import.md`), at the size of its page (`TextSizePolicy`). A replaced text keeps its color.
+  (`docs/plans/archive/text-import.md`), at the size of its page (`TextSizePolicy`). A replaced text keeps its color.
 * **Placement** is computed when accepted, on the page as it is then, by `TextFlow`, with the height
   from `AgentEngines` (the renderer in the application, `estimatedHeight` otherwise).
 * **In memory only.** Quitting the application drops the proposals waiting: the client can propose
@@ -172,7 +172,7 @@ A client granted "apply directly" for one connection has its proposals accepted 
 same checks, when the document is open in an editor (so that they can be undone); on a closed document
 it stays a proposal. The grant ends with the connection. The panel shows what was applied.
 
-Replaced by the setting `applyDirectly`, kept and for every client, in `docs/plans/agent-full-access.md`.
+Replaced by the setting `applyDirectly`, kept and for every client, in `docs/plans/archive/agent-full-access.md`.
 
 ### The local access
 
@@ -217,7 +217,7 @@ pencilnotes mcp
 standard input and output and forwards them to the socket. The other commands are the same tools, for
 a person or a script. The exit codes tell the cases apart: 0 done, 2 application not running or access
 off, 3 document not granted, 4 refused by the checks, 5 items stale or rejected, 6 not found (added by
-`docs/plans/agent-full-access.md`).
+`docs/plans/archive/agent-full-access.md`).
 
 ### Threats
 
@@ -230,7 +230,7 @@ off, 3 document not granted, 4 refused by the checks, 5 items stale or rejected,
 | Another process of the user | It can already read `~/.pencilnotes`. The socket adds no reach beyond the user, and writing passes the review |
 | The content sent to a provider | The client is the user's: the application says so when the access is turned on. In stage 2, the panel names the provider and asks before the first request of a document |
 
-No message reaches the other devices but the operations accepted, so what `docs/plans/untrusted-members.md`
+No message reaches the other devices but the operations accepted, so what `docs/plans/archive/untrusted-members.md`
 requires of the devices stays as it is. `PROTOCOL_VERSION` does not change and `ProtocolFormatTest` is
 not re-recorded: a phase that needs either stops and asks.
 
@@ -299,7 +299,7 @@ Taken alone, revertible:
 9. **One binary** for the application and the commands. A separate small launcher can come later if
    the start of the JVM is too slow for a command.
 10. **No hook in `EditorExtension`**: a panel and a command are enough, like the import of a text.
-11. **Blue for inserted text**: what a model wrote looks like what a model wrote (`docs/plans/text-import.md`).
+11. **Blue for inserted text**: what a model wrote looks like what a model wrote (`docs/plans/archive/text-import.md`).
 
 12. **`render_page` needs an editor**: the page is drawn by the renderer of the editor of its document
     (`DrawViewController.renderPageImage`, a new public function of the canvas); a closed document
@@ -311,7 +311,7 @@ Taken alone, revertible:
 
 ## Left for later
 
-* Where the text of a model goes, the preview and the warnings: `docs/plans/agent-placement.md`.
+* Where the text of a model goes, the preview and the warnings: `docs/plans/archive/agent-placement.md`.
 * The transcription of the handwriting in `read_page`, from `drawview-lecture`.
 * A headless host working with the application closed.
 * Moving and removing strokes, moving elements, images added by a model.

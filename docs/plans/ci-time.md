@@ -61,7 +61,7 @@ On `main` of 2026-11-19:
 | Publish | `release.yml`, unchanged in what it builds | Low Coupling: it depends on no cache |
 | Reuse Rust and C++ compilations | the composite action `.github/actions/native-caches`, the build scripts unaware of it | Low Coupling, Protected Variations |
 | The ABIs of a debug build | `debugAbis()`: the Gradle property `drawview.android.debug.abis`, else `local.properties`, else all | Protected Variations, Information Expert |
-| Downloads that survive a failing server | `DownloadVerifiedFile` in `build.gradle.kts` | Information Expert |
+| Downloads that survive a failing server | `DownloadVerifiedFile` in `build-logic/native/src/main/kotlin/DownloadVerifiedFile.kt` | Information Expert |
 
 ### When each workflow runs
 
@@ -72,12 +72,12 @@ On `main` of 2026-11-19:
   `drawview-pdf`, `drawview-lecture`, `drawview-lecture-testing`, `drawview-sync-iroh`;
 * the build: `build-logic/**`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/**`, `gradlew*`,
   `gradle.properties`;
-* what its checks use: `sample/**`, `pencilnotes/androidApp/**`, `.github/workflows/native.yml` and
+* what its checks use: `apps/sample/**`, `apps/pencilnotes/androidApp/**`, `.github/workflows/native.yml` and
   `.github/actions/**`.
 
 A wrong filter fails silently, by not checking, so a `schedule` once a week and `workflow_dispatch`,
 which ignore the filter, run everything. If a required status check is ever set on these jobs, a
-filtered workflow would leave it pending: phase 5 of `docs/plans/open-source.md` (the protection of
+filtered workflow would leave it pending: phase 5 of `docs/plans/archive/open-source.md` (the protection of
 `main`) must require the jobs of `check.yml` only.
 
 ### What moves between the two workflows

@@ -1,8 +1,8 @@
 # Texts from elsewhere: files, the clipboard, copies to other applications
 
-Stage F of the roadmap of `docs/plans/text-editor-enhancements.md`: what
-`docs/plans/text-import.md` and `docs/plans/html-paste.md` left for later. It starts from `main`
-after stage E (`docs/plans/text-fidelity-more.md`).
+Stage F of the roadmap of `docs/plans/archive/text-editor-enhancements.md`: what
+`docs/plans/archive/text-import.md` and `docs/plans/html-paste.md` left for later. It starts from `main`
+after stage E (`docs/plans/archive/text-fidelity-more.md`).
 
 The responsibilities are assigned following the GRASP principles.
 
@@ -92,6 +92,6 @@ Taken alone, revertible:
 
 - Images pasted or imported as image elements next to the text: a plan of their own (where they go,
   their size, an image pasted alone).
-- The task of the assistant of its own for "notes from a text" (`docs/plans/text-import.md`,
+- The task of the assistant of its own for "notes from a text" (`docs/plans/archive/text-import.md`,
   "Left for later"): the model of the review answers it today; the lecture assistant on local
   models (`CLAUDE.md`, "Planned work") will change its models.

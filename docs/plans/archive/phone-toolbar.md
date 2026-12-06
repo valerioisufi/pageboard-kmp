@@ -11,7 +11,7 @@ The bar of the tools at the bottom of the editor on a phone, when it does not fi
 - The row does not fit a phone: on a PDF note there are nine buttons after undo and redo.
 - A `ToolButton` chosen asks to be brought into view (`BringIntoViewRequester`), so the row
   scrolls to it. With the text tool chosen on a PDF note (the store screenshots, see
-  `docs/plans/store-listing.md`), the row scrolled until undo showed half, at the left edge;
+  `docs/plans/archive/store-listing.md`), the row scrolled until undo showed half, at the left edge;
   with the hand chosen, undo and redo leave the view entirely. The button brought into view
   stops at the edge of the row, under its fade.
 - The tablet and the desktop show the tools in `ToolGroup`, in the top bars, where they fit.

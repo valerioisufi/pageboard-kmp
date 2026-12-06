@@ -4,7 +4,7 @@ The size of the characters of what the application places in a notebook (the not
 assistant, its review) chosen from the page it goes on, as a student would write it there: like
 their typed notes, or in proportion to the slide, or to their handwriting; a margin note a step
 smaller rather than pushed away from what it is about. This document starts from the code as it is
-(main at 517bffed, 2026-10-29), after `docs/plans/auto-placement.md`: how the size is chosen today, then
+(main at 517bffed, 2026-10-29), after `docs/plans/archive/auto-placement.md`: how the size is chosen today, then
 the design and the plan.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -20,7 +20,7 @@ Variations).
    the text written last", 16 points by default, kept in the preferences).
 3. **The planner never changes the size.** `PlacementBlock` has a preferred width, a narrowest
    width and the height of its text at a width (`heightAt`); the planner narrows the block (it gets
-   taller) and otherwise proposes a new page (`docs/plans/auto-placement.md`). A margin note (`InMargin`,
+   taller) and otherwise proposes a new page (`docs/plans/archive/auto-placement.md`). A margin note (`InMargin`,
    60 mm) that does not fit beside its anchor goes below it.
 4. **What tells the sizes on a page.**
    * `DrawText.fontSize`, in typographic points (`TextSizes.PT_TO_MM`), for every typed text; the

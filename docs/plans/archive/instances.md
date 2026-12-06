@@ -1,6 +1,6 @@
 # The store and the sessions as instances
 
-Phase 3 of `docs/plans/architecture.md`: the libraries stop holding the store and the editing sessions
+Phase 3 of `docs/plans/archive/architecture.md`: the libraries stop holding the store and the editing sessions
 in global objects; the applications create them and pass them. This document starts from the code
 as it is (main at 233d1083, 2026-11-14). `LatexEngine`, `LectureRecordings` and `ImageCache` are
 phase 4, with a plan of their own.
@@ -89,6 +89,6 @@ Taken alone, revertible:
 ## Left for later
 
 * `LatexEngine`, `LectureRecordings`, `ImageCache.Shared` as instances: phase 4 of
-  `docs/plans/architecture.md`.
+  `docs/plans/archive/architecture.md`.
 * `DrawViewAndroid`, the Android context of the platform module: kept (see the decisions of
-  `docs/plans/architecture.md`).
+  `docs/plans/archive/architecture.md`).

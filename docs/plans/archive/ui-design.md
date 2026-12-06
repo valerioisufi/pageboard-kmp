@@ -68,7 +68,7 @@ Variations).
 | Text field, switch, avatar, snackbar | Material with the tokens | |
 | Selection frame, format bar, selection bar, markup bar | editor | already drawn by the code as in the file (`FrameStyle`); colors and sizes of the bars |
 
-**The states follow the shape** (docs/plans/ui-fit.md). The hover, the press and the focus of a
+**The states follow the shape** (docs/plans/archive/ui-fit.md). The hover, the press and the focus of a
 `clickable`, `selectable` or `toggleable` are drawn on the bounds of its node, clipped only by a
 `clip` before it: a rounded control clips its shape before them
 (`.clip(shape).background(color).clickable { … }`), never `background(color, shape)` alone, and a

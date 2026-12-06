@@ -15,7 +15,7 @@ Variations).
 
 * **The search of the library looks at the names only** (`FileExplorerViewModel.search`, a
   `contains` over the names of the notes and of the folders); the design wanted the typed text and
-  the text of the PDFs too ([docs/plans/ui-design.md](ui-design.md), "Not as the file").
+  the text of the PDFs too ([docs/plans/archive/ui-design.md](ui-design.md), "Not as the file").
 * **What the notes hold**:
   * the texts: `TextEntity.text`, Markdown with LaTeX;
   * the PDF pages: their text is read by `PdfiumDocument.getPageText` of `drawview-pdf`, an

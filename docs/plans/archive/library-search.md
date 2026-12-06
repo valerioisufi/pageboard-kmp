@@ -1,6 +1,6 @@
 # The search inside the library
 
-The search finds what it should ([docs/plans/search.md](search.md)), but it is not part of the library:
+The search finds what it should ([docs/plans/archive/search.md](search.md)), but it is not part of the library:
 it sits on top of the navigation, which keeps moving underneath without showing anything. This plan
 makes a search a state of the library, entered and left in one way, and fixes what follows from it.
 It starts from the code as it is (main at 1725df81, 2026-11-05).
@@ -60,7 +60,7 @@ clears the query (Seen). They clear it behind the port, though (see S1).
 | # | Problem | Known |
 |---|---|---|
 | P1 | The title and the subtitle stay those of the folder ("Home", "7 notes · sorted by name") above the results, and the pane highlights that folder. Nothing says these are results, nor from where. | Seen |
-| P2 | A result does not say where it is, against the requirement of docs/plans/search.md: two notes with the same name look the same. A note can also be found by the name of its folder (the title chunk holds the path), with nothing explaining why. | Read |
+| P2 | A result does not say where it is, against the requirement of docs/plans/archive/search.md: two notes with the same name look the same. A note can also be found by the name of its folder (the title chunk holds the path), with nothing explaining why. | Read |
 | P3 | The order button does nothing on ranked results, and the subtitle still says "sorted by name". | Seen |
 | P4 | "No results" says "The search looks at the names", false with the search of the contents. It says nothing when the index is still being built. | Read |
 | P5 | The card of "Ask your notes" stays empty without a model and without Gemini; its documentation promises an indexing status it does not have. | Read |
@@ -269,7 +269,7 @@ All revertible, taken alone and waiting for the approval of this plan:
 * **In the Trash the field filters the Trash by name.** The other choice, going back to the library
   when typing, would leave the Trash without a word.
 * **The field fixed above the list on a phone too**: it moves under the bar, above the title, which
-  changes the order of the design (docs/plans/ui-design.md). The cost is about 60 dp of the list.
+  changes the order of the design (docs/plans/archive/ui-design.md). The cost is about 60 dp of the list.
 * **A filter keeps the folders of the folder shown.** The design said "no folder"; it is what hides
   the notes in the sub-folders.
 * **No order on ranked results**: their order is the relevance.
@@ -288,7 +288,7 @@ All revertible, taken alone and waiting for the approval of this plan:
   `LibrarySearchMatch`, a public class, so a recorded ABI change.
 * The filter applied to the whole library, not only to the folder shown.
 * Texts still hard-coded in `ContentSearch` ("p. 3", "Unknown error").
-* The search inside the open document ([docs/plans/search.md](search.md)).
+* The search inside the open document ([docs/plans/archive/search.md](search.md)).
 
 ## Risks
 

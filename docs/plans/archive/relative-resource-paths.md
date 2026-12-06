@@ -6,7 +6,7 @@ The responsibilities are assigned following the GRASP principles (Information Ex
 
 ## Starting point
 
-* `newResourcePath(prefix, extension)` in `pageboard-platform/src/commonMain/kotlin/io/github/valerioisufi/pageboard/platform/PlatformFiles.kt` builds an absolute path inside `PlatformFiles.resourcesDirectory()`:
+* `newResourcePath(prefix, extension)` in `libraries/pageboard-platform/src/commonMain/kotlin/io/github/valerioisufi/pageboard/platform/PlatformFiles.kt` builds an absolute path inside `PlatformFiles.resourcesDirectory()`:
   * iOS: `<NSDocumentDirectory>/pageboard_resources`
   * Android: `<filesDir>/pageboard_resources`
   * desktop JVM: `<dataDir>/resources`
@@ -38,7 +38,7 @@ The responsibilities are assigned following the GRASP principles (Information Ex
 
 ### `ResourcePaths` in `pageboard-platform`
 
-Added in `pageboard-platform/src/commonMain/kotlin/io/github/valerioisufi/pageboard/platform/ResourcePaths.kt`:
+Added in `libraries/pageboard-platform/src/commonMain/kotlin/io/github/valerioisufi/pageboard/platform/ResourcePaths.kt`:
 
 * `public object ResourcePaths`
 * `public fun toStored(path: String, resourcesDirectory: String = PlatformFiles.resourcesDirectory()): String`:

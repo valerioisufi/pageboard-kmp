@@ -1,6 +1,6 @@
 # The tools of the external models, by group
 
-Phase 7 of `docs/plans/architecture.md` (design C, High Cohesion): `DocumentTools` (`drawview-agent`,
+Phase 7 of `docs/plans/archive/architecture.md` (design C, High Cohesion): `DocumentTools` (`drawview-agent`,
 1550 lines) held the registry of the tools, sixteen handlers, their helpers, the bounds of a
 proposal, the JSON schemas and the entries answered. Split by responsibility, with the same
 behaviour and the same public API: the tools, their order, their names, schemas and answers do not

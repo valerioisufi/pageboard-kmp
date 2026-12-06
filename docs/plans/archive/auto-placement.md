@@ -172,7 +172,7 @@ A note answers `anchor`: **a few exact words** (at most 8) of the slide or of th
 student on its page, that the note explains or completes; omitted when there are none. A quote
 rather than names given to the blocks in the prompt (`[b3]`): the description of the notebook does
 not change (the slides opening every request stay as they are in the explicit cache of
-`docs/plans/lecture-cost.md`), a small local model quotes more reliably than it copies an identifier, and
+`docs/plans/archive/lecture-cost.md`), a small local model quotes more reliably than it copies an identifier, and
 a quote survives the blocks regrouped by new strokes.
 
 The quote is found again when the note is inserted (`LectureAnchors.quoteAnchor`, Information

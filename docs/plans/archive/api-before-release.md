@@ -13,7 +13,7 @@ Variations).
 ## Starting point
 
 1. **`EditorExtension` is settled already.** It is an abstract class whose contributions are open
-   members with defaults, with a builder (`docs/plans/editor-ports.md`, phase 1 of `architecture.md`),
+   members with defaults, with a builder (`docs/plans/archive/editor-ports.md`, phase 1 of `architecture.md`),
    and it has the hook of the text box (`textSuggestions: TextSuggester?`, `text-box-hook.md`, used
    by the suggestions while writing). A new hook is a new open member: no binary break.
    `CLAUDE.md` ("Planned work") still says it is a class of lambdas.

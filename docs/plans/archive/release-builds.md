@@ -20,9 +20,9 @@ Variations).
    runners, then the publication, in the environment `maven-central`, then Dokka on Pages. It says
    that the tags `pencilnotes-v*` never release the libraries.
 3. **The version of PencilNotes is written three times**: `versionCode = 4`, `versionName = "3.0"`
-   (`pencilnotes/androidApp/build.gradle.kts`), `packageVersion = "3.0.0"` (desktop,
+   (`apps/pencilnotes/androidApp/build.gradle.kts`), `packageVersion = "3.0.0"` (desktop,
    `nativeDistributions`: Dmg, Msi, Deb), `MARKETING_VERSION=3.0`
-   (`pencilnotes/iosApp/Configuration/Config.xcconfig`).
+   (`apps/pencilnotes/iosApp/Configuration/Config.xcconfig`).
 4. **The Android release is signed on the machine of the maintainer** (`pageboard.android.signing`:
    `pencilnotes.signing.*` in `local.properties`, or `PENCILNOTES_SIGNING_*` in the environment;
    unsigned without them). No workflow builds the applications for a release.
@@ -64,7 +64,7 @@ Variations).
     Windows is left for later);
   * `ios` (macos): `xcodebuild` of the scheme for a generic device with `CODE_SIGNING_ALLOWED=NO`;
   * `release`: a draft release named after the tag with the files of the jobs, its notes from
-    `pencilnotes/CHANGELOG.md` (new) for that version.
+    `apps/pencilnotes/CHANGELOG.md` (new) for that version.
 * The workflow is checked with `actionlint` where it runs; it cannot run here (no tag is pushed).
 
 ## Phases
@@ -72,7 +72,7 @@ Variations).
 | Phase | Content | Status |
 |---|---|---|
 | 1 | `pageboard-bom`; `consumer-checks` through the BOM; `docs/reference.md` and `README.md` (the Gradle snippet with the BOM); `./consumer-checks/check.sh` | Done: `java-platform` with `pageboard.publish` (no Dokka for a platform), a constraint for each project applying `pageboard.publish` at `GROUP:<name>:VERSION_NAME` (39 today); not in the Dokka aggregate; the four consumer checks import it and name the libraries without a version |
-| 2 | The version of PencilNotes in one place; `pencilnotes/CHANGELOG.md`; `pencilnotes-release.yml`; the comment of `release.yml`; `docs/plans/android-release.md` and `open-source.md` pointing here | Done: `PENCILNOTES_VERSION=3.0.0` and `PENCILNOTES_VERSION_CODE=4` in `gradle.properties`, read by Android and the desktop; the xcconfig of iOS repeats them, checked by `./gradlew checkPencilNotesVersion` (the workflow runs it). The version name of Android and of iOS goes from `3.0` to `3.0.0`. The workflow checked as YAML only: no `actionlint` here, and it runs only on a tag pushed |
+| 2 | The version of PencilNotes in one place; `apps/pencilnotes/CHANGELOG.md`; `pencilnotes-release.yml`; the comment of `release.yml`; `docs/plans/archive/android-release.md` and `open-source.md` pointing here | Done: `PENCILNOTES_VERSION=3.0.0` and `PENCILNOTES_VERSION_CODE=4` in `gradle.properties`, read by Android and the desktop; the xcconfig of iOS repeats them, checked by `./gradlew checkPencilNotesVersion` (the workflow runs it). The version name of Android and of iOS goes from `3.0` to `3.0.0`. The workflow checked as YAML only: no `actionlint` here, and it runs only on a tag pushed |
 
 ## Decisions
 

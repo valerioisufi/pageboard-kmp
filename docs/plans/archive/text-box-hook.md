@@ -1,6 +1,6 @@
 # The text box hook
 
-Phase 2 of `docs/plans/architecture.md`: the point by which an extension of the editor suggests the
+Phase 2 of `docs/plans/archive/architecture.md`: the point by which an extension of the editor suggests the
 words that follow while the user writes in a text box, the base of the suggestions while writing
 (see "Planned work" in `CLAUDE.md`). This document starts from the code as it is (main at
 9a92e0d3, 2026-11-14). It gives the hook and the way the editor shows a suggestion; which model
@@ -21,7 +21,7 @@ Variations).
    lists, tables, code), with an `OffsetMapping` between source and shown text. Its keys go through
    `onPreviewKeyEvent`: Tab indents a list item (`editor.indent()`), moves between cells in a table;
    the arrows move between the cells and the chained boxes.
-3. **The extensions** (`EditorExtension`, `docs/plans/editor-ports.md`) contribute to the bars, the
+3. **The extensions** (`EditorExtension`, `docs/plans/archive/editor-ports.md`) contribute to the bars, the
    overlay, the commands, the panels, the page grid: nothing reaches the text box.
    `EditorScreen` hands their contributions to `DrawScreen` as parameters; the text box is composed
    under `DrawScreen` (`TextEditorOverlay` → `TextEditorSession` → `TextBoxEditor`).

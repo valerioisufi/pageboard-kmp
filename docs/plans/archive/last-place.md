@@ -46,7 +46,7 @@ Variations).
    before it (here or by another device) do not move it; a page deleted falls back to the page at
    the same number, clamped to the last page.
 5. **Another window size**: the point of the page and the zoom are kept, the camera bounds
-   (`docs/plans/camera-bounds.md`) applied after as at every layout.
+   (`docs/plans/archive/camera-bounds.md`) applied after as at every layout.
 6. **Per device, never sent**: the place is a view state of this device, kept with the local
    preferences; nothing of the protocol changes.
 7. **Stored format**: a new preference key, a new small format; it must decode tolerantly (a

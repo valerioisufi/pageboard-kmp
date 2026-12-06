@@ -1,6 +1,6 @@
 # The handwriting read while writing, and a scribble to erase
 
-Two things done while the user writes, left for later by `docs/plans/handwriting.md` ("The
+Two things done while the user writes, left for later by `docs/plans/archive/handwriting.md` ("The
 handwriting read while the user writes (suggestions in the ink, a scratch to erase)"): the line just
 written read and offered as text beside it, and a scribble over strokes erasing them. This document
 starts from the code as it is (main at a77c1d8f, 2026-11-28).

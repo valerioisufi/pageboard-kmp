@@ -16,7 +16,7 @@ the maintainer; the results go into the table at the end and into "Phase 7 resul
      JAVA_TOOL_OPTIONS="-Dpageboard.dataDir=$HOME/pencilnotes-network-test" ./gradlew :pencilnotes-desktop:run
      ```
 
-   * iPhone or iPad: PencilNotes from Xcode (`pencilnotes/iosApp`), on the device.
+   * iPhone or iPad: PencilNotes from Xcode (`apps/pencilnotes/iosApp`), on the device.
    * Android tablet: `./gradlew :pencilnotes-android:installDebug`.
 2. **A document made for the tests** (a few pages of strokes, an image of a few MB), shared from the
    Mac and joined from the other device while both are still on the same Wi-Fi. Nothing of the real

@@ -2,7 +2,7 @@
 
 A format of the export sheet that keeps notes whole (every page, every element, the removed ones,
 the PDFs and the images) in one file, and "Import archive…" in the library bringing them back, on
-the same device or on another one. `docs/plans/export.md` left `ArchiveExporter` and its import for later,
+the same device or on another one. `docs/plans/archive/export.md` left `ArchiveExporter` and its import for later,
 "to define near the first release, when its format becomes a contract". This document starts from
 the code as it is (main at ee07934d, 2026-11-14); the branch is stacked on `feat/markdown-export`
 (the two change the formats of the sheet).
@@ -84,7 +84,7 @@ Backup.drawview (ZIP, entries stored)
 
 ### Phase 2: the identifiers of an import
 
-Found on 2026-11-16 (`docs/plans/android-release.md`, phase 5): an archive of a note imported into the
+Found on 2026-11-16 (`docs/plans/archive/android-release.md`, phase 5): an archive of a note imported into the
 library that still holds the note took the pages of the original. `ArchiveImporter` gave the note
 a new identifier but kept those of its pages, elements and resources, while `drawview-store-room`
 keys its pages and elements by their identifier alone: the import wrote them again under the copy,

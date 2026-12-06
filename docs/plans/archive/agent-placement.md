@@ -2,7 +2,7 @@
 
 A model proposing text for a document says what the text is about and where it belongs; the
 application finds the place, and tells the model and the user what it found and what is wrong with
-it, before anything changes. This document continues `docs/plans/agent-tools.md` and starts from the code
+it, before anything changes. This document continues `docs/plans/archive/agent-tools.md` and starts from the code
 as it is (`main` at 6e9fabfa, 2026-11-04): what exists today, then the design and the plan.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -26,7 +26,7 @@ Variations).
    60 mm (`TextFlow.DEFAULT_MIN_WIDTH_MM`).
 5. **The height is measured only by an editor.** `AgentEditors.textHeight` lays the text out in the
    editor of the document; without one, `ProposalApplier.heightOf` guesses from the characters.
-6. **The height of a text already on the page is not stored** (`docs/plans/text-heights.md`):
+6. **The height of a text already on the page is not stored** (`docs/plans/archive/text-heights.md`):
    `DrawText.height` is what the editor laid out on this device (`TextBoxes`). A document in no editor
    has only `TextSizes.estimatedHeightMm`, its lines times the height of a line, which does not count
    the lines that wrap, so `PageOccupancy.of` on it reads long texts as too short. Today this does not
@@ -190,7 +190,7 @@ meanwhile, which suits the desktop, the only place the review is today (stage 2 
 small screens).
 
 A `replace_text` with warnings shows them, and takes the user to its box. Moving a box is not an item
-of a proposal yet (`docs/plans/agent-tools.md`, "Left for later").
+of a proposal yet (`docs/plans/archive/agent-tools.md`, "Left for later").
 
 ### Threats
 
@@ -250,4 +250,4 @@ Those marked *revertible* were taken without the maintainer.
 * Anchors on single strokes or groups of handwriting: `inkBlocksOf` is in `drawview-lecture-ui`, and
   with `render_page` an area is enough for now.
 * Rendering a closed document for a model, which needs a renderer without an editor.
-* Stage 2 of `docs/plans/agent-tools.md`, the panel on every device, gets all this through the same tools.
+* Stage 2 of `docs/plans/archive/agent-tools.md`, the panel on every device, gets all this through the same tools.

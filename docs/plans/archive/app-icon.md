@@ -1,7 +1,7 @@
 # Application icon on desktop platforms
 
 > The icon of PencilNotes is now the P of its wordmark, made by `tools/brand/icon.py`: see
-> `docs/plans/app-identity.md`. What follows is the wiring of the desktop icons, which stays.
+> `docs/plans/archive/app-identity.md`. What follows is the wiring of the desktop icons, which stays.
 
 The desktop applications of DrawView (PencilNotes and the sample application) show their brand icon
 instead of the generic Java coffee cup icon across all desktop platforms: in the macOS Dock and
@@ -29,7 +29,7 @@ Variations).
      icon unless set through `java.awt.Taskbar.getTaskbar().setIconImage(...)` or AppKit's
      `NSApplication.sharedApplication.applicationIconImage`.
 3. **Native distribution packaging**:
-   * Neither `pencilnotes/desktopApp/build.gradle.kts` nor `sample/desktopApp/build.gradle.kts`
+   * Neither `apps/pencilnotes/desktopApp/build.gradle.kts` nor `apps/sample/desktopApp/build.gradle.kts`
      configures `iconFile` in `compose.desktop.application.nativeDistributions`.
    * Packaged builds (`packageDmg`, `packageMsi`, `packageDeb`) produce bundles with default generic
      icons.
@@ -76,7 +76,7 @@ Variations).
 | Providing application icon painter and AWT image for desktop windows | `DesktopAppIcon` / resource accessors | `drawview-ui`, `pencilnotes-shared` | Information Expert |
 | Setting window icon for primary and document windows | `Window(icon = ...)` in `main.kt` | `pencilnotes-desktop`, `sample-desktop` | Controller |
 | Configuring native package icon paths in Gradle build | `nativeDistributions` in `build.gradle.kts` | `pencilnotes-desktop`, `sample-desktop` | Information Expert |
-| Generating pixel-perfect multi-resolution icon assets (.icns, .ico, .png) | Asset generation scripts / resources | `pencilnotes/desktopApp`, `sample/desktopApp` | Creator, High Cohesion |
+| Generating pixel-perfect multi-resolution icon assets (.icns, .ico, .png) | Asset generation scripts / resources | `apps/pencilnotes/desktopApp`, `apps/sample/desktopApp` | Creator, High Cohesion |
 
 ### macOS Dock icon integration
 

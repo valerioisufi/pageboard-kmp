@@ -12,4 +12,4 @@ readings together. The engines are given by the application in `HandwritingEngin
 Android (`pageboard-handwriting-mlkit`), PencilKit on the Apple systems 27, the ink of Windows; with
 none, nothing is read. `InkMl` writes and reads samples as InkML (W3C), the format of the benches.
 
-Headless: no Compose. See `docs/plans/handwriting.md`.
+Headless: no Compose. See `docs/plans/archive/handwriting.md`.

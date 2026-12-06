@@ -168,7 +168,7 @@ Variations).
 | The key of the environment | the application (`AssistantSettingsStore(environmentKey)`) | Information Expert |
 | The JNI libraries of Linux and of Intel Macs | `native.yml`, `release.yml`: built in `manylinux_2_28`, their glibc checked; the x86_64 tests under Rosetta 2 | Protected Variations |
 | The native libraries of Android in a release | `androidNative()` (build-logic) | Protected Variations |
-| What an iOS application embeds | `pageboard-pdf/Module.md`, the README, the consumer check `ios` | Information Expert |
+| What an iOS application embeds | `libraries/pageboard-pdf/Module.md`, the README, the consumer check `ios` | Information Expert |
 | Which tags release what | `release.yml`: `-rc.N` uploaded and dropped, the others released | Controller, Protected Variations |
 | The JNI libraries of one platform | variants by operating system and architecture of the `-jvm` artifacts (tried first) | Polymorphism |
 
@@ -315,7 +315,7 @@ Variations).
 
 ### iOS
 
-* `pageboard-pdf/Module.md`, the `Module.md` of `pageboard-export`, the README and the reference:
+* `libraries/pageboard-pdf/Module.md`, the `Module.md` of `pageboard-export`, the README and the reference:
   an iOS application with these modules embeds the `PDFium.framework` of the release of the same
   version (`PDFium.xcframework.zip` of the release of GitHub), and gives its folder to the link of
   its Kotlin framework (`linkerOpts("-F...")`).

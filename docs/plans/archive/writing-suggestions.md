@@ -1,10 +1,10 @@
 # Writing suggestions in PencilNotes
 
-The suggester of PencilNotes for the hook of the text box (`docs/plans/text-box-hook.md`): while the
+The suggester of PencilNotes for the hook of the text box (`docs/plans/archive/text-box-hook.md`): while the
 student writes in a text box, the end of the word being written, taken from the words of their
 notes, of the slides of the document and of its lectures. It is the plan named "Completion and
 suggestions while writing" in `CLAUDE.md`, and "The writing suggestions from the notes" left for
-later in `docs/plans/search.md`. This document starts from the code as it is (main at 5cc1b54a,
+later in `docs/plans/archive/search.md`. This document starts from the code as it is (main at 5cc1b54a,
 2026-11-14).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -13,7 +13,7 @@ Variations).
 
 ## Starting point
 
-1. **The hook is done** (`docs/plans/text-box-hook.md`, phases 1-4): `EditorExtension.textSuggestions`
+1. **The hook is done** (`docs/plans/archive/text-box-hook.md`, phases 1-4): `EditorExtension.textSuggestions`
    takes a `TextSuggester` (`suspend fun suggest(context, writing): TextSuggestion?`). The editor
    asks 400 ms after the last change, with the caret at the end of the text, never in a table cell
    or a block of code; it drops an answer whose text changed meanwhile; Tab, the right arrow at the
@@ -24,7 +24,7 @@ Variations).
    slides, the handwriting or the other notes.
 3. **PencilNotes gives no suggester**: `PencilNotesServices.editorExtension` combines the lectures,
    the sharing, the export and the external models; none suggests.
-4. **What the notes say is already read** by the search (`drawview-search`, `docs/plans/search.md`): its
+4. **What the notes say is already read** by the search (`drawview-search`, `docs/plans/archive/search.md`): its
    index (`SearchIndex`, SQLite) keeps, for every document, chunks of text by kind (`TITLE`,
    `TEXT`, `PDF` for the text layer of the slides, `HANDWRITING` read by the model, the lectures
    from `lectureAssistant.searchSource`), kept current by `SearchIndexer` while no lecture is

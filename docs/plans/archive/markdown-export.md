@@ -1,7 +1,7 @@
 # Markdown export of a note, with the notes of its lectures
 
 The export sheet offers a third format for one note: Markdown, the text of the note followed by
-the outlines, the summaries and the notes of its lectures. `docs/plans/export-ux.md` left "Exporting the
+the outlines, the summaries and the notes of its lectures. `docs/plans/archive/export-ux.md` left "Exporting the
 notes of the lectures (Markdown) from the same sheet" for later. This document starts from the code
 as it is (main at ee07934d, 2026-11-14).
 
@@ -81,7 +81,7 @@ Taken alone on 2026-11-14 (the maintainer asked to go on without asking), every 
 4. **The formulas stay LaTeX between `$`**, as the notes write them, readable by Obsidian, Typora,
    Pandoc.
 5. **The images and the PDF pages are not written** (no files beside the Markdown): an archive with
-   them is the archive of the application (`docs/plans/archive.md`).
+   them is the archive of the application (`docs/plans/archive/archive.md`).
 6. **The appendix is a port given by the application**, so that `drawview-export` keeps knowing no
    lecture, and another application can add what it has.
 

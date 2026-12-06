@@ -2,8 +2,8 @@
 
 The review of what an external model proposes (CLI, MCP) is a list in a panel. The maintainer asked for the
 changes to be shown on the page itself before accepting them (2026-11-12). This document gives the
-starting point, the requirements, the design and the plan. It continues `docs/plans/agent-tools.md`,
-`docs/plans/agent-placement.md`, `docs/plans/agent-full-access.md` and `docs/plans/agent-ergonomics.md`, and starts from
+starting point, the requirements, the design and the plan. It continues `docs/plans/archive/agent-tools.md`,
+`docs/plans/archive/agent-placement.md`, `docs/plans/archive/agent-full-access.md` and `docs/plans/archive/agent-ergonomics.md`, and starts from
 `main` at 6d3330cf, 2026-11-12.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -16,12 +16,12 @@ Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Protect
   12.5, −4 mm · scaled ×1.5") and, for a text, its words before and after.
 * *Show on the page* exists for the items with a text: a new text is shown where it would go and can
   be moved (`PlacementManager`), a text replaced is only jumped to.
-* Nothing is drawn for the other items, which `docs/plans/agent-full-access.md` added: elements removed,
+* Nothing is drawn for the other items, which `docs/plans/archive/agent-full-access.md` added: elements removed,
   moved, resized, brought forward or back, a text or a stroke restyled, a stroke drawn, an image
   added, a page removed, moved, duplicated or given another format. The user reads numbers and has to
   find the elements on the page alone. An element is named by a count ("2 elements"), not shown.
 * `ProposalPlanner.plan` already knows the place of the texts and of what moves or resizes
-  (`PlannedItem.pieces`, since `docs/plans/agent-ergonomics.md`). It does not say where the elements were,
+  (`PlannedItem.pieces`, since `docs/plans/archive/agent-ergonomics.md`). It does not say where the elements were,
   nor anything of what is removed, restyled, reordered, drawn or added, nor of the pages.
 * `EditorExtension.canvasOverlay` composes over the canvas, and `Viewport.pageMmToScreen` maps the
   millimeters of a page to the screen: an extension can draw on the pages with no new hook.

@@ -3,7 +3,7 @@
 The snippets of the library search show the formulas of a text as written: a text box
 `**Squeeze:** $\cos x \le \frac{\sin x}{x} \le 1$` is shown as
 `Squeeze: $\cos x \le \frac{\sin x}{x} \le 1$` (found while taking the store screenshots,
-`docs/plans/store-listing.md`). The answer of "Ask your notes" above it renders its Markdown and
+`docs/plans/archive/store-listing.md`). The answer of "Ask your notes" above it renders its Markdown and
 formulas; a snippet should read as math too. This document starts from the code as it is (main at
 6a9597f6, 2026-11-18).
 

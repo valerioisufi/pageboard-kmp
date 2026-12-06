@@ -1,12 +1,12 @@
 # The lecture models behind one backend per provider
 
-Phase 11 of `docs/plans/architecture.md` (design D, Polymorphism, and the rest of design C for
+Phase 11 of `docs/plans/archive/architecture.md` (design D, Polymorphism, and the rest of design C for
 `LectureAssistant`): the requests of the lecture assistant reach their model through one
 `ModelBackend` per provider, chosen once by the settings; the search asks its online answers through
 the same backends; the models of the device are `drawview-ml`'s; and the state of `LectureAssistant`
-is split along the seams this draws (step 2 of `docs/plans/lecture-ui-split.md`). Phase 4 of
+is split along the seams this draws (step 2 of `docs/plans/archive/lecture-ui-split.md`). Phase 4 of
 `docs/plans/local-models.md` stays the reference for the models on the device, and the live notes stay on
-Gemini (`docs/plans/local-notes.md`).
+Gemini (`docs/plans/archive/local-notes.md`).
 
 It starts from `main` at 958e2c70 (2026-11-14).
 
@@ -126,7 +126,7 @@ observes it as before.
 | 3 | `DeviceBackend` over `drawview-ml` (`LoadedModels`, `InstalledModels` of `ModelCatalog`), the request and the JSON of the bench moved into it, the bench on it; not chosen by the settings yet | done |
 | 4 | The models of the device chosen: the settings version 2 (`localEngine`, `TaskModel.device`) with their migration, tested on a file of version 1; `ModelBackends` sending the local requests to the engine of the settings; `LectureAssistant(deviceModels)` | done |
 | 5 | The applications give their models: PencilNotes the ones of its search (`DeviceModels`), the sample none; the engine and the models of the device in the settings of the assistant, with their downloads | done |
-| 6 | The hints of the settings for the models of the device (the measure of `docs/plans/local-notes.md` said beside the live notes), a model of the device deleted or its download cancelled from the settings of the assistant | done |
+| 6 | The hints of the settings for the models of the device (the measure of `docs/plans/archive/local-notes.md` said beside the live notes), a model of the device deleted or its download cancelled from the settings of the assistant | done |
 
 ## Checks
 

@@ -1,7 +1,7 @@
 # Checklists and lists: numbered checklists, boxes on the page, numbers by level, lists that go on
 
-The features left for later in `docs/plans/checklists.md` and `docs/plans/list-numbering.md`, stage B
-of the roadmap of `docs/plans/text-editor-enhancements.md`. It starts from
+The features left for later in `docs/plans/archive/checklists.md` and `docs/plans/archive/list-numbering.md`, stage B
+of the roadmap of `docs/plans/archive/text-editor-enhancements.md`. It starts from
 `implement_text_editor_features` at 7fb58dc1 (stage A done: Room 26 and `PROTOCOL_VERSION` 5 with
 `TextElement.continueNumberingFrom` already stored and sent).
 
@@ -87,7 +87,7 @@ Taken alone, revertible:
    left the gesture early (its mode and its pointer kept, the camera held), and a link of a text
    hidden by its layer opened.
 7. **The notation of the new styles, in the marker of the first item, with two spaces after it**,
-   as the styles of `docs/plans/list-numbering.md`, so that the notes written before do not change
+   as the styles of `docs/plans/archive/list-numbering.md`, so that the notes written before do not change
    (`(a) x`, `1.2. Title` and `• x` with one space stay text):
    * `(a)  text`, `(1)  text`, `(i)  text`: between parentheses (`NumberingStyle.enclosed`);
    * `1.2.  text`: the numbers by level (`NumberingStyle.OUTLINE`), the marker written with the

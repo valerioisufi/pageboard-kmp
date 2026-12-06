@@ -1,7 +1,7 @@
 # Quotes, heading levels, headings with their text, symbols
 
 What the note `E06 - 03 novembre` showed of the text boxes, apart from the lists
-(`docs/plans/list-numbering.md`): block quotes written as they are, levels of headings that look the
+(`docs/plans/archive/list-numbering.md`): block quotes written as they are, levels of headings that look the
 same, a heading left alone at the end of a page, symbols drawn by whatever font the system has.
 It starts from main at d92f991e, 2026-11-05. The responsibilities are assigned following the GRASP
 principles.
@@ -44,7 +44,7 @@ copied into a test. "Read" was read in the code or in the plans only.
    colored emoji in a light blue square, touching the code after it; the same text on Android, iOS or
    another computer has other shapes and other widths, against "the same on every platform" of
    `NotesFonts`.
-9. In a PDF the characters of no bundled font become images of their words (`docs/plans/export.md`, read):
+9. In a PDF the characters of no bundled font become images of their words (`docs/plans/archive/export.md`, read):
    a line with `→` is partly an image, which cannot be selected or searched.
 
 ## Requirements
@@ -60,7 +60,7 @@ copied into a test. "Read" was read in the code or in the plans only.
 4. **Writing one**: `> ` typed at the start of a line, a button of the bar, a shortcut, the Format
    menu. Enter goes on in the quote, Enter on an empty line leaves it, Backspace at the start of the
    text takes the line out of it, and Tab, the buttons of the lists and the renumbering of
-   `docs/plans/list-numbering.md` work inside it.
+   `docs/plans/archive/list-numbering.md` work inside it.
 5. **`>5` stays text**: only `> ` with its space, or `>` alone on a line, is a marker.
 
 ### Headings
@@ -152,7 +152,7 @@ code, which has the mono font. The font has one weight: a symbol in bold text st
   without this work shows `> text` as it does today.
 * **Existing boxes**: a chain is cut again only when its text is edited, so the three headings of the
   note stay where they are until then. A line with a symbol may wrap differently, because the symbol
-  has new metrics; the heights are laid out, not stored (`docs/plans/text-heights.md`).
+  has new metrics; the heights are laid out, not stored (`docs/plans/archive/text-heights.md`).
 * **The public API**: the ABI of `drawview-model`, `-canvas` and `-ui` changes, recorded in the commits.
 
 ## Phases
@@ -207,6 +207,6 @@ Phases 1 and 2 stand alone; 4 needs 3, and 5 needs 4. Each one is a commit with 
   lines stay text, as the note has none. A heading in a quote. A quote inside a list item.
 - A heading kept with the first lines of a long paragraph, and an introduction ending with `:` kept
   with its block (page 4 of the note): only headings for now.
-- The `\text{}` of the formulas, serif on the page and Noto Sans in the PDF (`docs/plans/export.md`, read).
+- The `\text{}` of the formulas, serif on the page and Noto Sans in the PDF (`docs/plans/archive/export.md`, read).
 - A choice of the heading level in the bar: the button only makes a level 1 today.
 - Symbols in a block of code that the mono font lacks (`✔`): from the system, as today.

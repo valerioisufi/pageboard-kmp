@@ -1,6 +1,6 @@
 # Shapes: following the pen after the snap, lines joined to the boxes
 
-Two things left for later by `docs/plans/shapes.md` and `docs/plans/shape-insertion.md`: adjusting a shape
+Two things left for later by `docs/plans/archive/shapes.md` and `docs/plans/archive/shape-insertion.md`: adjusting a shape
 while the pen is still held after it snapped, and connectors (arrows that stay joined to the boxes
 when the boxes move). This document starts from the code as it is (main at ee07934d, 2026-11-14).
 

@@ -1,6 +1,6 @@
 # The editor ports
 
-Phase 1 of `docs/plans/architecture.md`: the API by which an extension adds to the editor, fixed before
+Phase 1 of `docs/plans/archive/architecture.md`: the API by which an extension adds to the editor, fixed before
 the first release of the libraries. This document starts from the code as it is (main at
 10df68ca, 2026-11-14).
 
@@ -132,6 +132,6 @@ Taken alone, revertible:
 
 ## Left for later
 
-* The `textBox` hook of the extensions: phase 2 of `docs/plans/architecture.md`, with its own plan.
+* The `textBox` hook of the extensions: phase 2 of `docs/plans/archive/architecture.md`, with its own plan.
 * Whether other modules than the extensions (the explorer, the session, the applications) should
   also go through the ports: they are hosts of the editor today and build it.

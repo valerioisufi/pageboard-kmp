@@ -3,7 +3,7 @@
 A shapes tool next to the pen: a line, an arrow, a box, an ellipse, a triangle... dragged on the
 page, perfect at once, then edited as a shape (its ends, its corners, its color, its outline and
 its fill). Today the only way to get a shape is to draw it with the pen and hold the pen still at
-its end (`docs/plans/shapes.md`): the shape becomes a stroke, perfect but no longer a shape. This
+its end (`docs/plans/archive/shapes.md`): the shape becomes a stroke, perfect but no longer a shape. This
 document starts from the code as it is (main at 4b3574d0, 2026-11-13): what exists, the
 requirements, the experience, the design and the plan.
 
@@ -13,7 +13,7 @@ Variations).
 
 ## Starting point
 
-1. **Shapes drawn by hand** (`docs/plans/shapes.md`, in main since 2026-11-01). `ShapeRecognizer`
+1. **Shapes drawn by hand** (`docs/plans/archive/shapes.md`, in main since 2026-11-01). `ShapeRecognizer`
    (`drawview-model`, `model/shape/`) turns a stroke held still at its end into a `Shape` (`Line`,
    `Arrow`, `Polyline`, `Polygon`, `Ellipse`), and `ShapeSnapper` (`drawview-canvas`) gives the
    ink engine the points of the shape: what is stored is a stroke. It cannot be filled, its ends
@@ -38,7 +38,7 @@ Variations).
    `ERASER`, `TEXT`, `LAZO`, `PAN`; each has its button in `EditorTools` (`drawview-ui`), its
    settings in a popover (`ToolWithSettings`), a command with a letter (`P`, `H`, `U`, `E`, `T`,
    `L`), and its state in `DrawPreferences` (JSON, `ignoreUnknownKeys`).
-7. **The stack.** One stack per page (`docs/plans/z-order.md`): a new element goes on top.
+7. **The stack.** One stack per page (`docs/plans/archive/z-order.md`): a new element goes on top.
 
 ## Requirements
 
@@ -68,7 +68,7 @@ Variations).
    numbers, sizes and counts within bounds); a value not understood is drawn as a placeholder,
    never fails the application.
 9. **Every platform and form factor**: Android phones and tablets, desktop, iOS; the settings in a
-   popover or in a sheet as the other tools (`docs/plans/adaptive-ui.md`).
+   popover or in a sheet as the other tools (`docs/plans/archive/adaptive-ui.md`).
 
 ## The experience
 
@@ -230,7 +230,7 @@ edges.
 | 2 | `ShapeRenderer` always in `ElementRenderers`; the vectors in the PDF (`VectorElement`); the eraser erasing the elements a type says it hits; screenshot tests of every kind and style; a PDF export test (vector paths, no image) | Done |
 | 3 | `Tool.SHAPES`, `Mode.SHAPE` and `ShapeInserter`: the drag, the tap, the constraints (Shift, Alt, a second finger, the thresholds), the guides and the anchors, the preview with its label, the commit selected, undo in one step; gesture tests | Done |
 | 4 | Editing: `Handle.START`/`END` for a line alone, the frame for the other shapes, the snaps while dragging them, the hit by outline when it has no fill; `ShapeEditing.restyle` and the change of kind; tests | Done |
-| 5 | The UI: the Shapes button with the icon of its kind and its dot, `ShapeSettings` (grid, color, width, outline, fill, heads, preview), the controls of the action bar, the commands (`S`, menu Insert ▸ Shape), the strings in the seven languages, the icons; `ShapeToolState` in `DrawPreferences` with a test reading the preferences written before it; the toolbar width (`ToolbarLayout`) with one more tool, checked at the widths of `docs/plans/header-fit.md`; screenshots (`verifyRoborazziJvm`); the desktop application on a scratch directory | Done, the drawing by hand left to the maintainer |
+| 5 | The UI: the Shapes button with the icon of its kind and its dot, `ShapeSettings` (grid, color, width, outline, fill, heads, preview), the controls of the action bar, the commands (`S`, menu Insert ▸ Shape), the strings in the seven languages, the icons; `ShapeToolState` in `DrawPreferences` with a test reading the preferences written before it; the toolbar width (`ToolbarLayout`) with one more tool, checked at the widths of `docs/plans/archive/header-fit.md`; screenshots (`verifyRoborazziJvm`); the desktop application on a scratch directory | Done, the drawing by hand left to the maintainer |
 | 6 | The agent tools: `read_page` lists the shapes (kind, style, box); proposing shapes is left for later | Done |
 
 ### Phase 1 results

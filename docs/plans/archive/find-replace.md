@@ -1,6 +1,6 @@
 # Find and replace in the document
 
-The bar of `docs/plans/find-in-document.md` grown into a find and replace: the places in the
+The bar of `docs/plans/archive/find-in-document.md` grown into a find and replace: the places in the
 handwriting and in the sources of the formulas found too, a list of the places with their context,
 and the typed text replaced, one place or all of them. Its "Left for later" asked for all four. This
 document starts from the code as it is (main at a77c1d8f, 2026-11-28).
@@ -39,7 +39,7 @@ Variations).
    the text of the PDF pages (as today), and the handwriting read by the device, the most likely
    reading and the other candidates (`searchText`), on the pages of the open note.
 2. **Marked**: a place of the handwriting is marked on the line of the block it was read in (the
-   word itself is `docs/plans/handwriting-highlight.md`), a formula on its box.
+   word itself is `docs/plans/archive/handwriting-highlight.md`), a formula on its box.
 3. **A list of the places**, opened from the bar: each row its page, its kind (text, formula,
    PDF, handwriting) and its context (about 30 characters each side, the words found in bold); a tap
    shows the place; the current one selected; it follows the places found while the pages are read.

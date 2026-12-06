@@ -72,7 +72,7 @@ Variations).
    The other wide dialogs need their whole engine (sharing, the editor), so the test of
    `AdaptiveSheet` stands for them.
 5. The hover, the press and the focus of a rounded control follow its shape, in every module.
-6. A rule in `docs/plans/ui-design.md` keeps it so: the shape clipped before the `clickable`, or a
+6. A rule in `docs/plans/archive/ui-design.md` keeps it so: the shape clipped before the `clickable`, or a
    `Surface` with its `onClick`.
 7. Nothing stored or sent changes: no migration, `ProtocolFormatTest` as it is. No public API
    changes (`checkKotlinAbi` as it is), unless phase 1 needs a parameter of `AdaptiveSheet`; then
@@ -125,7 +125,7 @@ still cut there (the model in the menu of a task, the segmented choices) is fixe
 | Phase | What | Status |
 |---|---|---|
 | 1 | `AdaptiveSheet` gives the wide dialogs their width; the tests of the width of `AdaptiveSheet` (`AdaptiveSheetWidthTest`: wide, in a narrower window, narrow), failing before the fix, and of the real settings of the assistant (`AssistantSettingsDialogTest`) | done |
-| 2 | The hovers in the shape of their component: `NavigationItem`, `SegmentedChoice`, `FormatCard`, `GenerateHereCard` (`PanelCardShape`), the actions of a file, `PaperOption`, the rows with a switch inside a padded content (`SwitchRow`, `ApprovalSwitch`, the internet switch); the rule in `docs/plans/ui-design.md` | done |
+| 2 | The hovers in the shape of their component: `NavigationItem`, `SegmentedChoice`, `FormatCard`, `GenerateHereCard` (`PanelCardShape`), the actions of a file, `PaperOption`, the rows with a switch inside a padded content (`SwitchRow`, `ApprovalSwitch`, the internet switch); the rule in `docs/plans/archive/ui-design.md` | done |
 | 3 | The wide dialogs checked at their width and in a narrow window; the screenshot tests of the wide dialogs on the real dialogs; the margins of a wide dialog above and below too (the settings of the search reached the edges of a short window); the choice of a request 320 dp wide (the model of whisper.cpp was cut); the screenshots re-recorded (explorer, ui, sync-ui, lecture-ui, export-ui, search-ui) | done |
 
 ## Decisions
@@ -145,6 +145,6 @@ Taken alone, revertible:
 ## Left for later
 
 - A check of the sources that finds a `clickable` after a shape without a `clip` (a lint of its
-  own): the rule in `docs/plans/ui-design.md` and the review are enough for now.
+  own): the rule in `docs/plans/archive/ui-design.md` and the review are enough for now.
 - The pointer as a hand on the desktop: macOS and Windows keep the arrow on the buttons of an
   application.

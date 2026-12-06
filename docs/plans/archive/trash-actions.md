@@ -1,6 +1,6 @@
 # The Trash: a preview, several items at once, ⌘Z
 
-Three things left for later by `docs/plans/trash.md`: a preview, read only, of a document in the trash;
+Three things left for later by `docs/plans/archive/trash.md`: a preview, read only, of a document in the trash;
 selecting several items in the Trash; ⌘Z in the library undoing the last move to the trash. This
 document starts from the code as it is (main at ee07934d, 2026-11-14).
 

@@ -553,7 +553,7 @@ These change or delete stored data, or need a plan of their own; they are for th
    `StrokeMesh.points` is public.
 8. **The stroke being drawn**: its whole mesh and outline are copied from Ink at every frame.
 9. **The scale of `TextBoxEditor` during a zoom** by a layer: the text being written must stay as
-   the page draws it (`docs/plans/text-parity.md`).
+   the page draws it (`docs/plans/archive/text-parity.md`).
 10. **`org.gradle.parallel`** for the build.
 11. **The chunks to embed counted once per pass**: no cost measured on the Mac (M2). The tiles
     rasterized the most needed first came with a device showing the cost, see

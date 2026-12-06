@@ -6,7 +6,7 @@ repository. This document starts from main at 6a9597f6 (2026-11-18).
 
 ## Starting point
 
-* `docs/plans/play-console.md` had a draft of the short description and a list of screenshots to
+* `docs/plans/archive/play-console.md` had a draft of the short description and a list of screenshots to
   take; no image existed.
 * The README showed two images of the Roborazzi tests: a library with empty notes and the lecture
   panel alone.
@@ -25,7 +25,7 @@ repository. This document starts from main at 6a9597f6 (2026-11-18).
 
 | Responsibility | Where | GRASP |
 |---|---|---|
-| The listing, per language | `pencilnotes/androidApp/fastlane/metadata/android/<locale>/` (the layout of fastlane, read by F-Droid too) | Information Expert |
+| The listing, per language | `apps/pencilnotes/androidApp/fastlane/metadata/android/<locale>/` (the layout of fastlane, read by F-Droid too) | Information Expert |
 | The slides of the demo | `tools/store/slides.py` (a PDF with its text layer, no library) | Pure Fabrication |
 | Strokes drawn by a hand on the emulator | `tools/store/strokes.py`: paths written as input events to the touchscreen, a point at a time | Pure Fabrication, Indirection |
 | The captioned screenshots, the feature graphic, the social preview, the images of the README | `tools/store/graphics.py` | Pure Fabrication |

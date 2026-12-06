@@ -47,7 +47,7 @@ Variations).
 |---|---|---|
 | What the project is, for a visitor | `README.md` (short: what, screenshots, links, a Gradle snippet), the reference moved to `docs/` | High Cohesion |
 | The plans of the features, apart from the documentation | `docs/plans/` (the links updated) | High Cohesion |
-| The name and the icon of PencilNotes | `pencilnotes/TRADEMARK.md`, a line in the README and in `LICENSE`'s neighbourhood | Information Expert |
+| The name and the icon of PencilNotes | `apps/pencilnotes/TRADEMARK.md`, a line in the README and in `LICENSE`'s neighbourhood | Information Expert |
 | How to report a vulnerability | `SECURITY.md` (private reporting of GitHub) | Information Expert |
 | How to contribute | `CONTRIBUTING.md` (the plan first, the commits, never lose notes, the checks), `.github/ISSUE_TEMPLATE/` | Information Expert |
 | What changed between releases | `CHANGELOG.md` (libraries) | Information Expert |
@@ -69,7 +69,7 @@ minor version may break.
 |---|---|---|
 | 1 | Checks of the history and of the branches: gitleaks on every commit; the four branches on GitHub merged or deleted there (with the maintainer) | Done here (the branches on GitHub left to the maintainer) |
 | 2 | CLAUDE.md without the devices and the infrastructure of the maintainer; `docs/plans/` with the links updated | Done |
-| 3 | `README.md` rewritten (screenshots from the Roborazzi images, the reference in `docs/`); `pencilnotes/TRADEMARK.md`; `SECURITY.md`, `CONTRIBUTING.md`, the issue templates, `CHANGELOG.md` | Done |
+| 3 | `README.md` rewritten (screenshots from the Roborazzi images, the reference in `docs/`); `apps/pencilnotes/TRADEMARK.md`; `SECURITY.md`, `CONTRIBUTING.md`, the issue templates, `CHANGELOG.md` | Done |
 | 4 | `release.yml` on the tags `drawview-v*`; `@ExperimentalSyncApi` on the sync modules (ABI recorded on purpose); Dokka on GitHub Pages | Done |
 | 5 | The repository made public and its settings: protection of `main`, Discussions, private vulnerability reporting, Dependabot, secret scanning; `dependabot.yml`, the template of the pull requests, `CODE_OF_CONDUCT.md`, the badges, the environment `maven-central` | Done |
 | 6 | Maven Central: the namespace `io.github.valerioisufi` verified, the PGP key and the four secrets (the maintainer's); a release candidate uploaded without publishing, checked and dropped (the tag `pageboard-v0.1.0-rc.1`, [release-readiness.md](../release-readiness.md)); then `pageboard-v0.1.0` | To do |
@@ -112,7 +112,7 @@ Open Collective and `FUNDING.yml` come after phase 5, on their own.
 * The screenshots are copies of the Roborazzi images (`docs/images/`), so that a change of a test
   does not change the README: the library on the desktop and the lecture assistant (alone,
   revertible: real screenshots of the application with notes in it would show more).
-* `pencilnotes/TRADEMARK.md`: the name, the wordmark and the icon are not under the MIT License; a
+* `apps/pencilnotes/TRADEMARK.md`: the name, the wordmark and the icon are not under the MIT License; a
   copy published by someone else has a name, an icon and an id of its own.
 * `SECURITY.md` (the private reporting of GitHub, or the address of the application), what matters
   most (the sync as untrusted input, the files opened, the notes, the secrets);
