@@ -24,6 +24,7 @@ import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -41,15 +42,21 @@ import platform.Security.kSecValueData
 public actual object SecureStore {
     private const val SERVICE = "io.github.valerioisufi.pageboard"
 
-    public actual fun read(name: String): String? = memScoped {
+    public actual fun readResult(name: String): SecureStoreResult = memScoped {
         val query = query(name, withData = null, returnData = true)
         val result = alloc<CFTypeRefVar>()
         val status = SecItemCopyMatching(query, result.ptr)
         CFRelease(query)
-        if (status != errSecSuccess) return null
-        val data = CFBridgingRelease(result.value) as? NSData ?: return null
-        NSString.create(data, NSUTF8StringEncoding)?.toString()
+        if (status == errSecItemNotFound) return SecureStoreResult.NotFound
+        if (status != errSecSuccess) return SecureStoreResult.Error(message = "Keychain read failed (OSStatus $status)")
+        val data = CFBridgingRelease(result.value) as? NSData
+            ?: return SecureStoreResult.Error(message = "Keychain entry is unreadable")
+        val text = NSString.create(data, NSUTF8StringEncoding)?.toString()
+            ?: return SecureStoreResult.Error(message = "Keychain entry is unreadable")
+        SecureStoreResult.Found(text)
     }
+
+    public actual fun read(name: String): String? = (readResult(name) as? SecureStoreResult.Found)?.value
 
     public actual fun write(name: String, value: String?): Boolean {
         val deleteQuery = query(name, withData = null, returnData = false)

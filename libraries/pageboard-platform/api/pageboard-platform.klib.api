@@ -10,6 +10,43 @@ open annotation class io.github.valerioisufi.pageboard.platform/InternalPageboar
     constructor <init>() // io.github.valerioisufi.pageboard.platform/InternalPageboardApi.<init>|<init>(){}[0]
 }
 
+sealed interface io.github.valerioisufi.pageboard.platform/SecureStoreResult { // io.github.valerioisufi.pageboard.platform/SecureStoreResult|null[0]
+    final class Error : io.github.valerioisufi.pageboard.platform/SecureStoreResult { // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error|null[0]
+        constructor <init>(kotlin/Throwable? = ..., kotlin/String? = ...) // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.<init>|<init>(kotlin.Throwable?;kotlin.String?){}[0]
+
+        final val cause // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.cause|{}cause[0]
+            final fun <get-cause>(): kotlin/Throwable? // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.cause.<get-cause>|<get-cause>(){}[0]
+        final val message // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.message|{}message[0]
+            final fun <get-message>(): kotlin/String? // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/Throwable? // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.component2|component2(){}[0]
+        final fun copy(kotlin/Throwable? = ..., kotlin/String? = ...): io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.copy|copy(kotlin.Throwable?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Error.toString|toString(){}[0]
+    }
+
+    final class Found : io.github.valerioisufi.pageboard.platform/SecureStoreResult { // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found|null[0]
+        constructor <init>(kotlin/String) // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.<init>|<init>(kotlin.String){}[0]
+
+        final val value // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.value|{}value[0]
+            final fun <get-value>(): kotlin/String // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.platform/SecureStoreResult.Found.toString|toString(){}[0]
+    }
+
+    final object NotFound : io.github.valerioisufi.pageboard.platform/SecureStoreResult { // io.github.valerioisufi.pageboard.platform/SecureStoreResult.NotFound|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/SecureStoreResult.NotFound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.platform/SecureStoreResult.NotFound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.platform/SecureStoreResult.NotFound.toString|toString(){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.platform/Sha256 { // io.github.valerioisufi.pageboard.platform/Sha256|null[0]
     constructor <init>() // io.github.valerioisufi.pageboard.platform/Sha256.<init>|<init>(){}[0]
 
@@ -68,6 +105,7 @@ final object io.github.valerioisufi.pageboard.platform/ResourcePaths { // io.git
 
 final object io.github.valerioisufi.pageboard.platform/SecureStore { // io.github.valerioisufi.pageboard.platform/SecureStore|null[0]
     final fun read(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.platform/SecureStore.read|read(kotlin.String){}[0]
+    final fun readResult(kotlin/String): io.github.valerioisufi.pageboard.platform/SecureStoreResult // io.github.valerioisufi.pageboard.platform/SecureStore.readResult|readResult(kotlin.String){}[0]
     final fun write(kotlin/String, kotlin/String?): kotlin/Boolean // io.github.valerioisufi.pageboard.platform/SecureStore.write|write(kotlin.String;kotlin.String?){}[0]
 }
 

@@ -43,6 +43,7 @@ who uses the applications or the libraries.
 | [release-readiness](release-readiness.md) | The libraries ready for their first release |
 | [repo-organization](repo-organization.md) | Repository organization |
 | [store-and-forward-relay](store-and-forward-relay.md) | Store and forward: the changes kept for the devices offline |
+| [sync-mls-unified](sync-mls-unified.md) | Unified E2EE sync: iroh, OpenMLS, and modular engine |
 
 ## Completed plans (archived)
 
