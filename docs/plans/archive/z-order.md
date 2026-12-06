@@ -38,7 +38,7 @@ Variations).
    it by kind (`CanvasGestureHandler.showContextMenu`: the elements of the applications, then the
    images). The other devices' selections are hidden from the tiles only while they move.
 7. **Undo.** `placementOf` holds the order: the inverse of a change of order comes for free.
-8. **Stamps from other devices** are bounded since `docs/plans/untrusted-members.md` phases 4 and 5:
+8. **Stamps from other devices** are bounded since `docs/plans/archive/untrusted-members.md` phases 4 and 5:
    `DocumentSession.admits` refuses an operation stamped ahead or carrying a stamp after its own
    (`DocumentChange.stamps()`, the orders' stamps among them). `DrawDocument.latestStamp()` reads
    the stamps of the orders to keep the clock after them. An older version parsing a key that
@@ -184,7 +184,7 @@ elements.
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | The order of the model, stored and synchronized: `ElementOrder` keys (layers of the orders before, on top, between, bounds, form), the stack of a page and `paintOrder`, the register `ordered` and `ElementVersions.ordered`, `ReorderElements` with `StackMove`, moves and texts leaving the order, `admits` checking the orders, `latestStamp`; Room 20 (`Migration19To20` tested with `MigrationTestHelper`), the key-value store; `ProtocolFormatTest` recorded again under version 1, `ConvergenceTest` with reorders, `docs/plans/collaboration.md`; the editor putting what it moves to another page on top there; tests (the look of the pages before, keys between their bounds, moves of a selection, undo, a move and a reorder apart, refused orders), the sync modules on the iOS simulator; ABI of `drawview-model` | Done |
+| 1 | The order of the model, stored and synchronized: `ElementOrder` keys (layers of the orders before, on top, between, bounds, form), the stack of a page and `paintOrder`, the register `ordered` and `ElementVersions.ordered`, `ReorderElements` with `StackMove`, moves and texts leaving the order, `admits` checking the orders, `latestStamp`; Room 20 (`Migration19To20` tested with `MigrationTestHelper`), the key-value store; `ProtocolFormatTest` recorded again under version 1, `ConvergenceTest` with reorders, `docs/plans/archive/collaboration.md`; the editor putting what it moves to another page on top there; tests (the look of the pages before, keys between their bounds, moves of a selection, undo, a move and a reorder apart, refused orders), the sync modules on the iOS simulator; ABI of `drawview-model` | Done |
 | 2 | Canvas: the paint order of the tiles and of the overlay, the selection at its level and lifted during a gesture, `isRegionCurrent`, the topmost element under a long press, `SelectionManager.arrange` and `canArrange`, the order of pasted elements; tests; ABI of `drawview-canvas` | Done |
 | 3 | Interface: the four commands and `CommandGroup.ARRANGE` (menu bar, shortcuts, tooltips), the button and its menu in the selection bar, the context menu of a selection, the icons, the strings in the 7 languages; tests of the commands, screenshots; ABI of `drawview-ui`; the desktop application on a scratch directory | Done |
 

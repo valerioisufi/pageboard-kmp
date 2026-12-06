@@ -1,9 +1,9 @@
 # Boxes, chains, tables and quotes
 
-Stage C of the roadmap of `docs/plans/text-editor-enhancements.md`: what `docs/plans/text-boxes.md`,
-`docs/plans/text-blocks.md` and `docs/plans/code-blocks.md` left for later about the boxes of text,
+Stage C of the roadmap of `docs/plans/archive/text-editor-enhancements.md`: what `docs/plans/archive/text-boxes.md`,
+`docs/plans/archive/text-blocks.md` and `docs/plans/archive/code-blocks.md` left for later about the boxes of text,
 their chains, the tables and the quotes. It starts from `implement_text_editor_features` after stage
-B (`docs/plans/checklists-and-lists.md`): Room 27, `PROTOCOL_VERSION` 5, `TextElement.maxHeight`
+B (`docs/plans/archive/checklists-and-lists.md`): Room 27, `PROTOCOL_VERSION` 5, `TextElement.maxHeight`
 already stored and sent.
 
 The responsibilities are assigned following the GRASP principles.
@@ -116,8 +116,8 @@ Taken alone, revertible:
    block after it (a list, a table, a block of code, a formula), never with a line of text.
 
 9. **`\text{}` was already in the same font on the page and in the PDF**: Noto Sans on both since
-   `docs/plans/export.md` (the engine of the formulas takes the files of the notes, `LatexEngine.prepare`),
-   which `docs/plans/text-blocks.md` did not know yet. A formula in a text of another font (stage A)
+   `docs/plans/archive/export.md` (the engine of the formulas takes the files of the notes, `LatexEngine.prepare`),
+   which `docs/plans/archive/text-blocks.md` did not know yet. A formula in a text of another font (stage A)
    keeps Noto Sans for its `\text{}`: the engine has one set of fonts for all the formulas.
 10. **The symbols of a block of code from the symbols font of the notes**, on the page, in the editor
     and in the PDF (which reads the font of each character), rather than the system font.

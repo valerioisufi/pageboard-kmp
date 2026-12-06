@@ -1,7 +1,7 @@
 # Cut on pages
 
-Cut (copy, then delete) on the pages of a document, left for later by `docs/plans/page-selection.md`
-and `docs/plans/page-actions.md`. This document starts from the code as it is (main at a77c1d8f,
+Cut (copy, then delete) on the pages of a document, left for later by `docs/plans/archive/page-selection.md`
+and `docs/plans/archive/page-actions.md`. This document starts from the code as it is (main at a77c1d8f,
 2026-11-28).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,

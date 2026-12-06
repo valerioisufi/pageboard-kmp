@@ -28,7 +28,7 @@ Read in the code; nothing was measured yet.
 3. **The others see the text as a draft only.** `reportDraft` sends it to the presence of the other
    devices at every change; it travels with the connection and is never stored.
 4. **No signal of the platform ends the writing:**
-   * desktop: `exit()` in `pencilnotes/desktopApp/.../main.kt` (and the sample) runs
+   * desktop: `exit()` in `apps/pencilnotes/desktopApp/.../main.kt` (and the sample) runs
      `DrawViewSessions.flushAll()`, which writes what was submitted: the box open was not;
    * `DocumentEditorViewModel.closeSession` (a window closed, an activity finished, another document
      opened) flushes and disposes the controller without `finishEditing`;

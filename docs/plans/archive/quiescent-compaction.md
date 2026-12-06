@@ -16,7 +16,7 @@ content (removed pages and elements). The test now compares the document shown
 (`assertSameShown`). It starts from `feat/bounded-stamps`, on the branch
 `feat/quiescent-compaction`.
 
-How the log is compacted today (`docs/plans/collaboration.md`, "After phase 6: compaction"):
+How the log is compacted today (`docs/plans/archive/collaboration.md`, "After phase 6: compaction"):
 
 * Each device says what it has (`KnownVersions`, its version vector) to the device it connects
   to, and a device takes what a member says of itself only (phase 2 of untrusted-members.md).
@@ -96,7 +96,7 @@ stays as it is and `PROTOCOL_VERSION` stays 1.
 
 | Phase | Content | Status |
 |---|---|---|
-| 1. Told again while connected | `DocumentSync` marking the changes, the job sending `KnownVersions` after `QUIET_MS` on the connections caught up told another vector, `Link.toldVersions`; `docs/plans/collaboration.md`. Tests (`SyncEngineTest`): `theMembersStayingConnectedCompactTheirLogs`; nothing sent when nothing changed, one message after a burst; a member connected to the owner only keeps what was removed; a removal undone after the purge, back on every device; `theOperationsEveryMemberHasLeaveTheLog` without connecting Bob again; the relay test ending with every device connected to every other one, compared whole (`assertSame`); the iOS simulator | done |
+| 1. Told again while connected | `DocumentSync` marking the changes, the job sending `KnownVersions` after `QUIET_MS` on the connections caught up told another vector, `Link.toldVersions`; `docs/plans/archive/collaboration.md`. Tests (`SyncEngineTest`): `theMembersStayingConnectedCompactTheirLogs`; nothing sent when nothing changed, one message after a burst; a member connected to the owner only keeps what was removed; a removal undone after the purge, back on every device; `theOperationsEveryMemberHasLeaveTheLog` without connecting Bob again; the relay test ending with every device connected to every other one, compared whole (`assertSame`); the iOS simulator | done |
 
 The phase ends with the checks of `CLAUDE.md` and the tests of the sync modules on the iOS
 simulator.
@@ -108,7 +108,7 @@ simulator.
   vector of this device) on each connection of the document caught up whose `toldVersions` is
   another vector. `catchUp` records the vector it says when the connection starts. The wait is
   cancelled when the document is released.
-* `docs/plans/collaboration.md`: the compaction says it.
+* `docs/plans/archive/collaboration.md`: the compaction says it.
 * Tests (`SyncEngineTest`), each failing without the change (checked by removing it):
   * `theMembersStayingConnectedCompactTheirLogs`: three members connected to each other, every
     log compacted and what was removed dropped on every device;

@@ -21,7 +21,7 @@ What a member can do today with a modified application:
 * **Write as anyone.** An operation travels as a `SealedOperation`: its replica and sequence in
   clear, its content encrypted with the key of the document. Whoever has the key seals an
   operation under any replica, so a reader writes as an editor, and a member writes as another
-  one. `docs/plans/collaboration.md` says so: readers are "not against a modified application".
+  one. `docs/plans/archive/collaboration.md` says so: readers are "not against a modified application".
 * **Give the others a wrong key.** `DocumentSharing.adoptKey` takes the first key a member
   gives for the epoch of the membership: a wrong one leaves the device unable to reach the
   others.
@@ -229,7 +229,7 @@ are written. `ProtocolFormatTest` stays as it is, and `PROTOCOL_VERSION` stays 1
 the maintainer). What changes is what a device takes: an operation stamped ahead, or carrying stamps
 after its own, is taken by the builds of before and refused by this one. No operation of the
 applications is among them, so the devices on the two builds sync as before. The rule is written
-in the protocol of `docs/plans/collaboration.md`, and "a clock far ahead wins" there becomes "a clock
+in the protocol of `docs/plans/archive/collaboration.md`, and "a clock far ahead wins" there becomes "a clock
 up to an hour ahead".
 
 ## Plan
@@ -240,7 +240,7 @@ up to an hour ahead".
 | 2. Signed operations | `OperationProof`, `SealedOperation.signature`; the engine signing, checking, keeping and giving on the proofs; `Membership.keyHash` and `adoptKey`; the snapshot from the owner; `KnownVersions` of the sender; the resources checked against their hash and received in parts; `PROTOCOL_VERSION` back to 1 and `ProtocolFormatTest`. Tests: a reader writing as an editor, a member writing as another, an operation given on through a member, a wrong key, a snapshot of a member, versions said for another, a wrong file | done |
 | 3. Nothing makes a device fail | `SyncEngine.run` closing the connection on any failure of a message; `SyncCodec` never throwing but `SyncException`; tests with random bytes, changed frames, changed operations and snapshots (a fixed seed, on the JVM and the iOS simulator), and what they find fixed | done |
 | 4. Stamps bounded in the model | `HybridClock.admits`, `MAX_AHEAD_MS`, `next` without overflow; `DocumentChange.stamps()`; `DocumentSession.admits`, `receive` refusing; `latestStamp()` with the title; the ABI of `drawview-model` recorded again (additions), the consumer checks; the operations of the tests of the engine stamped now (`forged`, 35 000 years ahead until now: refused from this phase). Tests (`FutureStampTest`): the end of time, the greatest counter a minute ahead, a century ahead, a text said to include the future, an order, a version and a removal after the stamp of their operation, in a composite change too, the stamp of another replica, at the bound and a millisecond past it, negative parts, a document loaded with stamps ahead of the wall clock; every operation `ConvergenceTest` exchanges admitted | done |
-| 5. Refused by the engine | `SyncEngine.onOperations` closing the connection before keeping or applying anything; `docs/plans/collaboration.md`. Tests (`SyncEngineTest`): `anOperationStampedFarAheadIsRefused`; a member ten minutes ahead, taken, the next changes of the others after it; an order or a version after the stamp, refused; an operation of a member stamped ahead given on by another one, refused; `aMemberSendingAnythingStopsNothing` as before. The check on a copy of the database of the maintainer | done |
+| 5. Refused by the engine | `SyncEngine.onOperations` closing the connection before keeping or applying anything; `docs/plans/archive/collaboration.md`. Tests (`SyncEngineTest`): `anOperationStampedFarAheadIsRefused`; a member ten minutes ahead, taken, the next changes of the others after it; an order or a version after the stamp, refused; an operation of a member stamped ahead given on by another one, refused; `aMemberSendingAnythingStopsNothing` as before. The check on a copy of the database of the maintainer | done |
 
 Every phase ends with the checks of `CLAUDE.md`, the Rust tests when the bridge changes, and the
 tests of the sync modules on the iOS simulator.
@@ -380,7 +380,7 @@ tests of the sync modules on the iOS simulator.
   batch not admitted by the session (`DocumentSession.admits`) closes the connection, before the
   proofs are kept, the strokes modeled or anything applied: the operations of the batch before it
   are not applied either.
-* `docs/plans/collaboration.md`: the rule, in the convergence and in the protocol; "a clock far ahead
+* `docs/plans/archive/collaboration.md`: the rule, in the convergence and in the protocol; "a clock far ahead
   wins" becomes "a clock up to an hour ahead".
 * Tests (`SyncEngineTest`):
   * `anOperationStampedFarAheadIsRefused`: an operation stamped now and one a century ahead in the
@@ -492,6 +492,6 @@ tests of the sync modules on the iOS simulator.
   deletes for good).
 * The lecture records have stamps of their own (the `Stamp` of `drawview-lecture`), not bounded
   either: with their signature.
-* The stacking order (`docs/plans/z-order.md`, proposed): its new keys will not be stamps. Then
+* The stacking order (`docs/plans/archive/z-order.md`, proposed): its new keys will not be stamps. Then
   `DocumentChange.stamps()` names only the orders still written as stamps, and `latestStamp()`
   may stop reading the orders (an order is never after the `placed` of its element).

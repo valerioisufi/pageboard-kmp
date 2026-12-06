@@ -1,6 +1,6 @@
 # The architecture after the cleanup
 
-The cleanup (`docs/plans/cleanup.md`, in main at 10df68ca, 2026-11-14) removed the dead and duplicated
+The cleanup (`docs/plans/archive/cleanup.md`, in main at 10df68ca, 2026-11-14) removed the dead and duplicated
 code and left aside the work that needs a design of its own. This document orders that work: for
 each piece, where it starts, what it must give, the design by the GRASP principles and its phases.
 Each piece gets its own detailed plan (`docs/<piece>.md`) when it starts, approved before its code;
@@ -39,7 +39,7 @@ Variations).
    (`LectureAssistant`, `LectureRecorder`, `HandwritingReader`: `when (task.provider)`), and the
    search asks Gemini directly through `LectureAssistant.answerWithGemini`. Phase 4 of
    `docs/plans/local-models.md` (the assistant on the device) is not started, by choice: the live notes
-   stay on Gemini (`docs/plans/local-notes.md`).
+   stay on Gemini (`docs/plans/archive/local-notes.md`).
 6. **A resource received by sync is kept in memory** until its last byte (`Download.bytes`, up to
    512 MiB), while an attachment is written to disk as it comes.
 7. **`drawview-export` depends on `drawview-latex` and `drawview-pdf`** to draw the formulas as
@@ -134,7 +134,7 @@ Variations).
 * **Indirection.** `FormulaRenderer` gives the vectors of a formula (`drawing(latex, size)`, the
   operations `TexOp` already has), so `drawview-export` takes the formulas from `DrawViewEngines`
   and no longer depends on `drawview-latex`. It keeps `drawview-pdf`: writing PDFs is what it is
-  for, and a port of the writer waits for a second one (`docs/plans/vector-formulas.md`).
+  for, and a port of the writer waits for a second one (`docs/plans/archive/vector-formulas.md`).
 * **Controller.** The secondary window of PencilNotes is built by the same function as the main
   editor, with the assistant, the collaboration and the search of the application (they become
   instances shared by the windows, from B).
@@ -151,18 +151,18 @@ Variations).
 
 | Phase | Content | Depends on | Status |
 |-------|---------|------------|--------|
-| 1 | A. The editor ports: `EditorExtension` open class + builder, `EditorContext` of ports, managers internal; the six extensions moved | – | done (`docs/plans/editor-ports.md`) |
-| 2 | A. The `textBox` hook of the extensions (what the suggestions while writing will use) | 1 | done (`docs/plans/text-box-hook.md`) |
-| 3 | B. The store and the sessions built by the applications; `store-room` without `ink` | – | done (`docs/plans/instances.md`) |
-| 4 | B. `LatexEngine`, `LectureRecordings`, `ImageCache` as instances | 3 | done (`docs/plans/engine-instances.md`) |
-| 5 | D. The secondary window of PencilNotes with the assistant, the collaboration, the search | 3 | done (`docs/plans/document-window.md`) |
-| 6 | C. `SyncEngine` split (plus the resource downloads on disk, D) | – | downloads done, split later (`docs/plans/sync-engine-split.md`) |
-| 7 | C. `DocumentTools` split | – | done (`docs/plans/document-tools.md`) |
-| 8 | C. `KeyValueDocumentStore`, `FileExplorerViewModel` split | 3 | done (`docs/plans/store-explorer-split.md`) |
-| 9 | C. `LectureAssistant`, `LecturePanel`, `EditorToolbar` split | – | done; the assistant in 11 (`docs/plans/lecture-ui-split.md`) |
-| 10 | D. Vector formulas through `FormulaRenderer`; `export` without `latex` | 4 | done (`docs/plans/vector-formulas.md`) |
-| 11 | D. The lecture assistant on `ModelBackend` and `drawview-ml` (phase 4 of `docs/plans/local-models.md`) | 9 | done: one backend per provider, the search through it, the assistant split, `DeviceBackend`, the settings version 2 choosing the models of the device (`docs/plans/lecture-backends.md`) |
-| 12 | E. Page backgrounds, cross-module duplicates, translations | – | duplicates and Italian done; backgrounds and other languages later (`docs/plans/small-cleanups.md`) |
+| 1 | A. The editor ports: `EditorExtension` open class + builder, `EditorContext` of ports, managers internal; the six extensions moved | – | done (`docs/plans/archive/editor-ports.md`) |
+| 2 | A. The `textBox` hook of the extensions (what the suggestions while writing will use) | 1 | done (`docs/plans/archive/text-box-hook.md`) |
+| 3 | B. The store and the sessions built by the applications; `store-room` without `ink` | – | done (`docs/plans/archive/instances.md`) |
+| 4 | B. `LatexEngine`, `LectureRecordings`, `ImageCache` as instances | 3 | done (`docs/plans/archive/engine-instances.md`) |
+| 5 | D. The secondary window of PencilNotes with the assistant, the collaboration, the search | 3 | done (`docs/plans/archive/document-window.md`) |
+| 6 | C. `SyncEngine` split (plus the resource downloads on disk, D) | – | downloads done, split later (`docs/plans/archive/sync-engine-split.md`) |
+| 7 | C. `DocumentTools` split | – | done (`docs/plans/archive/document-tools.md`) |
+| 8 | C. `KeyValueDocumentStore`, `FileExplorerViewModel` split | 3 | done (`docs/plans/archive/store-explorer-split.md`) |
+| 9 | C. `LectureAssistant`, `LecturePanel`, `EditorToolbar` split | – | done; the assistant in 11 (`docs/plans/archive/lecture-ui-split.md`) |
+| 10 | D. Vector formulas through `FormulaRenderer`; `export` without `latex` | 4 | done (`docs/plans/archive/vector-formulas.md`) |
+| 11 | D. The lecture assistant on `ModelBackend` and `drawview-ml` (phase 4 of `docs/plans/local-models.md`) | 9 | done: one backend per provider, the search through it, the assistant split, `DeviceBackend`, the settings version 2 choosing the models of the device (`docs/plans/archive/lecture-backends.md`) |
+| 12 | E. Page backgrounds, cross-module duplicates, translations | – | duplicates and Italian done; backgrounds and other languages later (`docs/plans/archive/small-cleanups.md`) |
 
 Each phase is one branch (`feat/<name>`) from main, its own plan first, one commit per step of that
 plan, merged by fast-forward when the maintainer says so. Phases without a dependency between them can

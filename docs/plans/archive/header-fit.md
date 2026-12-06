@@ -266,4 +266,4 @@ Revertible, taken alone:
 
 * A short form of the brand of the application (the mark alone) for the narrowest windows.
 * The extensions as commands, with a place in the menus and in the menu bar.
-* Hiding the bars while writing (focus mode), already in "Later" of `docs/plans/adaptive-ui.md`.
+* Hiding the bars while writing (focus mode), already in "Later" of `docs/plans/archive/adaptive-ui.md`.

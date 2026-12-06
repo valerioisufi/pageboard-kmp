@@ -53,7 +53,7 @@ Android or iOS. "Read" means read in the code only.
    breaks; Backspace over a selection across two rows destroys it. In a cell with a collapsed caret
    the `|` is escaped, but a `\r` stays (`Riga \| uno\r Riga due`): the report missed these two.
 10. **Rich text** (HTML, RTF) is read as plain text: true, and already "left for later" in
-    `docs/plans/text-import.md`.
+    `docs/plans/archive/text-import.md`.
 11. **`TextCleanup.toMarkdown` is not safe for every paste, as the report proposes.** It joins the
     lines of a paragraph and makes a short line before a paragraph a heading: pasting
     `Ciao\n\nCome stai?` gives `## Ciao`; addresses, verses and lines of code would be joined.
@@ -66,7 +66,7 @@ Android or iOS. "Read" means read in the code only.
     `TextEditorOverlay` is keyed on `sessionId`: the field is made again, `onDispose` hides the
     keyboard, `LaunchedEffect` shows it (read; the flicker on a soft keyboard was not observed). The
     undo steps of the field go with it, and a key typed in that frame is dropped (already in "Left
-    for later" of `docs/plans/text-boxes.md`).
+    for later" of `docs/plans/archive/text-boxes.md`).
 14. **The jump is not animated.** `openAt` calls `Viewport.showPage`, centering the page at once.
 15. **An Enter alone at the bottom of a page makes a page**, with an empty box: measured, this is the
     empty box of the report's figure 6 (its test types a final `\n`).
@@ -76,14 +76,14 @@ Android or iOS. "Read" means read in the code only.
     * **a box in the middle emptied breaks the chain**: `finishEditing` removes it without flowing
       (`value.text.isNotBlank() && flowChain`), the box before keeps a link to nothing, and the
       following box is no longer in the chain. Later edits no longer flow into it.
-17. **Lines removed pull the next ones back on closing**, as `docs/plans/text-boxes.md` decides, not while
+17. **Lines removed pull the next ones back on closing**, as `docs/plans/archive/text-boxes.md` decides, not while
     written. The report's asymmetry is true for the time, not for the result.
 
 ### The report's evidence
 
 * Its figure 1 ("the line and the caret are off the screen") shows both on the screen: the text had
   flowed to page 3. Its zoomed screenshots show no text: the box is above the screen.
-* Its proposed flow only on closing goes against requirement 14 of `docs/plans/text-boxes.md`, approved by
+* Its proposed flow only on closing goes against requirement 14 of `docs/plans/archive/text-boxes.md`, approved by
   the maintainer ("typing at the end of a page goes on in the next box"): see decision 1.
 * Its line references are correct. Its tests (`UserReportedIssuesScreenshotTest`,
   `TextBoxToolDeepTest`, untracked) write to a directory of another tool and are not meant to be
@@ -178,7 +178,7 @@ longer hidden and shown: it is hidden only when the editor really closes. The fi
 the focus in the same frame. `openAt` stops calling `showPage`: the new box is followed like any
 caret, animated. The field before may still send what it had, with the keys of the same frame:
 `TextEditorManager.typedBeforeFlow` applies only the difference to the box written now, so that no key
-is lost (the guard of phase 9 of `docs/plans/text-boxes.md` dropped them).
+is lost (the guard of phase 9 of `docs/plans/archive/text-boxes.md` dropped them).
 
 `flowIfOverflowing` measures the text without its final blank lines, so an Enter alone does not flow;
 the next character does.
@@ -204,7 +204,7 @@ application on a scratch directory. Stages are independent: large boxes (1-3), p
 To be taken by the maintainer:
 
 1. **When a text flows.** Proposed: **while written, without interruptions** (requirements 8 and 9), as
-   the approved `docs/plans/text-boxes.md` asks, and fixing what makes it uncomfortable. The alternative is
+   the approved `docs/plans/archive/text-boxes.md` asks, and fixing what makes it uncomfortable. The alternative is
    the report's: **on closing only**, the box going on below its page while written, over the gap
    and the next page, and the text jumping only at Done. It is a smaller change, but it reverses
    requirement 14 of that plan.

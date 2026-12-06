@@ -1,8 +1,8 @@
 # Text editor enhancements: emphasis, links, fonts, LaTeX completion, snapping, and lasso formatting
 
-The features left for later in `docs/plans/text-editing.md`, `docs/plans/selection-formatting.md`,
-and `docs/plans/linear-parsing.md`, together with the consolidated Room and sync protocol upgrade
-shared with `docs/plans/list-numbering.md` and `docs/plans/text-boxes.md`. This document starts from
+The features left for later in `docs/plans/archive/text-editing.md`, `docs/plans/archive/selection-formatting.md`,
+and `docs/plans/archive/linear-parsing.md`, together with the consolidated Room and sync protocol upgrade
+shared with `docs/plans/archive/list-numbering.md` and `docs/plans/archive/text-boxes.md`. This document starts from
 the code as it is on `implement_text_editor_features` (Room version 25, `PROTOCOL_VERSION` 4).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -34,7 +34,7 @@ Variations).
 
 1. **Consolidated schema & protocol upgrade.** Add optional nullable fields `fontFamily`,
    `continueNumberingFrom`, and `maxHeight` to `TextElement`, `TextData`, and `TextEntity` in a
-   single Room migration (26 → 27, after the layers of `docs/plans/z-order-layers.md` took 26) tested with `MigrationTestHelper` and one sync protocol bump
+   single Room migration (26 → 27, after the layers of `docs/plans/archive/z-order-layers.md` took 26) tested with `MigrationTestHelper` and one sync protocol bump
    (`PROTOCOL_VERSION` 4 → 5). Existing notes keep `null` defaults without losing data.
 2. **Full CommonMark emphasis.** `***x***` parses as bold + italic, alongside nested emphasis,
    Unicode/ASCII flanking rules, and the rule of 3, all in strict `O(n)` time (`RichTextParserBoundsTest`
@@ -64,7 +64,7 @@ Variations).
 | Stored text attributes (`fontFamily`, `continueNumberingFrom`, `maxHeight`) | `TextElement`, `TextData` (`pageboard-model`), `TextEntity`, `Migration26To27` (`pageboard-store-room`), `PROTOCOL_VERSION = 5` (`pageboard-sync-protocol`) | Information Expert, Protected Variations |
 | Linear CommonMark emphasis, `Kind.IMAGE`, bare autolinks, safe URL helper | `RichTextParser`, `CommonMarkEmphasis` (`pageboard-model`) | Information Expert, Pure Fabrication |
 | Link bounds and hit testing in laid-out texts | `TextTileAdapter.linkAt`, `TextLink` (`pageboard-canvas`), `ComposeTextTileAdapter` (`pageboard-ui`) | Information Expert, Indirection |
-| PDF link annotations | `PdfWriter.addLink` (`pageboard-pdf`), `pdfium_page_add_link` (`native/bridge`), `PdfExporter` (`pageboard-export`) | Protected Variations, Polymorphism |
+| PDF link annotations | `PdfWriter.addLink` (`pageboard-pdf`), `pdfium_page_add_link` (`native/bridges/pdfium`), `PdfExporter` (`pageboard-export`) | Protected Variations, Polymorphism |
 | Opening links from canvas & editor | `PageboardController.onOpenLink`, `CanvasGestureHandler` (`pageboard-canvas`), `TextBoxEditor`, `SourceStrip` (`pageboard-ui`) | Controller, Low Coupling |
 | Lasso character/block formatting | `SelectionManager.SelectedTexts` (`pageboard-canvas`) | Polymorphism, Information Expert |
 | Snapping lecture notes during placement | `PlacementManager`, `CanvasGestureHandler` (`pageboard-canvas`) | Controller, Low Coupling |
@@ -86,7 +86,7 @@ Variations).
 
 Taken by the maintainer on 2026-11-25:
 
-1. **Consolidated Room migration (written 25 → 26, renumbered 26 → 27 when rebased on the layers of `docs/plans/z-order-layers.md`) and `PROTOCOL_VERSION` 4 → 5** for all new `TextElement`
+1. **Consolidated Room migration (written 25 → 26, renumbered 26 → 27 when rebased on the layers of `docs/plans/archive/z-order-layers.md`) and `PROTOCOL_VERSION` 4 → 5** for all new `TextElement`
    fields (`fontFamily`, `continueNumberingFrom`, `maxHeight`) across stages A, B, and C.
 2. **Proceed phase by phase** on `implement_text_editor_features` with one atomic commit per phase.
 
@@ -103,12 +103,12 @@ Taken alone, revertible:
 
 - Real-device manual verification of Android/iOS IME, handles, and Apple Pencil Scribble.
 - The stages after this one, each in a plan of its own:
-  - **B, checklists and lists** (`docs/plans/checklists-and-lists.md`): done.
-  - **C, boxes, chains, tables and quotes** (`docs/plans/boxes-tables-quotes.md`): done.
-  - **D, blocks of code** (`docs/plans/code-blocks-more.md`): done.
-  - **E, fidelity, autosave and conflicts** (`docs/plans/text-fidelity-more.md`): done (the
+  - **B, checklists and lists** (`docs/plans/archive/checklists-and-lists.md`): done.
+  - **C, boxes, chains, tables and quotes** (`docs/plans/archive/boxes-tables-quotes.md`): done.
+  - **D, blocks of code** (`docs/plans/archive/code-blocks-more.md`): done.
+  - **E, fidelity, autosave and conflicts** (`docs/plans/archive/text-fidelity-more.md`): done (the
     conflicts of copies already converged, with their tests).
-  - **F, import, clipboard and assistant** (`docs/plans/import-and-clipboard.md`): done but the
+  - **F, import, clipboard and assistant** (`docs/plans/archive/import-and-clipboard.md`): done but the
     images pasted as images and the task of the assistant of its own, left for later there.
-  - **G, writing suggestions** (`docs/plans/writing-suggestions-more.md`): done but the
+  - **G, writing suggestions** (`docs/plans/archive/writing-suggestions-more.md`): done but the
     suggestions in handwriting, left for later there.

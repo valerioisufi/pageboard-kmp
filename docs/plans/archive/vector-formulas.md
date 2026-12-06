@@ -1,6 +1,6 @@
 # The vectors of the formulas through the formula port
 
-Phase 10 of `docs/plans/architecture.md` (design D, Indirection): the export writes the formulas as
+Phase 10 of `docs/plans/archive/architecture.md` (design D, Indirection): the export writes the formulas as
 vectors through `FormulaRenderer`, the port of `drawview-canvas`, instead of `LatexEngine`, and
 `drawview-export` no longer depends on `drawview-latex`. Nothing stored or exported changes: the
 PDFs are written as before.
@@ -13,7 +13,7 @@ The responsibilities are assigned following the GRASP principles.
   fonts), types of `drawview-latex`.
 * `PdfExporter` (`drawview-export`) writes them as paths (`TexPaths`), taking them from the formula
   renderer it is given when that renderer is a `LatexEngine` (a cast, left by
-  `docs/plans/engine-instances.md` for this phase). `drawview-export` depends on `drawview-latex` for it.
+  `docs/plans/archive/engine-instances.md` for this phase). `drawview-export` depends on `drawview-latex` for it.
 
 ## Requirements
 
@@ -46,6 +46,6 @@ The responsibilities are assigned following the GRASP principles.
 Taken alone, revertible:
 
 * **`drawview-export` keeps `drawview-pdf`.** Writing PDFs with PDFium is what the module does; a
-  port of the writer would have one implementation. `docs/plans/architecture.md` said "no more than a
+  port of the writer would have one implementation. `docs/plans/archive/architecture.md` said "no more than a
   port" for it: changed there.
 * **The names follow the port** (`Formula*`), not the engine (`Tex*`).

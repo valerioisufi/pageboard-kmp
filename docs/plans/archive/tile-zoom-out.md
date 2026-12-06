@@ -8,7 +8,7 @@ rasterized. This plan keeps something drawn in every cell and fills the screen s
 `TileManager.drawTiles` draws, for a cell whose tile is missing, its nearest ancestor (at most 3
 levels away), and otherwise its ready descendants (at most 2 levels away). Missing tiles are
 launched in the order they are asked for, on 2 workers (`enqueueTile`), and a job runs even when its
-tile has left the screen. `docs/plans/performance.md` (finding 12, decision 9) left a scheduler for a
+tile has left the screen. `docs/plans/archive/performance.md` (finding 12, decision 9) left a scheduler for a
 device that shows a cost: this is that device.
 
 ### Measures
@@ -137,7 +137,7 @@ covered: a pinch of real fingers, real notes and PDF pages. These are left to a 
 
 ## Left for later
 
-* A budget following the size of the screen (`docs/plans/performance.md`, "the tiles"), which would also
+* A budget following the size of the screen (`docs/plans/archive/performance.md`, "the tiles"), which would also
   keep the intermediate levels.
 * Sharper tiles during the gesture: while the levels pass, the workers still rasterize the level of
   the moment.

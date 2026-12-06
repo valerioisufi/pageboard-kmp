@@ -231,7 +231,7 @@ approved on 2026-11-05, with the decisions left to me.
 
 - Numbers by level `1.1`, `1.1.1`: one more style, with labels depending on the parents.
 - `(a)`, with both parentheses.
-- A choice of the bullets, checklists (`- [ ]`, still left from `docs/plans/text-editing.md`).
+- A choice of the bullets, checklists (`- [ ]`, still left from `docs/plans/archive/text-editing.md`).
 - A list going on after text in another box that is not its chain (the "continue numbering" of Word).
 - The boxes of a chain after the one written: their numbers follow when the chain flows, on closing
-  (`docs/plans/text-boxes.md`), not while written.
+  (`docs/plans/archive/text-boxes.md`), not while written.

@@ -1,9 +1,9 @@
 # The text written: formats at the caret, the whole source, the strip, selections, deletions
 
-Stage E of the roadmap of `docs/plans/text-editor-enhancements.md`: what
-`docs/plans/text-fidelity.md` left for later about the text being written, and a text written here
+Stage E of the roadmap of `docs/plans/archive/text-editor-enhancements.md`: what
+`docs/plans/archive/text-fidelity.md` left for later about the text being written, and a text written here
 while another device removes it. It starts from `feat/code-blocks` after stage D
-(`docs/plans/code-blocks-more.md`).
+(`docs/plans/archive/code-blocks-more.md`).
 
 The responsibilities are assigned following the GRASP principles.
 
@@ -24,7 +24,7 @@ The responsibilities are assigned following the GRASP principles.
    arrows across a block, takes the block whole.
 5. **A text removed elsewhere while written here** (`TextEditorManager.onChange`): the editor is
    closed and what was typed since the last save is lost (the removal wins over a change, see
-   `docs/plans/collaboration.md`, "Working apart for long").
+   `docs/plans/archive/collaboration.md`, "Working apart for long").
 6. **Conflicts** (`writeText` of `DocumentChange`): a content changed on two devices keeps the most
    recent one and the other in a copy under it, the same copy on every device, whatever the order
    (`ConvergenceTest.aTextChangedApartKeepsTheContentLostAsACopy`,
@@ -76,7 +76,7 @@ The responsibilities are assigned following the GRASP principles.
 Taken alone, revertible:
 
 1. **The text kept takes a new identifier**: the one removed stays removed on every device (a
-   removal wins, see `docs/plans/collaboration.md`), and the new text travels as any text added.
+   removal wins, see `docs/plans/archive/collaboration.md`), and the new text travels as any text added.
 2. **A format waiting is not written**: an empty `****` was text no one meant, left behind when the
    caret went away.
 3. **The whole source is a view of the editor only**: the page and the export show the text

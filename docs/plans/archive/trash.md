@@ -35,7 +35,7 @@ Variations).
    the document keeps it among its `removedPages` (`DrawDocument.isShown`), with its content. Undo
    (`AddPage.of(page)`, the inverse of the removal) shows it again, here and on the other devices.
    * In a shared document, a hidden page is dropped for good when every member has the removal
-     (`OpenDocuments.compact` → `DrawDocument.purgeHidden`, `docs/plans/quiescent-compaction.md`).
+     (`OpenDocuments.compact` → `DrawDocument.purgeHidden`, `docs/plans/archive/quiescent-compaction.md`).
    * In a document not shared, nothing compacts: a hidden page stays forever, unseen.
 6. **Nothing shows what was deleted**: the page grid shows the pages shown only, the library the
    documents of the store.
@@ -185,7 +185,7 @@ public interface DocumentCatalog {
   key, among the pages shown.
 * **The compaction** drops a hidden page only when every member has its removal (as today)
   **and** it was removed more than `TrashRetention` ago (`removed.time`, bounded to one hour ahead
-  by `docs/plans/untrusted-members.md`). A page kept stays hidden in the stored document after the
+  by `docs/plans/archive/untrusted-members.md`). A page kept stays hidden in the stored document after the
   operations leave the log; a later compaction drops it.
 * **A document not shared** has no compaction: its pages removed stay stored, unseen, as today;
   after 30 days they leave the trash of the document only.

@@ -24,7 +24,7 @@ Variations).
 ## Starting point
 
 Found on 2026-11-24 while debugging the library sync between the MacBook and the iPhone of the
-maintainer (`feat/iphone-library-sync`, [iphone-library-sync.md](iphone-library-sync.md)). Three
+maintainer (`feat/iphone-library-sync`, `iphone-library-sync.md`). Three
 documents of the folder Machine Learning never reached the iPhone, and no error showed anywhere.
 Each one has a sharing of its own on the MacBook: some with other devices, some with only the
 MacBook itself (from an invitation nobody used). The shared library leaves such documents out

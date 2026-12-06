@@ -1,6 +1,6 @@
 # The key-value store and the library view model, by responsibility
 
-Phase 8 of `docs/plans/architecture.md` (design C, High Cohesion): `KeyValueDocumentStore`
+Phase 8 of `docs/plans/archive/architecture.md` (design C, High Cohesion): `KeyValueDocumentStore`
 (`drawview-store`, 881 lines) and `FileExplorerViewModel` (`drawview-explorer`, 792 lines) are
 split where a part has state or rules of its own, with the same behaviour and the same public API.
 The stored format of the key-value store does not change: the same keys, the same JSON.

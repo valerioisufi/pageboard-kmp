@@ -7,8 +7,8 @@ that code is written, whether a local model with checks after it can write notes
 touches the bench only: nothing in the application changes until its verdict.
 
 It starts from `main` at 3e366605 (2026-11-04) and continues what
-[docs/plans/lecture-cost.md](./lecture-cost.md) left for later ("A bench of more lectures"), with the
-lectures of [docs/lecture-eval.md](./lecture-eval.md), whose plan on the PC is closed.
+[docs/plans/archive/lecture-cost.md](./lecture-cost.md) left for later ("A bench of more lectures"), with the
+lectures of `docs/lecture-eval.md`, whose plan on the PC is closed.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
 Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected
@@ -298,7 +298,7 @@ Taken alone, revertible (R):
   pass on a computer, E2B will not.
 * **LiteRT-LM, not Ollama** (R): it is the runtime phase 4 would ship, and the one tablets can have.
 * **Gemini as the grader** (R): it is the instrument of the figures above, and the local matchers of
-  [docs/lecture-eval.md](./lecture-eval.md) failed at a simpler judgement.
+  `docs/lecture-eval.md` failed at a simpler judgement.
 * **The checks after the model, not a new prompt first** (R): they can be read and measured one by
   one, and they carry over to any model.
 * **The thresholds above** (R): proposed from the only figures there are, and fixed before the runs.
@@ -313,13 +313,13 @@ Left to the maintainer, with the approval of this plan:
 
 * **The spending** of requirement 4.
 * **Where the runs go:** this PC with a `GEMINI_API_KEY` given for this plan, which replaces the rule
-  of no paid API of [docs/lecture-eval-local.md](./lecture-eval-local.md) for this cap only; or the
+  of no paid API of `docs/lecture-eval-local.md` for this cap only; or the
   Mac, where the bench already stands.
 
 ## Left for later
 
 * **Whisper on the tablets**, without which they write no notes whatever this plan says.
-* **An entailment model** (the candidate of [docs/lecture-eval.md](./lecture-eval.md), on ONNX
+* **An entailment model** (the candidate of `docs/lecture-eval.md`, on ONNX
   Runtime, a second runtime): if the rules and the judge leave repeats, and only then.
 * **The extractive pipeline** of the same plan, the sentences of the lecturer shown instead of
   generated notes.

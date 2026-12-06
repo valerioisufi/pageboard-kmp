@@ -7,7 +7,7 @@ machine or for what runs beside them.
 
 ## Starting point
 
-The failures, from the results kept by the runs (`test-results-*`, `docs/plans/ci-fixes.md`):
+The failures, from the results kept by the runs (`test-results-*`, `docs/plans/archive/ci-fixes.md`):
 
 | Test | Runner | What failed | Why |
 |---|---|---|---|

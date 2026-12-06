@@ -1,8 +1,8 @@
 # Writing suggestions: the lecture, a local model, the lines of a text
 
-Stage G of the roadmap of `docs/plans/text-editor-enhancements.md`: what
-`docs/plans/writing-suggestions.md` left for later. It starts from `main` after stage F
-(`docs/plans/import-and-clipboard.md`).
+Stage G of the roadmap of `docs/plans/archive/text-editor-enhancements.md`: what
+`docs/plans/archive/writing-suggestions.md` left for later. It starts from `main` after stage F
+(`docs/plans/archive/import-and-clipboard.md`).
 
 The responsibilities are assigned following the GRASP principles.
 

@@ -1,7 +1,7 @@
 # The experience of the export
 
 Exporting is how the notes leave the application: to send them to someone, to print them, to
-keep a copy. The engine is good (`docs/plans/export.md`: real text, vector formulas, PDF pages kept);
+keep a copy. The engine is good (`docs/plans/archive/export.md`: real text, vector formulas, PDF pages kept);
 the way to reach it and to use it is not. This plan gives the export one flow, the same for a
 page, a note, several notes, a folder and the Home, reachable where the user looks for it, that
 gives the file to where it is needed (saved, shared, shown) without blocking the application.
@@ -25,7 +25,7 @@ Variations).
 | Header of the library (`LibraryViewControls`, LIST title) | A tonal icon button Download beside the sort button, only in `Section.HOME` | An icon alone, the same as "download", next to the view buttons: it reads as a view control |
 | Editor top bar (`DocumentExportUi.editorExtension`) | Icon Share (IosShare), ⇧⌘E | Another icon than the library for the same action |
 | Menu bar of the desktop | The commands above, enabled by the selection | No ⇧⌘E in the library |
-| Page grid of the editor | Nothing | The pages selected (`docs/plans/page-selection.md`) cannot be exported |
+| Page grid of the editor | Nothing | The pages selected (`docs/plans/archive/page-selection.md`) cannot be exported |
 
 ### The dialogs
 
@@ -103,7 +103,7 @@ Variations).
 7. **The errors say what to do**: no space left, no permission to write there, a note that cannot
    be opened (its name), the elements left out because their file is missing (the notes they are
    in). Nothing on the console only.
-8. **The same on every form factor** (`docs/plans/adaptive-ui.md`): a bottom sheet on the phones, a
+8. **The same on every form factor** (`docs/plans/archive/adaptive-ui.md`): a bottom sheet on the phones, a
    dialog on tablets and desktop, the keyboard working (Enter exports, Escape closes, the arrows
    move between the choices), the screen readers reading the choices and the progress.
 9. **No change to what is stored or to what travels**: no Room schema, no stored format, no
@@ -244,7 +244,7 @@ Taken alone, revertible:
 
 ## Left for later
 
-* The archive of the application (`ArchiveExporter`, `docs/plans/export.md`) as a third format of a
+* The archive of the application (`ArchiveExporter`, `docs/plans/archive/export.md`) as a third format of a
   note, when its format becomes a contract.
 * Exporting the notes of the lectures (Markdown) from the same sheet.
 * An estimate of the size of the file in the sheet.

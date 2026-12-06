@@ -170,7 +170,7 @@ with a pointer only.
 |---|---|---|
 | macOS | Menu bar from the commands; toolbar in the title bar (`apple.awt.fullWindowContent`, transparent title bar); size, position and maximized state of the window kept; minimum size | `DrawViewMenuBar`, `rememberDrawViewWindowState` (`drawview-ui`, `jvmMain`), `pencilnotes-desktop` |
 | Windows, Linux | Ctrl shortcuts; the menu bar in the window; the same window state | as above |
-| iPadOS | Shortcuts of a hardware keyboard (Compose delivers the key events); the list of shortcuts while Cmd is held and the menu bar of iPadOS 26 (`UIKeyCommand`, `UIMenuBuilder`, from the commands); Apple Pencil: double tap and squeeze following the preference of the system (`UIPencilInteraction`), hover of the Pencil where Compose delivers it; Stage Manager and Split View by the size classes | `iosMain` of `drawview-ui` (a bridge the app installs), `pencilnotes/iosApp` |
+| iPadOS | Shortcuts of a hardware keyboard (Compose delivers the key events); the list of shortcuts while Cmd is held and the menu bar of iPadOS 26 (`UIKeyCommand`, `UIMenuBuilder`, from the commands); Apple Pencil: double tap and squeeze following the preference of the system (`UIPencilInteraction`), hover of the Pencil where Compose delivers it; Stage Manager and Split View by the size classes | `iosMain` of `drawview-ui` (a bridge the app installs), `apps/pencilnotes/iosApp` |
 | Android | Shortcuts of a keyboard and their list (`onProvideKeyboardShortcuts`); the stylus button (eraser while held); stylus hover; split screen and desktop windows by the size classes | `androidMain` of `drawview-ui`, `pencilnotes-android` |
 
 The gestures of the Pencil and of the stylus button are commands too (`PencilAction`: switch to

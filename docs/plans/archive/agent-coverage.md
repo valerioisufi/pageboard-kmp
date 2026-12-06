@@ -3,7 +3,7 @@
 A review of the code listed what PencilNotes can do and the 16 tools of its MCP server
 (`DocumentTools`) cannot: twenty-eight points in seven areas. This plan checks each one against the
 code, decides whether a model gets it, and orders what it gets in phases. It continues
-`docs/plans/agent-tools.md`, `docs/plans/agent-full-access.md` and `docs/plans/agent-ergonomics.md`,
+`docs/plans/archive/agent-tools.md`, `docs/plans/archive/agent-full-access.md` and `docs/plans/archive/agent-ergonomics.md`,
 and starts from the code as it is (`main` at ed1a9b2a, 2026-11-19).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -22,7 +22,7 @@ get a decision, "Later" points are in [Left for later](#left-for-later).
 | 1 | Shapes cannot be created or restyled | `read_page` gives `ShapeEntry` (`ToolEntries.kt`); the generic items move, scale, reorder and remove them. `ShapeElement` and `ShapeElementType` are in `drawview-model`, so a shape is an `AddElements` of a custom element and its style an `UpdateElementContent`. `ShapeEditing` and `ShapeConnectors` are in `drawview-canvas` (handles and anchors of a pointer) | True. **Yes**: `add_shape`, `update_shape` (kind, style, heads, fill, dash, the ends of a line). Connectors: **Later** |
 | 2 | Highlights, underlines and strikeouts of a PDF are missing | `DrawTextMarkup` (`TextMarkup.kt`) is an element of the markup layer; `read_page` does not list them; `RestyleMarkups` is in `DocumentChange`; `ProposalLimits` refuses to place a mark, and `remove_elements` takes one | True. **Yes**: marks read, added on a passage of the PDF text, restyled, removed |
 | 3 | No rotation | `BoxPlacement` and `TextPlacement` carry `rotation`; `ElementItems` keeps the rotation it reads. Decision 12 of `agent-full-access.md` left it out | True. **Yes**: decision 12 is revised |
-| 4 | No move to another page, no copy between documents | `PlaceElements.toPageId` exists, `ElementItems` always gives `toPageId = pageId`. `CopiedContent` and `CopiedPages` are in `drawview-model` (`docs/plans/cross-document-paste.md`, done) | True. **Yes**: `to_page`, `copy_elements`, `copy_pages` |
+| 4 | No move to another page, no copy between documents | `PlaceElements.toPageId` exists, `ElementItems` always gives `toPageId = pageId`. `CopiedContent` and `CopiedPages` are in `drawview-model` (`docs/plans/archive/cross-document-paste.md`, done) | True. **Yes**: `to_page`, `copy_elements`, `copy_pages` |
 | 5 | No import of a PDF | `MediaManager.importPdf` is in the canvas and needs the `pdfAdapter` of a controller for the sizes of the pages | True. **Yes**, through a port the application gives (`AgentPdfs`), as `AgentImages` |
 | 6a | `update_text` cannot go back to `autoWidth`, has no rotation; `insert_text` has no alignment | `ElementItems` sets `autoWidth = false` when a width is given and never `true`; `InsertText` has no `alignment` | True. **Yes** |
 | 6b | Chained boxes cannot be linked by hand | `next` is made by the flow of `ProposalPlanner` on overflow | True. **No** (decision 6) |
@@ -75,7 +75,7 @@ get a decision, "Later" points are in [Left for later](#left-for-later).
 
 | # | Point | What the code does | Verdict |
 |---|---|---|---|
-| 26 | Desktop only; stage 2 proposed | `AgentHost` and `AgentCli` in `pencilnotes/desktopApp` | True, by decision 14 of `agent-tools.md`. Stays in that plan (phases 5–6) |
+| 26 | Desktop only; stage 2 proposed | `AgentHost` and `AgentCli` in `apps/pencilnotes/desktopApp` | True, by decision 14 of `agent-tools.md`. Stays in that plan (phases 5–6) |
 | 27 | No headless host | Decision 2 of `agent-tools.md` | True. **Later**, as there |
 | 28 | MCP tools only; settings and grants unreachable | `AgentEndpoint`: `initialize`, `server/discover`, `ping`, `tools/*` | True. Resources, prompts, sampling: **No** (decision 13). Settings and grants: **No**, never (decision 14) |
 
@@ -224,7 +224,7 @@ Taken alone, revertible:
 11. **No "ask the notes"**: the client is a model already, with `search` and the pages; a local model
     answering it would be slower and weaker than what it does with them.
 12. **No sharing, inviting, roles or sync**: an invitation gives a device the keys of a document
-    (`docs/plans/untrusted-members.md`); a prompt injection must never reach that.
+    (`docs/plans/archive/untrusted-members.md`); a prompt injection must never reach that.
 13. **Tools only in MCP**: `read_guide` takes the place of prompts and resources; sampling would make
     the application call the client's model.
 14. **No setting and no grant through the tools**, ever: a model cannot widen its own access.
@@ -254,4 +254,4 @@ Taken while building it, revertible:
 * The payload of third-party custom elements: a type would give the agent a codec of its own.
 * A transcription of the handwriting asked by a model, with its cost told.
 * Changing the course of a lecture.
-* The headless host, Android and iOS (`docs/plans/agent-tools.md`, stage 2).
+* The headless host, Android and iOS (`docs/plans/archive/agent-tools.md`, stage 2).

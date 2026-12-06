@@ -25,7 +25,7 @@ What it found, what was fixed, and what is left.
 
 1. What another device names never becomes part of a path.
 2. `checkKotlinAbi` fails for changes of the API only.
-3. Nothing kept on a Windows device is lost from sight (see `docs/plans/windows-paths.md`).
+3. Nothing kept on a Windows device is lost from sight (see `docs/plans/archive/windows-paths.md`).
 4. A write that fails for a moment is not lost.
 5. Nothing that travels changes: `PROTOCOL_VERSION` stays 1, `ProtocolFormatTest` as it is.
 
@@ -35,7 +35,7 @@ What it found, what was fixed, and what is left.
   (`ResourceDownloads.add`, `receivedExtension`): kept when it is up to 8 ASCII letters and
   digits, `bin` otherwise, before any `ResourceFiles` sees it.
 * **The ABI validation leaves out `**ComposableSingletons**`** (`KmpLibraryConventionPlugin`).
-* **`DesktopDataLayout`** (`docs/plans/windows-paths.md`, phase 4) moves `models`, `litert-cache` and
+* **`DesktopDataLayout`** (`docs/plans/archive/windows-paths.md`, phase 4) moves `models`, `litert-cache` and
   `search` too.
 * **Information Expert: the queue tries a failed write again** (`PersistenceQueue.execute`) after
   50 ms, 200 ms and 1 s, before the writes after it: the writes of the stores are upserts,

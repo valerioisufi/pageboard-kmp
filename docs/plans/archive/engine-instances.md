@@ -1,7 +1,7 @@
 # The engines as instances
 
-Phase 4 of `docs/plans/architecture.md` (design B, requirement 3): the last global objects of the
-libraries' APIs, after the store and the sessions (`docs/plans/instances.md`), become instances the
+Phase 4 of `docs/plans/archive/architecture.md` (design B, requirement 3): the last global objects of the
+libraries' APIs, after the store and the sessions (`docs/plans/archive/instances.md`), become instances the
 applications create and pass. Nothing stored and nothing that travels changes.
 
 The responsibilities are assigned following the GRASP principles.
@@ -57,7 +57,7 @@ The responsibilities are assigned following the GRASP principles.
 * **Protected Variations (temporary).** `PdfExporter` takes the formulas from the renderer it is
   given (`formulas: FormulaRenderer?`, the `engines.formulas` of the export sheet) and draws them as
   vectors when that renderer is a `LatexEngine`, else as the raster it draws today for a formula it
-  cannot write. Phase 10 of `docs/plans/architecture.md` replaces the cast with a port of
+  cannot write. Phase 10 of `docs/plans/archive/architecture.md` replaces the cast with a port of
   `FormulaRenderer` (`drawing`) and frees `drawview-export` from `drawview-latex`.
 
 ### The cache of the images
@@ -117,7 +117,7 @@ Taken alone, revertible:
   every renderer.
 * **`None` builds a new instance at each read**: nothing compares it by identity (checked).
 * **The assistant per process** in `PencilNotesData`, not a `ViewModel`.
-* `DrawViewAndroid` stays as `docs/plans/architecture.md` decided (the one `Context` of the platform
+* `DrawViewAndroid` stays as `docs/plans/archive/architecture.md` decided (the one `Context` of the platform
   module, set by the application).
 
 ## Left for later

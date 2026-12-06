@@ -1,6 +1,6 @@
 # The workflows after the rename
 
-After the rename DrawView → Pageboard (`docs/plans/pageboard.md`) and the repository made public
+After the rename DrawView → Pageboard (`docs/plans/archive/pageboard.md`) and the repository made public
 (2026-11-20), no workflow of `valerioisufi/pageboard-kmp` ends green on `main`. This plan finds
 the cause of each failure and fixes what the repository can fix.
 

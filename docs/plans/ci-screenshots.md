@@ -35,7 +35,7 @@ Variations).
 * **The screenshots need the JNI libraries**: `drawview-explorer` draws PDF pages and formulas with
   the engines of the applications (PDFium, MicroTeX), built by `:buildDesktopNativeLibs`.
 * **Actions has a spending limit** while the repository is private; Linux minutes count once, macOS
-  minutes ten times. Once the repository is public (`docs/plans/open-source.md`) they are free.
+  minutes ten times. Once the repository is public (`docs/plans/archive/open-source.md`) they are free.
 
 ## Requirements
 

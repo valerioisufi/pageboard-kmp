@@ -1,6 +1,6 @@
 # The smaller ones: duplicates and translations
 
-Phase 12 of `docs/plans/architecture.md` (design E). Nothing stored or synced changes.
+Phase 12 of `docs/plans/archive/architecture.md` (design E). Nothing stored or synced changes.
 
 The responsibilities are assigned following the GRASP principles.
 

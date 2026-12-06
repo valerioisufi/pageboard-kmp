@@ -40,7 +40,7 @@ Variations).
 
 1. The grid shows the pages of the document as they are, after every change, here or from another
    device: deleted, added, pasted, restored, moved (by dragging in the grid too), undone, redone.
-2. The deleted pages after the others (`docs/plans/trash.md`) show as they are: the row appears with the
+2. The deleted pages after the others (`docs/plans/archive/trash.md`) show as they are: the row appears with the
    first page deleted, the pages restored leave it.
 3. A card acts on its page: its label, a tap, its menu.
 4. The ring stays on the page looked at when the grid opened, wherever it goes; none when it is

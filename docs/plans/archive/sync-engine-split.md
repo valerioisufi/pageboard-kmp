@@ -1,6 +1,6 @@
 # The sync engine split, the resources received on disk
 
-Phase 6 of `docs/plans/architecture.md` (designs C and D). This plan does its first part, the downloads
+Phase 6 of `docs/plans/archive/architecture.md` (designs C and D). This plan does its first part, the downloads
 of the resources, and sets out the rest. Nothing that travels changes: the messages, their order
 and their bounds are the same (`PROTOCOL_VERSION` 1, `ProtocolFormatTest` untouched).
 

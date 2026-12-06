@@ -1,6 +1,6 @@
 # Advanced Shapes: Labels, Conversion, Live Connectors, Free Vertices, Geometry Tools & Collaborator Presence
 
-This plan extends the shapes system (`docs/plans/shapes.md`, `docs/plans/shape-insertion.md`, and `docs/plans/shape-adjust.md`) with the remaining capabilities left for later: labels inside shapes, stroke-to-shape conversion, persisted connector links with live drag previews, vertex-editable free polygons and polylines, geometry tools (axes with ticks, grids, arcs, angles, interactive ruler & protractor), and real-time collaborator presence for shapes in progress.
+This plan extends the shapes system (`docs/plans/archive/shapes.md`, `docs/plans/archive/shape-insertion.md`, and `docs/plans/archive/shape-adjust.md`) with the remaining capabilities left for later: labels inside shapes, stroke-to-shape conversion, persisted connector links with live drag previews, vertex-editable free polygons and polylines, geometry tools (axes with ticks, grids, arcs, angles, interactive ruler & protractor), and real-time collaborator presence for shapes in progress.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator, Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection, Protected Variations).
 

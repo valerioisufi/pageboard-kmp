@@ -1,7 +1,7 @@
 # Focus mode
 
 The bars of the editor hidden while the user writes, so that the page is all there is: left for
-later by `docs/plans/adaptive-ui.md` ("focus mode (the bars hidden while writing)"). This document
+later by `docs/plans/archive/adaptive-ui.md` ("focus mode (the bars hidden while writing)"). This document
 starts from the code as it is (main at a77c1d8f, 2026-11-28).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,

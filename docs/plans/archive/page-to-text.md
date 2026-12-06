@@ -1,7 +1,7 @@
 # A handwritten page converted into a text box
 
 The handwriting of a whole page converted into one text box, its text and formulas in the order
-they were written: left for later by `docs/plans/handwriting.md` ("A whole page converted into a text
+they were written: left for later by `docs/plans/archive/handwriting.md` ("A whole page converted into a text
 box, text and formulas in their order"). This document starts from the code as it is (main at
 a77c1d8f, 2026-11-28).
 

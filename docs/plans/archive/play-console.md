@@ -8,11 +8,11 @@ sending it.
 ## Store listing
 
 * **The listing is in the repository**, in the layout of fastlane (which F-Droid reads too):
-  `pencilnotes/androidApp/fastlane/metadata/android/<en-US|it-IT>/` holds `title.txt`,
+  `apps/pencilnotes/androidApp/fastlane/metadata/android/<en-US|it-IT>/` holds `title.txt`,
   `short_description.txt`, `full_description.txt` and `images/` (`icon.png` 512 px,
   `featureGraphic.png` 1024 x 500, `phoneScreenshots`, `sevenInchScreenshots`,
   `tenInchScreenshots`). Copy them into the Play Console, one language at a time. How they were
-  made: `docs/plans/store-listing.md`.
+  made: `docs/plans/archive/store-listing.md`.
 * **Category**: Education (students and lectures); Productivity is the other fit.
 * **Countries**: today one country of 178; at the release, at least Italy, the European Union, the
   United Kingdom and the United States.
@@ -90,5 +90,5 @@ kept by the developer; the data on the device is deleted with the notes or the a
 2. Internal testing: upload `pencilnotes-android-release.aab` and
    `build/outputs/mapping/release/mapping.txt` (deobfuscation file).
 3. Install it from the Play Store on the tablet, over 2.1 where it is, and go through the list of
-   phase 5 of `docs/plans/android-release.md`.
+   phase 5 of `docs/plans/archive/android-release.md`.
 4. Production, staged (20 %, then 100 %).

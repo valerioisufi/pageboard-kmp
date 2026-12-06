@@ -25,7 +25,7 @@ Asked by the maintainer on 2026-11-14.
 * The replica is one per device and store (`DocumentStore.replicaId`), the same in every document.
 * The documents received go to the folder "Shared" ("Condivisi"), created the first time. Where a
   document is in the library (`DocumentSummary.folderId`), the folders (`FolderSummary`: name,
-  parent), the trash (`docs/plans/trash.md`) are local: nothing of them travels. A document renamed is
+  parent), the trash (`docs/plans/archive/trash.md`) are local: nothing of them travels. A document renamed is
   renamed everywhere (`RenameDocument`, a change of the document).
 * On the local network a device announces the tags of the documents it shares, 19 per TXT entry
   (`LanSync`); over the internet `IrohSync` connects to the members of each shared document.

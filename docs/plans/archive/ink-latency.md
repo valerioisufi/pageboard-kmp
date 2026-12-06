@@ -5,7 +5,7 @@ through the same frames as the rest of the canvas: the input waits for the next 
 the whole canvas is drawn again, and the frame waits in the queue of the compositor before it
 shows; nothing predicts where the pen is going. This document starts from the code as it is
 (main at 8f620a64, 2026-11-01): the path of an input, what it costs, then the design and the
-plan, approved by the maintainer on 2026-11-01. As in `docs/plans/performance.md`, every change is measured
+plan, approved by the maintainer on 2026-11-01. As in `docs/plans/archive/performance.md`, every change is measured
 before and after, and kept only when it gains.
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
@@ -347,7 +347,7 @@ device and an iPad with a Pencil to be measured).
 
 ## Decisions
 
-* **Every phase is measured and kept only if it gains**, as in `docs/plans/performance.md`.
+* **Every phase is measured and kept only if it gains**, as in `docs/plans/archive/performance.md`.
 * **A front buffer of our own over our engine, not `androidx.ink`** (revertible): one native
   engine, the stroke drawn live is the stroke committed.
 * **The prediction is Ink's predicted inputs** (revertible): modeled with the brush, replaced at

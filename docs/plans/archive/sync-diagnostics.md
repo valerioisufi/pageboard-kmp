@@ -39,7 +39,7 @@ Why nothing is said:
   permission refused or a missing `NSBonjourServices` arrive: a "Don't Allow" given once stops the
   sharing for good, silently.
 * Android: `NsdLanDiscovery` leaves `onStartDiscoveryFailed` and `onRegistrationFailed` empty.
-* The `Info.plist` of the macOS application (`pencilnotes/desktopApp/build.gradle.kts`) has the
+* The `Info.plist` of the macOS application (`apps/pencilnotes/desktopApp/build.gradle.kts`) has the
   microphone only: no `NSLocalNetworkUsageDescription`, no `NSBonjourServices`. The application is
   signed ad hoc (`Signature=adhoc`), a new signature at each build: macOS may ask again for the
   local network, or refuse it, after a rebuild (not verified).
@@ -167,7 +167,7 @@ the connections that `LanSync` would open anyway.
 
 The macOS application declares the local network as the iOS one does:
 `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_pageboard._tcp`) in the `infoPlist` of
-`pencilnotes/desktopApp` (the sample does not share documents: nothing to declare there).
+`apps/pencilnotes/desktopApp` (the sample does not share documents: nothing to declare there).
 
 ## Plan
 

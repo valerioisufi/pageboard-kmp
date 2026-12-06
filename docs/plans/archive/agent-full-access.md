@@ -1,6 +1,6 @@
 # Full access for external models
 
-The command line and the MCP server of PencilNotes (`docs/plans/agent-tools.md`) reach a document only once
+The command line and the MCP server of PencilNotes (`docs/plans/archive/agent-tools.md`) reach a document only once
 the user allowed it from its editor, change only the texts and add pages, and apply a change only to
 a document open in an editor. This plan lets them change any document, open or not, in any way the
 editor can, including removing things, without allowing each document; what is removed still goes
@@ -32,7 +32,7 @@ Variations).
    `MovePages`, `SetPageFormat`, `SetDocumentDefaults`, `RenameDocument`, `AddResource`,
    `CompositeChange`. There is no change of the color or width of a stroke: the editor has none either.
    What is removed is hidden, not destroyed (`removedElements`, `removedPages`, the trash of the pages
-   of `docs/plans/trash.md`).
+   of `docs/plans/archive/trash.md`).
 6. **The library.** `DocumentCatalog` creates, moves and trashes documents and folders, restores
    from the trash, and deletes for good (`deleteDocument`, `deleteFolder`, `purgeTrash`);
    `OpenDocuments.rename` and `insert` rename and add documents.
@@ -93,7 +93,7 @@ pencilnotes … | pencilnotes mcp
 | What the models changed, its inverse, and its undo checked against what changed since; in memory | `AgentActivity` (`drawview-agent`) | Creator, Controller |
 | A proposal applied at once on a document in no editor: opened by `OpenDocuments`, closed after | `ExternalAgents.received` (`drawview-agent`) | Controller |
 | The sheet of the access, the review of the library items and the activity, from the library | `AgentReviewUi.libraryAction()` (`drawview-agent-ui`) | Controller, Polymorphism (a `LibraryAction` like the others) |
-| The new commands | `AgentCli` (`pencilnotes/desktopApp`) | Low Coupling |
+| The new commands | `AgentCli` (`apps/pencilnotes/desktopApp`) | Low Coupling |
 
 ### The access
 
@@ -188,7 +188,7 @@ application drops it, like the proposals: what was removed is still in the trash
 
 ### Threats
 
-The reach is much larger than in `docs/plans/agent-tools.md`, so a prompt injection (a shared document or a
+The reach is much larger than in `docs/plans/archive/agent-tools.md`, so a prompt injection (a shared document or a
 PDF telling the model to remove everything) matters more. The answers:
 
 | Threat | Answer |
@@ -199,7 +199,7 @@ PDF telling the model to remove everything) matters more. The answers:
 | A client sending anything | As today: `AgentEndpoint` bounds and checks every message; the new items are checked by `ProposalLimits` |
 | Off by default | `allDocuments` and `applyDirectly` start `false`; the stored grants read as before |
 
-What travels between the devices are the operations of today, so `docs/plans/untrusted-members.md` is
+What travels between the devices are the operations of today, so `docs/plans/archive/untrusted-members.md` is
 unchanged: `PROTOCOL_VERSION` stays 1 and `ProtocolFormatTest` is not re-recorded. A phase that would
 need either stops and asks.
 
@@ -258,12 +258,12 @@ Taken alone, revertible:
     to take back its own mistake, and nothing changed since is overwritten.
 17. **`call` reaches any tool** from a terminal, so that a new tool needs no new command.
 18. **Exit code 6 for what is not found**, where it was 4: a script tells a wrong id from a refusal.
-19. **The commands stay on the desktop**, the application open, as in `docs/plans/agent-tools.md`.
+19. **The commands stay on the desktop**, the application open, as in `docs/plans/archive/agent-tools.md`.
 
 ## Left for later
 
 * A change of the style of a stroke that keeps its id: a protocol change.
-* Moving an element from one page to another, or to another document (`docs/plans/cross-document-paste.md`
+* Moving an element from one page to another, or to another document (`docs/plans/archive/cross-document-paste.md`
   has the copy).
 * The sharing of documents, the keys, the settings of the application: no tool, as today.
 * The highlights and marks of the texts (`RestyleMarkups`).

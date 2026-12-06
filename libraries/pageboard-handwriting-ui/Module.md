@@ -7,4 +7,4 @@ is one change to undo. `handwritingEditorExtension` adds "Convert to text" to th
 selection of strokes, offered when the device reads the language, and a sheet with the reading to
 edit and the other readings before the strokes are replaced.
 
-The formulas are not converted yet: no reader of formulas ships (see `docs/plans/handwriting.md`).
+The formulas are not converted yet: no reader of formulas ships (see `docs/plans/archive/handwriting.md`).

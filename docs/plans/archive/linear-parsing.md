@@ -2,7 +2,7 @@
 
 The texts of the pages are parsed by `RichTextParser` (`drawview-model`, `model.text`) on the
 threads of the tiles and, in the editor, at every key on the main thread. The texts come from the
-other devices too, and the members are not trusted (`docs/plans/untrusted-members.md`): a text written
+other devices too, and the members are not trusted (`docs/plans/archive/untrusted-members.md`): a text written
 to that end must not freeze the application. This document starts from the parser as it is
 (2026-10-22), then the design and the plan that make its work linear in the length of the text,
 with the same rules and the same results.
@@ -205,5 +205,5 @@ Every phase ends with the checks of `CLAUDE.md` and `:drawview-model:iosSimulato
   as before.
 * The expressions of the headings and the lists cost about 2 µs per match on the iOS simulator:
   linear, but a scan of the lines would be faster.
-* A kind of span written as it is, added later (the code blocks of `docs/plans/code-blocks.md`), joins
+* A kind of span written as it is, added later (the code blocks of `docs/plans/archive/code-blocks.md`), joins
   the code, the formulas and the escapes in the check of the nesting.

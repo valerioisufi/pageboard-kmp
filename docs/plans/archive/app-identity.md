@@ -29,7 +29,7 @@ said nothing of PencilNotes.
 3. It belongs to the brand: dark green `#3E691A`, lime `#BDF292`, yellow `#EBE865`, cream
    `#FDFDF5`, and Cherry Bomb One for the wordmark.
 4. It is made again from one source when it changes, not drawn by hand per platform.
-5. The name and the icon stay outside the MIT license (`pencilnotes/TRADEMARK.md`).
+5. The name and the icon stay outside the MIT license (`apps/pencilnotes/TRADEMARK.md`).
 
 ## Design
 
@@ -77,6 +77,6 @@ store images.
 ## Left for later
 
 - The screenshots of the listing and of the README show the old mark in the library: they change
-  when the screenshots are taken again (`docs/plans/store-listing.md`).
+  when the screenshots are taken again (`docs/plans/archive/store-listing.md`).
 - The sample application keeps the logo of DrawView.
 - An animated splash icon.

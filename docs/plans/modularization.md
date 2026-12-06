@@ -46,7 +46,7 @@ until the release (see the release checklist at the end).
   specific to each kind is spread over `PageModels` (one list per kind), the changes, the
   persistence (one save method and one table per kind), `TileRenderer`, `CollaboratorsOverlay`,
   `SelectionManager` (one list per kind in a selection), `SnapManager`, `EraserManager`,
-  `CanvasGestureHandler` and `PdfExporter`. `docs/plans/export.md` chose the exhaustive `when` on
+  `CanvasGestureHandler` and `PdfExporter`. `docs/plans/archive/export.md` chose the exhaustive `when` on
   purpose; that choice is replaced here.
 * **`pageboard-ui` depends on `pageboard-data`** (`api`) because `DocumentEditorViewModel` and
   `EditorSession` live there; `EditorSession` exposes `OpenDocument`. The extensions use only
@@ -174,7 +174,7 @@ applications never declare them.
 | Keeping the stored documents across the versions of the schema | the migrations of `pageboard-store-room` (`PAGEBOARD_DATABASE_MIGRATIONS`), each one tested on a database of its version | Protected Variations |
 | Saving the changes of an open document | `DrawPersistence` with element saves for every type; preferences in a port of their own | High Cohesion, Polymorphism |
 | What an extension of the editor receives | `EditorContext` (document identifier, controller) in `pageboard-ui` | Low Coupling |
-| Opening a stored document in the editor and writing its changes | `DocumentEditorViewModel` (`pageboard-session`) | Controller, High Cohesion |
+| Opening a stored document in the editor and writing its changes | `DocumentEditorViewModel` (`pageboard-explorer`) | Controller, High Cohesion |
 | Viewport, page layout, coordinate conversions | `Viewport` (`pageboard-canvas`) | High Cohesion |
 | Presence of the collaborators in the editor | `CollaboratorPresence` (`pageboard-canvas`) | High Cohesion |
 | What a manager needs of the editor | narrow interfaces (`EditorHost`), not the controller | Low Coupling |
@@ -244,13 +244,13 @@ applications never declare them.
 
 * A native engine is global to its process (one MicroTeX, one PDFium): `PdfiumEngine` stays the
   facade of its engine, `LatexEngine` is an instance the application creates over the one native
-  engine (`docs/plans/engine-instances.md`); no other library reaches them. They give the
+  engine (`docs/plans/archive/engine-instances.md`); no other library reaches them. They give the
   implementations of the ports of the canvas (`PdfiumEngine.createTileAdapter`, a `LatexEngine`
   is a `FormulaRenderer`); the application builds a `PageboardEngines` with them and gives
   it to the editor and the library; `pageboard-ui`, `pageboard-explorer` and `pageboard-lecture` no
   longer depend on `pageboard-pdf` and `pageboard-latex`. Only `pageboard-export` uses PDFium
   directly (it writes the PDFs); it takes the vectors of the formulas from the formula renderer
-  (`FormulaRenderer.drawing`, `docs/plans/vector-formulas.md`).
+  (`FormulaRenderer.drawing`, `docs/plans/archive/vector-formulas.md`).
 * The controller receives the engines: it creates the PDF adapter of its renderer (Creator) and
   draws the texts again when the formula renderer becomes ready (Information Expert), so that
   `DocumentScreen` no longer reaches into the renderer.
@@ -285,8 +285,8 @@ applications never declare them.
   `ui.extension`.
 * `EditorScreen` (`pageboard-ui`) is the editor of a controller with its extensions, whoever keeps
   the document. The editor session bound to a store (`EditorSession`, `DocumentEditorViewModel`,
-  `EditorSessionScreen`, `PageboardSessions`) is in `pageboard-session`, with its package; the
-  library depends on it, `pageboard-ui` depends on no store (nor on the lifecycle of the view
+  `EditorSessionScreen`, `PageboardSessions`) is in `pageboard-explorer`, under the `pageboard.session` package; the
+  library uses them internally, `pageboard-ui` depends on no store (nor on the lifecycle of the view
   models).
 
 ### Controller
@@ -355,7 +355,7 @@ applications never declare them.
   a regression of a feature in daily use for no consumer that needs it; it is left for when one
   does.
 * The test doubles of the assistant (`FakeMicrophone`, `FakeNotebook`, `MemorySecrets`) are in
-  `pageboard-lecture-testing`, for its tests, the ones of its UI and those of the applications.
+  `pageboard-lecture` (under `pageboard.lecture.testing`), for its tests, the ones of its UI and those of the applications.
 
 ### Publishing
 
@@ -430,5 +430,5 @@ the sample running, and the modules it touches published to `mavenLocal()`.
 * Running the CI workflow (the repository has no remote yet) and the first publication on Maven
   Central (namespace verification, signing key).
 * Release checklist: `PROTOCOL_VERSION` raised on every format change, the formats of
-  `ElementType` payloads frozen (see `docs/plans/collaboration.md`); the Room migrations are written
+  `ElementType` payloads frozen (see `docs/plans/archive/collaboration.md`); the Room migrations are written
   already (from version 16).

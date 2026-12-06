@@ -1,9 +1,9 @@
 # The word found in the handwriting, highlighted on the page
 
 The words looked for marked where they are written, in the find bar of the note and when a result
-of the library opens it: left for later by `docs/plans/handwriting.md` ("The word found highlighted
-on the page") and `docs/plans/search.md` ("The search inside the open document, with the words
-highlighted on the page"). It builds on `docs/plans/find-replace.md` (branch `feat/find-replace`).
+of the library opens it: left for later by `docs/plans/archive/handwriting.md` ("The word found highlighted
+on the page") and `docs/plans/archive/search.md` ("The search inside the open document, with the words
+highlighted on the page"). It builds on `docs/plans/archive/find-replace.md` (branch `feat/find-replace`).
 This document starts from the code as it is (main at a77c1d8f, 2026-11-28).
 
 The responsibilities are assigned following the GRASP principles (Information Expert, Creator,
