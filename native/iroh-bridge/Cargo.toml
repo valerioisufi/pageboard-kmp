@@ -23,13 +23,21 @@ required-features = ["mailbox-store"]
 dev-relay = ["dep:iroh-relay"]
 # The store of the changes kept for the devices offline (docs/plans/store-and-forward-relay.md): a
 # service of its own, installed beside the relay, never in the libraries
-mailbox-store = ["dep:rusqlite", "dep:sha2", "dep:subtle"]
+mailbox-store = ["dep:sha2", "dep:subtle"]
 
 [dependencies]
 iroh = { version = "=1.4.1", default-features = false, features = ["tls-ring"] }
 iroh-relay = { version = "=1.4.1", features = ["server"], optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "io-util"] }
-rusqlite = { version = "0.43", features = ["bundled"], optional = true }
+rusqlite = { version = "0.43", features = ["bundled"] }
+openmls = "0.9"
+sew-mls-crypto = "0.11.7"
+openmls_traits = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+serde_json = "1"
+ciborium = "0.2"
+tls_codec = "0.5"
 sha2 = { version = "0.11", optional = true }
 subtle = { version = "2.6", optional = true }
 

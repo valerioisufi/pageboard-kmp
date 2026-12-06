@@ -2,6 +2,7 @@ plugins {
     id("pageboard.kmp.library")
     // The JNI library of the iroh bridge in the desktop jar
     id("pageboard.jvm.natives")
+    alias(libs.plugins.kotlinSerialization)
 }
 
 description = "Synchronization of Pageboard documents over the internet: iroh connections by device key, direct or through a relay"
@@ -79,6 +80,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":pageboard-sync"))
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.cbor)
             implementation(libs.cryptography.core)
         }
         commonTest.dependencies {
