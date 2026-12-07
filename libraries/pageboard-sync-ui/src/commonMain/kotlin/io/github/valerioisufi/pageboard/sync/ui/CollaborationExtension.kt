@@ -289,8 +289,9 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
     // Sharing the folder refused (it is in a shared folder or holds one): told in the dialog
     var refused by remember(target) { mutableStateOf(false) }
     val internet by collaboration.internetSettings.collectAsState()
+    val ownAddresses by collaboration.engine.ownAddresses.collectAsState()
     var routes by remember { mutableStateOf<Map<String, Route>>(emptyMap()) }
-    LaunchedEffect(documentId, version, isOwner) {
+    LaunchedEffect(documentId, version, isOwner, title, ownAddresses) {
         invitations = if (isOwner && documentId.isNotEmpty()) collaboration.invitationsOf(documentId, title) else emptyList()
     }
     // What each connection goes through (a relay, then a direct path...): looked at again and again
@@ -427,7 +428,10 @@ private fun ShareTargetDialog(collaboration: Collaboration, target: ShareTarget,
             }
 
             override fun setInternet(settings: InternetSettings) {
-                scope.launch { collaboration.setInternet(settings) }
+                scope.launch {
+                    collaboration.setInternet(settings)
+                    version++
+                }
             }
 
             override fun check() {
