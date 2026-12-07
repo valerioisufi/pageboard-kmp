@@ -6,6 +6,7 @@ import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.get
 import kotlinx.cinterop.reinterpret
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSNetServicesErrorCode
@@ -27,7 +29,12 @@ import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.NSEC_PER_MSEC
 import platform.darwin.NSObject
+import platform.darwin.dispatch_after
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_time
 import platform.posix.AF_INET
 
 /**
@@ -42,6 +49,8 @@ public class BonjourLanDiscovery : LanDiscovery {
     private var announcedPort: Int = -1
     private var announcedAttributes: Map<String, String>? = null
     private var published: Boolean = false
+    private var stopWaiter: CompletableDeferred<Unit>? = null
+    private var collisionRetryScheduled: Boolean = false
     private val problemSet = DiscoveryProblems()
 
     override val problems: StateFlow<List<DiscoveryProblem>> get() = problemSet.problems
@@ -49,14 +58,30 @@ public class BonjourLanDiscovery : LanDiscovery {
     /** The announcement published, or why not (kept here: the delegate of a service is a weak reference). */
     private val publishDelegate = object : NSObject(), NSNetServiceDelegateProtocol {
         override fun netServiceDidPublish(sender: NSNetService) {
-            if (sender === announced) published = true
+            if (sender === announced) {
+                published = true
+                collisionRetryScheduled = false
+            }
             problemSet.clear(DiscoveryProblem.AdvertiseFailed::class, DiscoveryProblem.PermissionDenied::class)
+        }
+
+        override fun netServiceDidStop(sender: NSNetService) {
+            stopWaiter?.complete(Unit)
         }
 
         @ObjCSignatureOverride
         override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
-            if (sender === announced) published = false
-            problemSet.report(bonjourProblem(errorCodeOf(didNotPublish), announcing = true))
+            val code = errorCodeOf(didNotPublish)
+            if (sender === announced) {
+                published = false
+                if (code == COLLISION_ERROR_CODE && !collisionRetryScheduled) {
+                    collisionRetryScheduled = true
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, UNREGISTER_WAIT_MS * NSEC_PER_MSEC.toLong()), dispatch_get_main_queue()) {
+                        if (sender === announced && !published) sender.publish()
+                    }
+                }
+            }
+            problemSet.report(bonjourProblem(code, announcing = true))
         }
     }
 
@@ -65,21 +90,30 @@ public class BonjourLanDiscovery : LanDiscovery {
         val record: Map<Any?, *> = attributes.mapValues { (_, value) -> NSString.create(string = value).dataUsingEncoding(NSUTF8StringEncoding) }
         val txtData = NSNetService.dataFromTXTRecordDictionary(record)
         val current = announced
-        if (published && current != null && announcedName == name && announcedPort == port && announcedAttributes != attributes) {
+        if (published && current != null && announcedName == name && announcedPort == port) {
+            if (announcedAttributes == attributes) return@withContext
             current.setTXTRecordData(txtData)
             announcedAttributes = attributes
             return@withContext
         }
         published = false
-        current?.stop()
+        collisionRetryScheduled = false
+        if (current != null) {
+            val waiter = CompletableDeferred<Unit>()
+            stopWaiter = waiter
+            current.stop()
+            withTimeoutOrNull(UNREGISTER_WAIT_MS) { waiter.await() }
+            if (stopWaiter === waiter) stopWaiter = null
+            current.delegate = null
+        }
         val service = NSNetService(domain = DOMAIN, type = TYPE, name = name, port = port)
         service.delegate = publishDelegate
         service.setTXTRecordData(txtData)
-        service.publish()
         announced = service
         announcedName = name
         announcedPort = port
         announcedAttributes = attributes
+        service.publish()
     }
 
     override val services: Flow<List<LanService>> = callbackFlow {
@@ -158,6 +192,9 @@ public class BonjourLanDiscovery : LanDiscovery {
 
     override fun close() {
         published = false
+        collisionRetryScheduled = false
+        stopWaiter?.complete(Unit)
+        stopWaiter = null
         announced?.stop()
         announced?.delegate = null
         announced = null
@@ -185,6 +222,8 @@ public class BonjourLanDiscovery : LanDiscovery {
         const val RESOLVE_TIMEOUT_S = 5.0
         const val RETRY_MS = 2_000L
         const val MAX_RETRY_STEPS = 5
+        const val UNREGISTER_WAIT_MS = 500L
+        const val COLLISION_ERROR_CODE = -72001
 
         fun NSNetService.forget() {
             stopMonitoring()

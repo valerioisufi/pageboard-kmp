@@ -546,10 +546,10 @@ public class Collaboration(
     }
 
     /** Ensures the single unified [IrohSync] node matches the active discovery and relay settings. */
-    private suspend fun ensureUnifiedSync(wantDiscovery: Boolean) {
+    private suspend fun ensureUnifiedSync(wantDiscovery: Boolean, allowRelays: Boolean = true) {
         if (!IrohTransport.isAvailable) return
         val settings = internetSettingsState.value
-        val wantRelays = internet === IrohInternet && settings.enabled
+        val wantRelays = allowRelays && internet === IrohInternet && settings.enabled
         if (!wantDiscovery && !wantRelays) return
 
         var previous: IrohSync? = null
@@ -574,16 +574,28 @@ public class Collaboration(
             }
         }
         previous?.stop()
+        if (mutex.withLock { sync !== created }) {
+            created.stop()
+            return
+        }
         try {
             created.start()
         } catch (_: SyncException) {
-            mutex.withLock {
-                if (sync === created) {
+            val shouldFallback = mutex.withLock {
+                val isCurrent = sync === created
+                if (isCurrent) {
                     sync = null
                     syncHasDiscovery = false
                     syncRelaysEnabled = false
                 }
+                isCurrent && wantRelays && wantDiscovery
             }
+            created.stop()
+            if (shouldFallback) ensureUnifiedSync(wantDiscovery = true, allowRelays = false)
+            return
+        }
+        if (mutex.withLock { sync !== created }) {
+            created.stop()
             return
         }
         if (wantRelays) startMailboxVisits(settings, expectedUnified = created, expectedInternet = null)

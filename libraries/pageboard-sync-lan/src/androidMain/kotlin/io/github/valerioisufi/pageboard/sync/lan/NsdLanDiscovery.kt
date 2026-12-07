@@ -8,6 +8,7 @@ import java.net.Inet4Address
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -24,39 +27,59 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 public class NsdLanDiscovery(context: Context) : LanDiscovery {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
+    private val advertiseLock = Mutex()
     private var registration: NsdManager.RegistrationListener? = null
+    private var registrationUnregistered: CompletableDeferred<Unit>? = null
     private val problemSet = DiscoveryProblems()
 
     override val problems: StateFlow<List<DiscoveryProblem>> get() = problemSet.problems
 
     override suspend fun advertise(name: String, port: Int, attributes: Map<String, String>) {
-        registration?.let { runCatching { nsd.unregisterService(it) } }
-        val info = NsdServiceInfo().apply {
-            serviceName = name
-            serviceType = LanDiscovery.SERVICE_TYPE
-            setPort(port)
-            attributes.forEach { (key, value) -> setAttribute(key, value) }
-        }
-        val listener = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(info: NsdServiceInfo) {
-                problemSet.clear(DiscoveryProblem.AdvertiseFailed::class, DiscoveryProblem.PermissionDenied::class)
+        advertiseLock.withLock {
+            val previous = registration
+            val waiter = registrationUnregistered
+            if (previous != null) {
+                registration = null
+                runCatching { nsd.unregisterService(previous) }
+                withTimeoutOrNull(UNREGISTER_WAIT_MS) { waiter?.await() }
             }
-
-            override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
-                problemSet.report(DiscoveryProblem.AdvertiseFailed(errorCode, failureName(errorCode)))
+            val info = NsdServiceInfo().apply {
+                serviceName = name
+                serviceType = LanDiscovery.SERVICE_TYPE
+                setPort(port)
+                attributes.forEach { (key, value) -> setAttribute(key, value) }
             }
+            val unregistered = CompletableDeferred<Unit>()
+            val listener = object : NsdManager.RegistrationListener {
+                override fun onServiceRegistered(info: NsdServiceInfo) {
+                    problemSet.clear(DiscoveryProblem.AdvertiseFailed::class, DiscoveryProblem.PermissionDenied::class)
+                }
 
-            override fun onServiceUnregistered(info: NsdServiceInfo) {}
-            override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) {}
-        }
-        try {
-            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
-            registration = listener
-        } catch (_: SecurityException) {
-            // Android 17: the local network not allowed
-            problemSet.report(DiscoveryProblem.PermissionDenied)
-        } catch (e: IllegalArgumentException) {
-            problemSet.report(DiscoveryProblem.AdvertiseFailed(message = e.message))
+                override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
+                    problemSet.report(DiscoveryProblem.AdvertiseFailed(errorCode, failureName(errorCode)))
+                    unregistered.complete(Unit)
+                }
+
+                override fun onServiceUnregistered(info: NsdServiceInfo) {
+                    unregistered.complete(Unit)
+                }
+
+                override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) {
+                    unregistered.complete(Unit)
+                }
+            }
+            try {
+                nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+                registration = listener
+                registrationUnregistered = unregistered
+            } catch (_: SecurityException) {
+                // Android 17: the local network not allowed
+                problemSet.report(DiscoveryProblem.PermissionDenied)
+                unregistered.complete(Unit)
+            } catch (e: IllegalArgumentException) {
+                problemSet.report(DiscoveryProblem.AdvertiseFailed(message = e.message))
+                unregistered.complete(Unit)
+            }
         }
     }
 
@@ -164,6 +187,8 @@ public class NsdLanDiscovery(context: Context) : LanDiscovery {
     override fun close() {
         registration?.let { runCatching { nsd.unregisterService(it) } }
         registration = null
+        registrationUnregistered?.complete(Unit)
+        registrationUnregistered = null
         problemSet.clearAll()
     }
 
@@ -172,6 +197,7 @@ public class NsdLanDiscovery(context: Context) : LanDiscovery {
         const val RESOLVE_TIMEOUT_MS = 10_000L
         const val RETRY_MS = 2_000L
         const val MAX_RETRY_STEPS = 5
+        const val UNREGISTER_WAIT_MS = 500L
 
         /** The name of a failure of `NsdManager`, for whoever reads the details. */
         fun failureName(code: Int): String = when (code) {
