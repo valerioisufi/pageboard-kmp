@@ -42,6 +42,9 @@ abstract interface io.github.valerioisufi.pageboard.sync/MailboxSession { // io.
     abstract suspend fun close() // io.github.valerioisufi.pageboard.sync/MailboxSession.close|close(){}[0]
     abstract suspend fun fetch(kotlin/ByteArray, kotlin/Long, kotlin/Int): io.github.valerioisufi.pageboard.sync/FetchedRecords // io.github.valerioisufi.pageboard.sync/MailboxSession.fetch|fetch(kotlin.ByteArray;kotlin.Long;kotlin.Int){}[0]
     abstract suspend fun put(kotlin/ByteArray, kotlin/String?, kotlin.collections/List<kotlin/ByteArray>): io.github.valerioisufi.pageboard.sync/PutResult // io.github.valerioisufi.pageboard.sync/MailboxSession.put|put(kotlin.ByteArray;kotlin.String?;kotlin.collections.List<kotlin.ByteArray>){}[0]
+    open suspend fun ack(kotlin/ByteArray, kotlin/ByteArray, kotlin/Long, io.github.valerioisufi.pageboard.sync/MailboxAuth?, kotlin/Int? = ...) // io.github.valerioisufi.pageboard.sync/MailboxSession.ack|ack(kotlin.ByteArray;kotlin.ByteArray;kotlin.Long;io.github.valerioisufi.pageboard.sync.MailboxAuth?;kotlin.Int?){}[0]
+    open suspend fun put(kotlin/ByteArray, kotlin/String?, kotlin.collections/List<kotlin/ByteArray>, io.github.valerioisufi.pageboard.sync/MailboxAuth?): io.github.valerioisufi.pageboard.sync/PutResult // io.github.valerioisufi.pageboard.sync/MailboxSession.put|put(kotlin.ByteArray;kotlin.String?;kotlin.collections.List<kotlin.ByteArray>;io.github.valerioisufi.pageboard.sync.MailboxAuth?){}[0]
+    open suspend fun setPolicy(kotlin/ByteArray, io.github.valerioisufi.pageboard.sync/MailboxPolicy): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/MailboxSession.setPolicy|setPolicy(kotlin.ByteArray;io.github.valerioisufi.pageboard.sync.MailboxPolicy){}[0]
 }
 
 abstract interface io.github.valerioisufi.pageboard.sync/MailboxStore { // io.github.valerioisufi.pageboard.sync/MailboxStore|null[0]
@@ -388,6 +391,22 @@ final class io.github.valerioisufi.pageboard.sync/JoinRequest { // io.github.val
         final fun <get-role>(): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync/JoinRequest.role.<get-role>|<get-role>(){}[0]
 }
 
+final class io.github.valerioisufi.pageboard.sync/MailboxAuth { // io.github.valerioisufi.pageboard.sync/MailboxAuth|null[0]
+    constructor <init>(kotlin/String, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync/MailboxAuth.<init>|<init>(kotlin.String;kotlin.ByteArray){}[0]
+
+    final val publicKey // io.github.valerioisufi.pageboard.sync/MailboxAuth.publicKey|{}publicKey[0]
+        final fun <get-publicKey>(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxAuth.publicKey.<get-publicKey>|<get-publicKey>(){}[0]
+    final val signature // io.github.valerioisufi.pageboard.sync/MailboxAuth.signature|{}signature[0]
+        final fun <get-signature>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxAuth.signature.<get-signature>|<get-signature>(){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/MailboxAuth.Companion|null[0]
+        final fun ackPayload(kotlin/ByteArray, kotlin/ByteArray, kotlin/Long): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxAuth.Companion.ackPayload|ackPayload(kotlin.ByteArray;kotlin.ByteArray;kotlin.Long){}[0]
+        final fun putPayload(kotlin/ByteArray, kotlin/String?, kotlin.collections/List<kotlin/ByteArray>): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxAuth.Companion.putPayload|putPayload(kotlin.ByteArray;kotlin.String?;kotlin.collections.List<kotlin.ByteArray>){}[0]
+        final fun signAck(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/ByteArray, kotlin/ByteArray, kotlin/Long): io.github.valerioisufi.pageboard.sync/MailboxAuth // io.github.valerioisufi.pageboard.sync/MailboxAuth.Companion.signAck|signAck(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.ByteArray;kotlin.ByteArray;kotlin.Long){}[0]
+        final fun signPut(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/ByteArray, kotlin/String?, kotlin.collections/List<kotlin/ByteArray>): io.github.valerioisufi.pageboard.sync/MailboxAuth // io.github.valerioisufi.pageboard.sync/MailboxAuth.Companion.signPut|signPut(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.ByteArray;kotlin.String?;kotlin.collections.List<kotlin.ByteArray>){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync/MailboxCursor { // io.github.valerioisufi.pageboard.sync/MailboxCursor|null[0]
     constructor <init>(kotlin/Long = ..., kotlin/Long = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin.collections/Map<kotlin/String, kotlin/Long> = ..., kotlin.collections/Map<kotlin/String, kotlin/Long> = ...) // io.github.valerioisufi.pageboard.sync/MailboxCursor.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.collections.List<kotlin.Long>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.collections.Map<kotlin.String,kotlin.Long>;kotlin.collections.Map<kotlin.String,kotlin.Long>){}[0]
 
@@ -419,6 +438,30 @@ final class io.github.valerioisufi.pageboard.sync/MailboxCursor { // io.github.v
         final val $childSerializers // io.github.valerioisufi.pageboard.sync/MailboxCursor.Companion.$childSerializers|{}$childSerializers[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync/MailboxCursor> // io.github.valerioisufi.pageboard.sync/MailboxCursor.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.sync/MailboxPolicy { // io.github.valerioisufi.pageboard.sync/MailboxPolicy|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/Long, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync/MailboxPolicy.<init>|<init>(kotlin.ByteArray;kotlin.Long;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.ByteArray){}[0]
+
+    final val baseCapability // io.github.valerioisufi.pageboard.sync/MailboxPolicy.baseCapability|{}baseCapability[0]
+        final fun <get-baseCapability>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxPolicy.baseCapability.<get-baseCapability>|<get-baseCapability>(){}[0]
+    final val memberHashes // io.github.valerioisufi.pageboard.sync/MailboxPolicy.memberHashes|{}memberHashes[0]
+        final fun <get-memberHashes>(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync/MailboxPolicy.memberHashes.<get-memberHashes>|<get-memberHashes>(){}[0]
+    final val owner // io.github.valerioisufi.pageboard.sync/MailboxPolicy.owner|{}owner[0]
+        final fun <get-owner>(): kotlin/String // io.github.valerioisufi.pageboard.sync/MailboxPolicy.owner.<get-owner>|<get-owner>(){}[0]
+    final val signature // io.github.valerioisufi.pageboard.sync/MailboxPolicy.signature|{}signature[0]
+        final fun <get-signature>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxPolicy.signature.<get-signature>|<get-signature>(){}[0]
+    final val slotOwners // io.github.valerioisufi.pageboard.sync/MailboxPolicy.slotOwners|{}slotOwners[0]
+        final fun <get-slotOwners>(): kotlin.collections/Map<kotlin/String, kotlin/String> // io.github.valerioisufi.pageboard.sync/MailboxPolicy.slotOwners.<get-slotOwners>|<get-slotOwners>(){}[0]
+    final val version // io.github.valerioisufi.pageboard.sync/MailboxPolicy.version|{}version[0]
+        final fun <get-version>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/MailboxPolicy.version.<get-version>|<get-version>(){}[0]
+    final val writers // io.github.valerioisufi.pageboard.sync/MailboxPolicy.writers|{}writers[0]
+        final fun <get-writers>(): kotlin.collections/List<kotlin/String> // io.github.valerioisufi.pageboard.sync/MailboxPolicy.writers.<get-writers>|<get-writers>(){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/MailboxPolicy.Companion|null[0]
+        final fun canonicalPayload(kotlin/ByteArray, kotlin/Long, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String>): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync/MailboxPolicy.Companion.canonicalPayload|canonicalPayload(kotlin.ByteArray;kotlin.Long;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+        final fun sign(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/ByteArray, kotlin/ByteArray, kotlin/Long, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String>): io.github.valerioisufi.pageboard.sync/MailboxPolicy // io.github.valerioisufi.pageboard.sync/MailboxPolicy.Companion.sign|sign(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.ByteArray;kotlin.ByteArray;kotlin.Long;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     }
 }
 

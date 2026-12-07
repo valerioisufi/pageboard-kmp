@@ -1915,6 +1915,7 @@ dependencies = [
  "jni-sys 0.4.1",
  "openmls",
  "openmls_traits",
+ "ring",
  "rusqlite",
  "serde",
  "serde_bytes",

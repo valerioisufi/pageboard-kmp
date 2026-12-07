@@ -1,10 +1,11 @@
 //! The store of the changes kept for the devices offline (`docs/plans/store-and-forward-relay.md`),
 //! a service of its own beside the relay: an iroh endpoint with a key of its own, the relay as its
-//! home relay, SQLite.
+//! home relay, WAL SQLite.
 //!
 //! Usage:
 //!   mailbox_store --data <dir> --relay <url> --token-file <file> [--key-file <file>]
-//!                 [--retention-days 30] [--max-bytes <bytes>] [--metrics 127.0.0.1:9091]
+//!                 [--retention-days 30] [--max-bytes <bytes>] [--max-connections <n>]
+//!                 [--metrics 127.0.0.1:9091]
 //!   mailbox_store --dev <relay url> <token>   (the tests: a database in memory, a key made now;
 //!                                              it prints its address, then runs until its input closes)
 //!
@@ -14,12 +15,12 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use iroh_bridge::bridge;
-use iroh_bridge::mailbox::store::{Limits, Store};
-use iroh_bridge::mailbox::{self, Metrics};
+use iroh_bridge::mailbox::store::{Limits, StorePool};
+use iroh_bridge::mailbox::{self, MAX_SERVER_INCOMING, Metrics};
 
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
@@ -54,6 +55,10 @@ fn key_of(path: &Path) -> Vec<u8> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let max_connections = value("--max-connections")
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&v| v > 0)
+        .unwrap_or(MAX_SERVER_INCOMING);
     let (key, relay, token, database, limits, metrics_address) = if let Some(i) = args.iter().position(|a| a == "--dev") {
         let relay = args.get(i + 1).cloned().unwrap_or_else(|| fail("--dev <relay url> <token>"));
         let token = args.get(i + 2).cloned().unwrap_or_default();
@@ -74,9 +79,8 @@ fn main() {
         }
         (key, relay, token, data.join("mailboxes.db"), limits, value("--metrics"))
     };
-    let store = Store::open(&database, limits, Box::new(now)).unwrap_or_else(|e| fail(&format!("the database: {e}")));
-    let store = Arc::new(Mutex::new(store));
-    let endpoint = bridge::bind(&key, &relay, &token, mailbox::ALPN).unwrap_or_else(|e| fail(&format!("the endpoint: {e:?}")));
+    let store = Arc::new(StorePool::open(&database, limits, Box::new(now)).unwrap_or_else(|e| fail(&format!("the database: {e}"))));
+    let endpoint = bridge::bind_with_limits(&key, &relay, &token, mailbox::ALPN, max_connections).unwrap_or_else(|e| fail(&format!("the endpoint: {e:?}")));
     let address = bridge::address(endpoint, 30_000).unwrap_or_else(|e| fail(&format!("the relay: {e:?}")));
     println!("{address}");
     let _ = std::io::stdout().flush();
@@ -92,7 +96,7 @@ fn main() {
             for mut client in listener.incoming().flatten() {
                 let mut request = [0u8; 1024];
                 let _ = client.read(&mut request);
-                let totals = store.lock().ok().and_then(|s| s.totals().ok()).unwrap_or((0, 0, 0));
+                let totals = store.totals().unwrap_or((0, 0, 0));
                 let body = metrics.text(totals);
                 let _ = write!(client, "HTTP/1.0 200 OK\r\nContent-Type: text/plain; version=0.0.4\r\nContent-Length: {}\r\n\r\n{body}", body.len());
             }

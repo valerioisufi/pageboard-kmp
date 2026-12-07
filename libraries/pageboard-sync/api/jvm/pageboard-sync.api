@@ -230,6 +230,20 @@ public final class io/github/valerioisufi/pageboard/sync/JoinStatus : java/lang/
 	public static fun values ()[Lio/github/valerioisufi/pageboard/sync/JoinStatus;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/MailboxAuth {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/MailboxAuth$Companion;
+	public fun <init> (Ljava/lang/String;[B)V
+	public final fun getPublicKey ()Ljava/lang/String;
+	public final fun getSignature ()[B
+}
+
+public final class io/github/valerioisufi/pageboard/sync/MailboxAuth$Companion {
+	public final fun ackPayload ([B[BJ)[B
+	public final fun putPayload ([BLjava/lang/String;Ljava/util/List;)[B
+	public final fun signAck (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;[B[BJ)Lio/github/valerioisufi/pageboard/sync/MailboxAuth;
+	public final fun signPut (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;[BLjava/lang/String;Ljava/util/List;)Lio/github/valerioisufi/pageboard/sync/MailboxAuth;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/MailboxCursor {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/MailboxCursor$Companion;
 	public fun <init> ()V
@@ -264,11 +278,39 @@ public abstract interface class io/github/valerioisufi/pageboard/sync/MailboxCur
 	public abstract fun save (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/MailboxPolicy {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/MailboxPolicy$Companion;
+	public fun <init> ([BJLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;[B)V
+	public final fun getBaseCapability ()[B
+	public final fun getMemberHashes ()Ljava/util/List;
+	public final fun getOwner ()Ljava/lang/String;
+	public final fun getSignature ()[B
+	public final fun getSlotOwners ()Ljava/util/Map;
+	public final fun getVersion ()J
+	public final fun getWriters ()Ljava/util/List;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/MailboxPolicy$Companion {
+	public final fun canonicalPayload ([BJLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)[B
+	public final fun sign (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;[B[BJLjava/util/List;Ljava/util/List;Ljava/util/Map;)Lio/github/valerioisufi/pageboard/sync/MailboxPolicy;
+}
+
 public abstract interface class io/github/valerioisufi/pageboard/sync/MailboxSession {
+	public fun ack ([B[BJLio/github/valerioisufi/pageboard/sync/MailboxAuth;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun ack ([B[BJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun ack$default (Lio/github/valerioisufi/pageboard/sync/MailboxSession;[B[BJLio/github/valerioisufi/pageboard/sync/MailboxAuth;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fetch ([BJILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun put ([BLjava/lang/String;Ljava/util/List;Lio/github/valerioisufi/pageboard/sync/MailboxAuth;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun put ([BLjava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun setPolicy ([BLio/github/valerioisufi/pageboard/sync/MailboxPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/MailboxSession$DefaultImpls {
+	public static fun ack (Lio/github/valerioisufi/pageboard/sync/MailboxSession;[B[BJLio/github/valerioisufi/pageboard/sync/MailboxAuth;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun ack$default (Lio/github/valerioisufi/pageboard/sync/MailboxSession;[B[BJLio/github/valerioisufi/pageboard/sync/MailboxAuth;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun put (Lio/github/valerioisufi/pageboard/sync/MailboxSession;[BLjava/lang/String;Ljava/util/List;Lio/github/valerioisufi/pageboard/sync/MailboxAuth;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun setPolicy (Lio/github/valerioisufi/pageboard/sync/MailboxSession;[BLio/github/valerioisufi/pageboard/sync/MailboxPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/MailboxStatus {

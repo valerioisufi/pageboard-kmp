@@ -144,13 +144,13 @@ fn destroy_wakes_blocked_poll_immediately() {
 #[test]
 fn single_node_dials_mailbox_store_on_mailbox_alpn() {
     use std::path::Path;
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
     use iroh_bridge::bridge;
-    use iroh_bridge::mailbox::{self, ALPN as MAILBOX_ALPN, Metrics, frame::Frame, store::{Limits, Store}};
+    use iroh_bridge::mailbox::{self, ALPN as MAILBOX_ALPN, Metrics, frame::Frame, store::{Limits, StorePool}};
 
     let store_ep = bridge::bind(&key(77), "", "", MAILBOX_ALPN).unwrap();
     let store_addr = bridge::address(store_ep, 5_000).unwrap();
-    let store = Arc::new(Mutex::new(Store::open(Path::new(":memory:"), Limits::default(), Box::new(|| 1_000)).unwrap()));
+    let store = Arc::new(StorePool::open(Path::new(":memory:"), Limits::default(), Box::new(|| 1_000)).unwrap());
     let metrics = Arc::new(Metrics::default());
     let server = std::thread::spawn({
         let store = store.clone();

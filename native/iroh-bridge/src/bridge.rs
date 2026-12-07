@@ -117,6 +117,8 @@ struct StreamEntry {
     owner: Arc<EndpointEntry>,
     outgoing: Mutex<Option<mpsc::Sender<Vec<u8>>>>,
     incoming: tokio::sync::Mutex<mpsc::Receiver<Vec<u8>>>,
+    /// Signaled once queued outgoing frames have been written and finished.
+    flushed: watch::Receiver<bool>,
     /// The largest frame the reader takes ahead, from the last [receive].
     limit: watch::Sender<usize>,
     /// The length of the frame the reader holds back, larger than [limit] (0: none).
@@ -201,6 +203,11 @@ fn relay_mode(relays: &str, token: &str) -> Result<RelayMode> {
 /// Binds an endpoint with [secret_key] (32 bytes), through [relays] (see [relay_mode]) with the
 /// access [token] of the relays (empty: none), answering the connections of [alpn].
 pub fn bind(secret_key: &[u8], relays: &str, token: &str, alpn: &str) -> Result<u64> {
+    bind_with_limits(secret_key, relays, token, alpn, MAX_INCOMING)
+}
+
+/// Binds an endpoint with an explicit limit on concurrent incoming connections.
+pub fn bind_with_limits(secret_key: &[u8], relays: &str, token: &str, alpn: &str, max_incoming: usize) -> Result<u64> {
     let key: [u8; 32] = secret_key.try_into().map_err(|_| Failure::Error("a secret key of 32 bytes".into()))?;
     let mode = relay_mode(relays, token)?;
     let has_relays = !matches!(mode, RelayMode::Disabled);
@@ -227,7 +234,7 @@ pub fn bind(secret_key: &[u8], relays: &str, token: &str, alpn: &str) -> Result<
         .map_err(|e| error("bind", e))?;
 
     // The connections of the other endpoints, as their handshakes end
-    let (accepted, receiver) = mpsc::channel(MAX_INCOMING);
+    let (accepted, receiver) = mpsc::channel(max_incoming.max(1));
     let listener = endpoint.clone();
     let count = Arc::new(AtomicUsize::new(0));
     runtime.spawn(async move {
@@ -240,7 +247,7 @@ pub fn bind(secret_key: &[u8], relays: &str, token: &str, alpn: &str) -> Result<
                 };
                 // Too many open at once: closed. Counted once open (refusing the handshake would
                 // refuse the other attempts of the same connection too)
-                if count.fetch_add(1, Ordering::AcqRel) >= MAX_INCOMING {
+                if count.fetch_add(1, Ordering::AcqRel) >= max_incoming {
                     count.fetch_sub(1, Ordering::AcqRel);
                     connection.close(1u32.into(), b"too many connections");
                     return;
@@ -401,15 +408,19 @@ pub fn close_connection(connection_id: u64) {
 fn register_stream(owner: Arc<EndpointEntry>, mut send: SendStream, mut recv: RecvStream) -> u64 {
     let runtime = owner.runtime();
     let (outgoing, mut to_write) = mpsc::channel::<Vec<u8>>(QUEUE);
+    let (flushed_tx, flushed) = watch::channel(false);
     runtime.spawn(async move {
         while let Some(frame) = to_write.recv().await {
             let length = (frame.len() as u32).to_be_bytes();
             if send.write_all(&length).await.is_err() || send.write_all(&frame).await.is_err() {
+                let _ = flushed_tx.send(true);
                 return;
             }
         }
-        // Closed by this side: the frames queued are written first
+        // Closed by this side: the frames queued are written first, then await peer FIN acknowledgement
         let _ = send.finish();
+        let _ = tokio::time::timeout(Duration::from_millis(200), send.stopped()).await;
+        let _ = flushed_tx.send(true);
     });
 
     let (read, incoming) = mpsc::channel::<Vec<u8>>(QUEUE);
@@ -456,6 +467,7 @@ fn register_stream(owner: Arc<EndpointEntry>, mut send: SendStream, mut recv: Re
         owner,
         outgoing: Mutex::new(Some(outgoing)),
         incoming: tokio::sync::Mutex::new(incoming),
+        flushed,
         limit,
         held,
         held_notify,
@@ -562,5 +574,17 @@ pub fn close_stream(stream_id: u64) {
     if let Some(Entry::Stream(entry)) = remove(stream_id) {
         entry.outgoing.lock().unwrap().take();
         entry.reader.abort();
+    }
+}
+
+/// Closes the stream and waits up to [timeout_ms] for queued outgoing frames and stream FIN to flush.
+pub fn finish_stream(stream_id: u64, timeout_ms: i64) {
+    if let Some(Entry::Stream(entry)) = remove(stream_id) {
+        entry.outgoing.lock().unwrap().take();
+        entry.reader.abort();
+        let mut flushed = entry.flushed.clone();
+        let _ = wait(entry.owner.runtime(), timeout_ms, async move {
+            let _ = flushed.wait_for(|&done| done).await;
+        });
     }
 }

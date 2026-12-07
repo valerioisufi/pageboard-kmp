@@ -35,7 +35,15 @@ internal class StoreFrame(
     val oldest: Long? = null,
     val latest: Long? = null,
     @ByteString val reader: ByteArray? = null,
-    val position: Long? = null
+    val position: Long? = null,
+    val key: String? = null,
+    @ByteString val sig: ByteArray? = null,
+    val members: Int? = null,
+    @ByteString val baseCap: ByteArray? = null,
+    val version: Long? = null,
+    val writers: List<String>? = null,
+    val memberHashes: List<String>? = null,
+    val slotOwners: Map<String, String>? = null
 ) {
     fun encode(): ByteArray = cbor.encodeToByteArray(serializer(), this)
 
@@ -103,8 +111,21 @@ public class ChannelMailboxStore(
             }
         }
 
-        override suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>): PutResult {
-            val answer = ask(StoreFrame("put", cap = capability, slot = slot, records = records.map { StoreFrameRecord(it) }), ANSWER_SIZE)
+        override suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>): PutResult =
+            put(capability, slot, records, auth = null)
+
+        override suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>, auth: MailboxAuth?): PutResult {
+            val answer = ask(
+                StoreFrame(
+                    "put",
+                    cap = capability,
+                    slot = slot,
+                    records = records.map { StoreFrameRecord(it) },
+                    key = auth?.publicKey,
+                    sig = auth?.signature
+                ),
+                ANSWER_SIZE
+            )
             return when (answer.t) {
                 "stored" -> {
                     val positions = answer.positions ?: fail()
@@ -127,8 +148,51 @@ public class ChannelMailboxStore(
             return FetchedRecords(answer.oldest ?: fail(), answer.latest ?: fail(), records)
         }
 
-        override suspend fun ack(capability: ByteArray, reader: ByteArray, position: Long) {
-            if (ask(StoreFrame("ack", cap = capability, reader = reader, position = position), ANSWER_SIZE).t != "done") fail()
+        override suspend fun ack(capability: ByteArray, reader: ByteArray, position: Long): Unit =
+            ack(capability, reader, position, auth = null, minReaders = null)
+
+        override suspend fun ack(
+            capability: ByteArray,
+            reader: ByteArray,
+            position: Long,
+            auth: MailboxAuth?,
+            minReaders: Int?
+        ) {
+            val answer = ask(
+                StoreFrame(
+                    "ack",
+                    cap = capability,
+                    reader = reader,
+                    position = position,
+                    key = auth?.publicKey,
+                    sig = auth?.signature,
+                    members = minReaders
+                ),
+                ANSWER_SIZE
+            )
+            if (answer.t != "done") fail()
+        }
+
+        override suspend fun setPolicy(capability: ByteArray, policy: MailboxPolicy): Boolean {
+            val answer = ask(
+                StoreFrame(
+                    "policy",
+                    cap = capability,
+                    key = policy.owner,
+                    sig = policy.signature,
+                    baseCap = policy.baseCapability,
+                    version = policy.version,
+                    writers = policy.writers,
+                    memberHashes = policy.memberHashes,
+                    slotOwners = policy.slotOwners
+                ),
+                ANSWER_SIZE
+            )
+            return when (answer.t) {
+                "done" -> true
+                "refused" -> false
+                else -> fail()
+            }
         }
 
         override suspend fun close() {
@@ -165,8 +229,9 @@ public class ChannelMailboxStore(
                     channel.send(StoreFrame("done").encode())
                     while (true) {
                         val frame = channel.receive(REQUEST_SIZE)?.let { StoreFrame.decode(it) } ?: return
+                        val auth = frame.key?.let { key -> frame.sig?.let { sig -> MailboxAuth(key, sig) } }
                         val reply = when (frame.t) {
-                            "put" -> when (val result = session.put(frame.cap ?: return, frame.slot, frame.records?.map { it.b } ?: return)) {
+                            "put" -> when (val result = session.put(frame.cap ?: return, frame.slot, frame.records?.map { it.b } ?: return, auth)) {
                                 is PutResult.Stored -> StoreFrame("stored", positions = result.positions)
                                 PutResult.Full -> StoreFrame("full")
                                 is PutResult.Refused -> StoreFrame("refused", reason = result.reason)
@@ -174,7 +239,22 @@ public class ChannelMailboxStore(
                             "fetch" -> session.fetch(frame.cap ?: return, frame.after ?: return, (frame.max ?: return).coerceIn(0, 4L * 1024 * 1024).toInt()).let {
                                 StoreFrame("records", records = it.records.map { r -> StoreFrameRecord(r.bytes, r.position, r.slot) }, oldest = it.oldest, latest = it.latest)
                             }
-                            "ack" -> StoreFrame("done").also { session.ack(frame.cap ?: return, frame.reader ?: return, frame.position ?: return) }
+                            "ack" -> {
+                                session.ack(frame.cap ?: return, frame.reader ?: return, frame.position ?: return, auth, frame.members)
+                                StoreFrame("done")
+                            }
+                            "policy" -> {
+                                val policy = MailboxPolicy(
+                                    baseCapability = frame.baseCap ?: return,
+                                    version = frame.version ?: return,
+                                    owner = frame.key ?: return,
+                                    writers = frame.writers ?: return,
+                                    memberHashes = frame.memberHashes ?: return,
+                                    slotOwners = frame.slotOwners ?: return,
+                                    signature = frame.sig ?: return
+                                )
+                                if (session.setPolicy(frame.cap ?: return, policy)) StoreFrame("done") else StoreFrame("refused", reason = "policy")
+                            }
                             else -> return
                         }
                         channel.send(reply.encode())

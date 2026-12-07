@@ -3,6 +3,7 @@ package io.github.valerioisufi.pageboard.sync
 import dev.whyoleg.cryptography.random.CryptographyRandom
 import io.github.valerioisufi.pageboard.model.change.Operation
 import io.github.valerioisufi.pageboard.model.change.OperationId
+import io.github.valerioisufi.pageboard.platform.Sha256
 import io.github.valerioisufi.pageboard.platform.currentTimeMillis
 import io.github.valerioisufi.pageboard.store.OpenDocument
 import io.github.valerioisufi.pageboard.store.OpenDocuments
@@ -16,6 +17,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
+import io.github.valerioisufi.pageboard.sync.protocol.Permission
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.RecordPlace
 import io.github.valerioisufi.pageboard.sync.protocol.RecordSeal
@@ -329,7 +331,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             check(answer, after)
             if (cursor.read > 0 && answer.oldest > cursor.read + 1) missed = true
             if (answer.records.isEmpty()) break
-            // The slots first (the memberships): what the log holds is checked by the latest ones
+            // Decode page records first so MLS commits and membership updates run before data operations
+            val decoded = mutableListOf<Triple<StoredRecord, MailboxEntry, Int>>()
             for (record in answer.records.sortedWith(compareBy<StoredRecord> { it.slot == null }.thenBy { it.position })) {
                 if (record.position <= cursor.read && record.position !in rereads) continue
                 read++
@@ -338,15 +341,27 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                     refused++
                     continue
                 }
-                for (entry in entries) {
-                    val outcome = take(box, record.position, record.slot, entry)
-                    refused += outcome.refused
-                    taken += outcome.taken
-                    if (outcome.waiting && waiting.size < MAX_WAITING) waiting += Waiting(box, listOf(record.position), record.slot, entry)
-                    // An entry put together from its parts, waiting: read again with all of them
-                    if (assembled.isNotEmpty() && waiting.size < MAX_WAITING) waiting += assembled
-                    assembled.clear()
-                }
+                entries.forEachIndexed { index, entry -> decoded += Triple(record, entry, index) }
+            }
+            decoded.sortWith(
+                compareBy<Triple<StoredRecord, MailboxEntry, Int>> { (_, entry, _) ->
+                    when (entry) {
+                        is MlsCommitEntry -> 0
+                        is MembershipEntry, is AccessMembershipEntry -> 1
+                        else -> 2
+                    }
+                }.thenBy { (_, entry, _) -> (entry as? MlsCommitEntry)?.fromEpoch ?: 0 }
+                    .thenBy { (record, _, _) -> record.position }
+                    .thenBy { (_, _, index) -> index }
+            )
+            for ((record, entry, _) in decoded) {
+                val outcome = take(box, record.position, record.slot, entry)
+                refused += outcome.refused
+                taken += outcome.taken
+                if (outcome.waiting && waiting.size < MAX_WAITING) waiting += Waiting(box, listOf(record.position), record.slot, entry)
+                // An entry put together from its parts, waiting: read again with all of them
+                if (assembled.isNotEmpty() && waiting.size < MAX_WAITING) waiting += assembled
+                assembled.clear()
             }
             after = maxOf(after, answer.records.maxOf { it.position })
             if (after >= answer.latest) break
@@ -354,21 +369,27 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         // What waits is read again at the next visit (kept now: a visit ending early loses nothing)
         val again = rereadsOf(box, waiting)
         update(box) { it.copy(read = maxOf(it.read, after), rereads = again) }
-        // To the store: taken up to the record before the first that waits (said every visit, so
-        // that this reader is not forgotten as silent); on current epoch boxes, hold ack at 0
-        // until every current member has announced presence via VersionsEntry so early readers do
-        // not sweep records before newly admitted/unlocked offline members arrive.
-        val holdAck = box.current && box.access.membership.members.any { member ->
+        // Hold ack at 0 until every expected active member has announced in current boxes (or when a
+        // previous epoch box carries an MLS commit needed by offline members) so early readers do
+        // not sweep records before newly admitted/unlocked or migrating offline members arrive.
+        val holdCommit = !box.current && mlsCommitMark(box.epoch) in cursorOf(box).slots
+        val holdAck = holdCommit || (box.current && box.access.membership.members.any { member ->
             member.device != device && versionsSlot(member.device) !in cursorOf(box).slots
-        }
+        })
         val upTo = when {
             holdAck -> 0L
             again.isEmpty() -> cursorOf(box).read
             else -> again.first() - 1
         }
-        readerOf(box)?.let { reader ->
-            session.ack(box.capability, reader, upTo)
-            update(box) { it.copy(acknowledged = upTo) }
+        // Do not ack after processing our own removal or ended sharing (server policy already dropped us)
+        val activeMembership = sharingOf(box.access.space)?.membershipOf(box.access.sharingId, null)
+        val stillMember = activeMembership != null && !activeMembership.ended && activeMembership.memberOf(device) != null
+        if (stillMember) {
+            readerOf(box)?.let { reader ->
+                val auth = MailboxAuth.signAck(host.identity, box.capability, reader, upTo)
+                session.ack(box.capability, reader, upTo, auth, minReaders = activeMembership.members.size)
+                update(box) { it.copy(acknowledged = upTo) }
+            }
         }
         return Fetched(read, refused, taken, missed)
     }
@@ -649,16 +670,49 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val offline = members - host.connectedDevices(access.sharingId, access.space)
         if (offline.isEmpty()) return Left(0, emptySet(), false)
         var left = 0
-        // The slots: the membership, here and in the mailbox of the epoch before
+        val isOwner = access.state.owner == device
+        val canWrite = access.membership.memberOf(device)?.role?.let { Permission.WRITE_OPERATIONS in it.permissions } == true
         val version = access.membership.version
         for (target in access.boxes) {
             if (!target.current && target.epoch !in access.state.commits && access.state.mailboxSecrets.isNotEmpty()) continue
+            if (isOwner && access.state.mailboxSecrets.isNotEmpty() && !target.mailbox.baseCapability.contentEquals(target.mailbox.capability)) {
+                val policyMark = POLICY_MARK
+                if ((cursorOf(target).slots[policyMark] ?: 0L) < version) {
+                    val writerHashes = access.membership.members
+                        .filter { Permission.WRITE_OPERATIONS in it.role.permissions }
+                        .map { Sha256.of(it.device.encodeToByteArray()) }
+                    val memberHashes = access.membership.members.map { Sha256.of(it.device.encodeToByteArray()) }
+                    val ownerHash = Sha256.of(device.encodeToByteArray())
+                    val slotOwners = buildMap {
+                        put(target.mailbox.slot(MEMBERSHIP_SLOT), ownerHash)
+                        for (member in access.membership.members) {
+                            put(target.mailbox.slot(versionsSlot(member.device)), Sha256.of(member.device.encodeToByteArray()))
+                        }
+                    }
+                    val policy = MailboxPolicy.sign(
+                        identity = host.identity,
+                        capability = target.capability,
+                        baseCapability = target.mailbox.baseCapability,
+                        version = version,
+                        writers = writerHashes,
+                        memberHashes = memberHashes,
+                        slotOwners = slotOwners
+                    )
+                    if (session.setPolicy(target.capability, policy)) {
+                        update(target) { it.copy(slots = it.slots + (policyMark to version)) }
+                    }
+                }
+            }
             if ((cursorOf(target).slots[MEMBERSHIP_SLOT] ?: 0L) < version) {
                 val signed = access.state.membership
                 if (signed != null) {
                     when (putSlot(session, target, MEMBERSHIP_SLOT, MembershipEntry(signed))) {
                         PutResult.Full -> return Left(left, offline, true)
-                        is PutResult.Refused -> return Left(left, offline, false)
+                        is PutResult.Refused -> {
+                            // Only the owner owns MEMBERSHIP_SLOT under policy; non-owners still proceed to Versions/Operations
+                            if (isOwner) return Left(left, offline, false)
+                            update(target) { it.copy(slots = it.slots + (MEMBERSHIP_SLOT to version)) }
+                        }
                         is PutResult.Stored -> {
                             left++
                             update(target) { it.copy(slots = it.slots + (MEMBERSHIP_SLOT to version)) }
@@ -666,13 +720,15 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                     }
                 }
             }
-            if (!target.current) {
+            if (!target.current && isOwner) {
                 val saved = access.state.commits[target.epoch]
                 val commitBytes = saved?.commit?.let(::decodeBase64Url)
                 val mark = mlsCommitMark(target.epoch)
                 if (saved != null && commitBytes != null && mark !in cursorOf(target).slots) {
                     val record = target.seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(MlsCommitEntry(target.epoch, commitBytes, saved.membership)))))
-                    when (session.put(target.capability, null, listOf(record))) {
+                    val records = listOf(record)
+                    val auth = MailboxAuth.signPut(host.identity, target.capability, null, records)
+                    when (session.put(target.capability, null, records, auth)) {
                         PutResult.Full -> return Left(left, offline, true)
                         is PutResult.Refused -> return Left(left, offline, false)
                         is PutResult.Stored -> {
@@ -686,21 +742,23 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val documentIds = documentsOf(access)
         // The memberships of the other accesses of its documents
         val via = if (access.space) access.sharingId else null
-        for (documentId in documentIds) {
-            val accesses = host.sharing.accessOf(documentId) ?: continue
-            for (state in accesses.all + accesses.learned) {
-                if (!state.learned && state.space == via) continue
-                val signed = state.membership ?: continue
-                val membership = state.members ?: continue
-                val name = accessSlot(documentId, membership.documentId)
-                if ((cursorOf(box).slots[name] ?: 0L) >= membership.version) continue
-                val placement = state.placement?.takeIf { state.learned || it.ref.space == via }
-                when (putSlot(session, box, name, AccessMembershipEntry(documentId, signed, state.owner, placement))) {
-                    PutResult.Full -> return Left(left, offline, true)
-                    is PutResult.Refused -> return Left(left, offline, false)
-                    is PutResult.Stored -> {
-                        left++
-                        update(box) { it.copy(slots = it.slots + (name to membership.version)) }
+        if (canWrite) {
+            for (documentId in documentIds) {
+                val accesses = host.sharing.accessOf(documentId) ?: continue
+                for (state in accesses.all + accesses.learned) {
+                    if (!state.learned && state.space == via) continue
+                    val signed = state.membership ?: continue
+                    val membership = state.members ?: continue
+                    val name = accessSlot(documentId, membership.documentId)
+                    if ((cursorOf(box).slots[name] ?: 0L) >= membership.version) continue
+                    val placement = state.placement?.takeIf { state.learned || it.ref.space == via }
+                    when (putSlot(session, box, name, AccessMembershipEntry(documentId, signed, state.owner, placement))) {
+                        PutResult.Full -> return Left(left, offline, true)
+                        is PutResult.Refused -> return Left(left, offline, false)
+                        is PutResult.Stored -> {
+                            left++
+                            update(box) { it.copy(slots = it.slots + (name to membership.version)) }
+                        }
                     }
                 }
             }
@@ -723,6 +781,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
                 }
             }
         }
+        if (!canWrite) return Left(left, offline, false)
         // The log: the changes of the catalog made here, then the operations
         val entries = mutableListOf<Pair<MailboxEntry, () -> Unit>>()
         if (access.space) catalogToLeave(access, box)?.let { entries += it }
@@ -733,7 +792,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         if (entries.isEmpty()) return Left(left, offline, false)
         for (batch in pack(entries)) {
             val records = batch.map { record -> box.seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(record.map { it.first }))) }
-            when (session.put(box.capability, null, records)) {
+            val auth = MailboxAuth.signPut(host.identity, box.capability, null, records)
+            when (session.put(box.capability, null, records, auth)) {
                 PutResult.Full -> return Left(left, offline, true)
                 is PutResult.Refused -> return Left(left, offline, false)
                 is PutResult.Stored -> {
@@ -748,7 +808,9 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     private suspend fun putSlot(session: MailboxSession, box: Box, name: String, entry: MailboxEntry): PutResult {
         val id = box.mailbox.slot(name)
         val record = box.seal.seal(RecordPlace.Slot(id), MailboxCodec.encode(MailboxRecord(listOf(entry))))
-        return session.put(box.capability, id, listOf(record))
+        val records = listOf(record)
+        val auth = MailboxAuth.signPut(host.identity, box.capability, id, records)
+        return session.put(box.capability, id, records, auth)
     }
 
     /** The documents of [access] this device has: the one shared on its own, or the documents of the shared folder. */
@@ -881,23 +943,26 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     }
 
     /** The entries in records of [RecordSeal.MAX_PAYLOAD] at most, the records in puts of [MAX_PUT_BYTES] at most. */
-    private fun pack(entries: List<Pair<MailboxEntry, () -> Unit>>): List<List<List<Pair<MailboxEntry, () -> Unit>>>> {
+    internal fun pack(entries: List<Pair<MailboxEntry, () -> Unit>>): List<List<List<Pair<MailboxEntry, () -> Unit>>>> {
         val records = mutableListOf<List<Pair<MailboxEntry, () -> Unit>>>()
         var record = mutableListOf<Pair<MailboxEntry, () -> Unit>>()
         var size = 0
         for (entry in entries) {
-            val entrySize = sizeOf(entry.first)
+            var entrySize = sizeOf(entry.first)
             if (entrySize > RECORD_BUDGET) {
-                // In parts, a record each: noted once the last is left
                 val bytes = MailboxCodec.encodeEntry(entry.first)
                 if (bytes.size > MailboxCodec.MAX_ENTRY) continue
-                val id = randomReader()
-                val chunks = (bytes.indices step PART_SIZE).map { bytes.copyOfRange(it, minOf(it + PART_SIZE, bytes.size)) }
-                if (chunks.size < 2) continue
-                chunks.forEachIndexed { index, chunk ->
-                    records += listOf(PartEntry(id, index, chunks.size, chunk) to (if (index == chunks.lastIndex) entry.second else ({})))
+                if (bytes.size > RECORD_BUDGET) {
+                    // Split into multiple PartEntry records (guaranteed >= 2 parts since PART_SIZE < RECORD_BUDGET)
+                    val id = randomReader()
+                    val chunks = (bytes.indices step PART_SIZE).map { bytes.copyOfRange(it, minOf(it + PART_SIZE, bytes.size)) }
+                    chunks.forEachIndexed { index, chunk ->
+                        records += listOf(PartEntry(id, index, chunks.size, chunk) to (if (index == chunks.lastIndex) entry.second else ({})))
+                    }
+                    continue
                 }
-                continue
+                // Estimated size exceeded RECORD_BUDGET, but encoded CBOR fits in a single record
+                entrySize = bytes.size
             }
             if (record.isNotEmpty() && size + entrySize > RECORD_BUDGET) {
                 records += record
@@ -914,14 +979,16 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
     private fun randomReader(): String = CryptographyRandom.nextBytes(READER_SIZE).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
     companion object {
+        private const val POLICY_MARK: String = "mailbox-policy"
+
         /** What a fetch asks for at most: 4 MiB. */
         const val MAX_FETCH_BYTES: Int = 4 * 1024 * 1024
 
         /** The fetches of one mailbox in a visit, at most (a store saying it has always more stops there). */
         const val MAX_FETCHES: Int = 64
 
-        /** The records read again at the next visit, by mailbox, at most: beyond, the oldest are left to the connections. */
-        const val MAX_REREADS: Int = 64
+        /** The records read again at the next visit, by mailbox, at most (>= MAX_PARTS so multi-part entries reassemble). */
+        const val MAX_REREADS: Int = 128
 
         /** The entries waiting in a visit, at most. */
         const val MAX_WAITING: Int = 20_000

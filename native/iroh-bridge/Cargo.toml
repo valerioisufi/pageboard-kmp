@@ -23,7 +23,7 @@ required-features = ["mailbox-store"]
 dev-relay = ["dep:iroh-relay"]
 # The store of the changes kept for the devices offline (docs/plans/store-and-forward-relay.md): a
 # service of its own, installed beside the relay, never in the libraries
-mailbox-store = ["dep:sha2", "dep:subtle"]
+mailbox-store = ["dep:sha2", "dep:subtle", "dep:ring"]
 
 [dependencies]
 iroh = { version = "=1.4.1", default-features = false, features = ["tls-ring"] }
@@ -40,6 +40,7 @@ ciborium = "0.2"
 tls_codec = "0.5"
 sha2 = { version = "0.11", optional = true }
 subtle = { version = "2.6", optional = true }
+ring = { version = "0.17", optional = true }
 
 [target.'cfg(not(target_os = "ios"))'.dependencies]
 # The version jni 0.22 (under iroh, on Android) uses: linked once

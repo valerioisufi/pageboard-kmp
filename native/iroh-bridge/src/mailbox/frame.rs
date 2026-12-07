@@ -4,6 +4,8 @@
 //! them, absent when they have no value. The fixtures of `tests/fixtures/mailbox-frames.txt` are
 //! read by both sides.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
 
@@ -25,7 +27,13 @@ pub enum Frame {
     /// The first frame of a session: the token of the store.
     Open { token: String },
     /// Records for the log of a mailbox, or one for a slot.
-    Put { capability: Vec<u8>, slot: Option<String>, records: Vec<Record> },
+    Put {
+        capability: Vec<u8>,
+        slot: Option<String>,
+        records: Vec<Record>,
+        key: Option<String>,
+        sig: Option<Vec<u8>>,
+    },
     Stored { positions: Vec<u64> },
     Full,
     Refused { reason: String },
@@ -33,7 +41,25 @@ pub enum Frame {
     Fetch { capability: Vec<u8>, after: u64, max: u64 },
     Records { oldest: u64, latest: u64, records: Vec<Record> },
     /// What a reader took.
-    Ack { capability: Vec<u8>, reader: Vec<u8>, position: u64 },
+    Ack {
+        capability: Vec<u8>,
+        reader: Vec<u8>,
+        position: u64,
+        key: Option<String>,
+        sig: Option<Vec<u8>>,
+        members: Option<u32>,
+    },
+    /// Signed access-control policy published by the mailbox owner.
+    Policy {
+        capability: Vec<u8>,
+        base_cap: Vec<u8>,
+        version: u64,
+        owner: String,
+        writers: Vec<String>,
+        member_hashes: Vec<String>,
+        slot_owners: BTreeMap<String, String>,
+        sig: Vec<u8>,
+    },
     Done,
 }
 
@@ -74,6 +100,22 @@ struct RawFrame {
     reader: Option<ByteBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     position: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sig: Option<ByteBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    members: Option<u32>,
+    #[serde(rename = "baseCap", default, skip_serializing_if = "Option::is_none")]
+    base_cap: Option<ByteBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    writers: Option<Vec<String>>,
+    #[serde(rename = "memberHashes", default, skip_serializing_if = "Option::is_none")]
+    member_hashes: Option<Vec<String>>,
+    #[serde(rename = "slotOwners", default, skip_serializing_if = "Option::is_none")]
+    slot_owners: Option<BTreeMap<String, String>>,
 }
 
 impl From<&Record> for RawRecord {
@@ -96,11 +138,13 @@ impl Frame {
     fn to_raw(&self) -> RawFrame {
         match self {
             Frame::Open { token } => RawFrame { t: "open".into(), token: Some(token.clone()), ..Default::default() },
-            Frame::Put { capability, slot, records } => RawFrame {
+            Frame::Put { capability, slot, records, key, sig } => RawFrame {
                 t: "put".into(),
                 cap: Some(ByteBuf::from(capability.clone())),
                 slot: slot.clone(),
                 records: Some(records.iter().map(RawRecord::from).collect()),
+                key: key.clone(),
+                sig: sig.as_ref().map(|s| ByteBuf::from(s.clone())),
                 ..Default::default()
             },
             Frame::Stored { positions } => RawFrame { t: "stored".into(), positions: Some(positions.clone()), ..Default::default() },
@@ -120,11 +164,26 @@ impl Frame {
                 latest: Some(*latest),
                 ..Default::default()
             },
-            Frame::Ack { capability, reader, position } => RawFrame {
+            Frame::Ack { capability, reader, position, key, sig, members } => RawFrame {
                 t: "ack".into(),
                 cap: Some(ByteBuf::from(capability.clone())),
                 reader: Some(ByteBuf::from(reader.clone())),
                 position: Some(*position),
+                key: key.clone(),
+                sig: sig.as_ref().map(|s| ByteBuf::from(s.clone())),
+                members: *members,
+                ..Default::default()
+            },
+            Frame::Policy { capability, base_cap, version, owner, writers, member_hashes, slot_owners, sig } => RawFrame {
+                t: "policy".into(),
+                cap: Some(ByteBuf::from(capability.clone())),
+                key: Some(owner.clone()),
+                sig: Some(ByteBuf::from(sig.clone())),
+                base_cap: Some(ByteBuf::from(base_cap.clone())),
+                version: Some(*version),
+                writers: Some(writers.clone()),
+                member_hashes: Some(member_hashes.clone()),
+                slot_owners: Some(slot_owners.clone()),
                 ..Default::default()
             },
             Frame::Done => RawFrame { t: "done".into(), ..Default::default() },
@@ -145,6 +204,8 @@ impl Frame {
                 capability: raw.cap?.into_vec(),
                 slot: raw.slot,
                 records: raw.records?.into_iter().map(Record::from).collect(),
+                key: raw.key,
+                sig: raw.sig.map(ByteBuf::into_vec),
             },
             "stored" => Frame::Stored { positions: raw.positions? },
             "full" => Frame::Full,
@@ -155,7 +216,24 @@ impl Frame {
                 latest: raw.latest?,
                 records: raw.records?.into_iter().map(Record::from).collect(),
             },
-            "ack" => Frame::Ack { capability: raw.cap?.into_vec(), reader: raw.reader?.into_vec(), position: raw.position? },
+            "ack" => Frame::Ack {
+                capability: raw.cap?.into_vec(),
+                reader: raw.reader?.into_vec(),
+                position: raw.position?,
+                key: raw.key,
+                sig: raw.sig.map(ByteBuf::into_vec),
+                members: raw.members,
+            },
+            "policy" => Frame::Policy {
+                capability: raw.cap?.into_vec(),
+                base_cap: raw.base_cap?.into_vec(),
+                version: raw.version?,
+                owner: raw.key?,
+                writers: raw.writers?,
+                member_hashes: raw.member_hashes?,
+                slot_owners: raw.slot_owners?,
+                sig: raw.sig?.into_vec(),
+            },
             "done" => Frame::Done,
             _ => return None,
         })
@@ -174,9 +252,20 @@ pub fn fixtures() -> Vec<(&'static str, Frame)> {
                 capability: cap.clone(),
                 slot: None,
                 records: vec![Record { bytes: vec![1, 2, 3], position: None, slot: None }, Record { bytes: vec![4], position: None, slot: None }],
+                key: None,
+                sig: None,
             },
         ),
-        ("putSlot", Frame::Put { capability: cap.clone(), slot: Some(slot.clone()), records: vec![Record { bytes: vec![5, 6], position: None, slot: None }] }),
+        (
+            "putSlot",
+            Frame::Put {
+                capability: cap.clone(),
+                slot: Some(slot.clone()),
+                records: vec![Record { bytes: vec![5, 6], position: None, slot: None }],
+                key: None,
+                sig: None,
+            },
+        ),
         ("stored", Frame::Stored { positions: vec![1, 2, 300] }),
         ("full", Frame::Full),
         ("refused", Frame::Refused { reason: "too many".into() }),
@@ -192,7 +281,7 @@ pub fn fixtures() -> Vec<(&'static str, Frame)> {
                 ],
             },
         ),
-        ("ack", Frame::Ack { capability: cap, reader: (16u8..32).collect(), position: 42 }),
+        ("ack", Frame::Ack { capability: cap, reader: (16u8..32).collect(), position: 42, key: None, sig: None, members: None }),
         ("done", Frame::Done),
     ]
 }
@@ -256,5 +345,40 @@ mod tests {
             ),
             Some(Frame::Done)
         );
+    }
+
+    #[test]
+    fn authenticated_and_policy_frames_round_trip() {
+        let cap = vec![7u8; 32];
+        let frames = [
+            Frame::Put {
+                capability: cap.clone(),
+                slot: None,
+                records: vec![Record { bytes: vec![1, 2, 3], position: None, slot: None }],
+                key: Some("ownerKey".into()),
+                sig: Some(vec![9u8; 64]),
+            },
+            Frame::Ack {
+                capability: cap.clone(),
+                reader: vec![3u8; 16],
+                position: 5,
+                key: Some("readerKey".into()),
+                sig: Some(vec![8u8; 64]),
+                members: Some(3),
+            },
+            Frame::Policy {
+                capability: cap,
+                base_cap: vec![6u8; 32],
+                version: 2,
+                owner: "ownerKey".into(),
+                writers: vec!["aa".repeat(32)],
+                member_hashes: vec!["aa".repeat(32), "bb".repeat(32)],
+                slot_owners: BTreeMap::from([("cc".repeat(32), "aa".repeat(32))]),
+                sig: vec![4u8; 64],
+            },
+        ];
+        for frame in &frames {
+            assert_eq!(Frame::decode(&frame.encode()).as_ref(), Some(frame));
+        }
     }
 }

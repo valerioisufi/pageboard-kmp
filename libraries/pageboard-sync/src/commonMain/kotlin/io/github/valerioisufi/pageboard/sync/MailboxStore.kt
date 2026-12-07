@@ -1,6 +1,93 @@
 package io.github.valerioisufi.pageboard.sync
 
+import io.github.valerioisufi.pageboard.platform.Sha256
+import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
+
+/**
+ * Per-request device signature proving membership or slot ownership for a [MailboxStore] `put`
+ * or `ack` call when an owner [MailboxPolicy] is active on the mailbox.
+ */
+@ExperimentalSyncApi
+public class MailboxAuth(public val publicKey: String, public val signature: ByteArray) {
+    public companion object {
+        /** Signs a `put` request for [capability], optional [slot], and [records] with [identity]. */
+        public fun signPut(identity: DeviceIdentity, capability: ByteArray, slot: String?, records: List<ByteArray>): MailboxAuth =
+            MailboxAuth(identity.publicKey, identity.sign(putPayload(capability, slot, records)))
+
+        /** Signs an `ack` request for [capability], [reader], and [position] with [identity]. */
+        public fun signAck(identity: DeviceIdentity, capability: ByteArray, reader: ByteArray, position: Long): MailboxAuth =
+            MailboxAuth(identity.publicKey, identity.sign(ackPayload(capability, reader, position)))
+
+        /** Canonical domain-separated bytes signed for a `put` operation. */
+        public fun putPayload(capability: ByteArray, slot: String?, records: List<ByteArray>): ByteArray {
+            val mailboxIdHex = Sha256.of(capability)
+            val recordsHash = Sha256().apply {
+                for (record in records) {
+                    val len = record.size
+                    update(byteArrayOf((len ushr 24).toByte(), (len ushr 16).toByte(), (len ushr 8).toByte(), len.toByte()))
+                    update(record)
+                }
+            }.digestHex()
+            return "pageboard-mailbox-put-v1|$mailboxIdHex|${slot.orEmpty()}|$recordsHash".encodeToByteArray()
+        }
+
+        /** Canonical domain-separated bytes signed for an `ack` operation. */
+        public fun ackPayload(capability: ByteArray, reader: ByteArray, position: Long): ByteArray {
+            val mailboxIdHex = Sha256.of(capability)
+            val readerHex = reader.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+            return "pageboard-mailbox-ack-v1|$mailboxIdHex|$readerHex|$position".encodeToByteArray()
+        }
+    }
+}
+
+/**
+ * Owner-signed access policy for a mailbox: restricts log/unowned-slot writes to SHA-256 hashes of
+ * [writers], restricts `ack` watermarks to [memberHashes], and binds protected slots in [slotOwners].
+ */
+@ExperimentalSyncApi
+public class MailboxPolicy(
+    public val baseCapability: ByteArray,
+    public val version: Long,
+    public val owner: String,
+    public val writers: List<String>,
+    public val memberHashes: List<String>,
+    public val slotOwners: Map<String, String>,
+    public val signature: ByteArray
+) {
+    public companion object {
+        /** Builds and signs a [MailboxPolicy] for [capability] using the group owner's [identity]. */
+        public fun sign(
+            identity: DeviceIdentity,
+            capability: ByteArray,
+            baseCapability: ByteArray,
+            version: Long,
+            writers: List<String>,
+            memberHashes: List<String>,
+            slotOwners: Map<String, String>
+        ): MailboxPolicy {
+            require(version > 0L) { "Policy version must be positive" }
+            val payload = canonicalPayload(capability, version, identity.publicKey, writers, memberHashes, slotOwners)
+            return MailboxPolicy(baseCapability.copyOf(), version, identity.publicKey, writers, memberHashes, slotOwners, identity.sign(payload))
+        }
+
+        /** Canonical domain-separated bytes signed by the mailbox owner for a policy frame. */
+        public fun canonicalPayload(
+            capability: ByteArray,
+            version: Long,
+            owner: String,
+            writers: List<String>,
+            memberHashes: List<String>,
+            slotOwners: Map<String, String>
+        ): ByteArray {
+            val mailboxIdHex = Sha256.of(capability)
+            val writersCsv = writers.distinct().sorted().joinToString(",")
+            val membersCsv = memberHashes.distinct().sorted().joinToString(",")
+            val slotsCsv = slotOwners.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
+            return "pageboard-mailbox-policy-v1|$mailboxIdHex|$version|$owner|$writersCsv|$membersCsv|$slotsCsv".encodeToByteArray()
+        }
+    }
+}
 
 /**
  * A store of the changes kept for the devices offline (GRASP Protected Variations, Polymorphism;
@@ -40,6 +127,13 @@ public interface MailboxSession {
     public suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>): PutResult
 
     /**
+     * Leaves [records] with optional device signature [auth] authorizing writer/slot permissions
+     * when a mailbox policy is active.
+     */
+    public suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>, auth: MailboxAuth?): PutResult =
+        put(capability, slot, records)
+
+    /**
      * The records of the mailbox of [capability] after the position [after], in the log or written
      * in a slot since, [maxBytes] of them at most (one record at least, when there is one).
      */
@@ -51,6 +145,23 @@ public interface MailboxSession {
      * reader of its mailbox took it.
      */
     public suspend fun ack(capability: ByteArray, reader: ByteArray, position: Long)
+
+    /**
+     * Sends an `ack` with optional device signature [auth] and expected active member count [minReaders].
+     */
+    public suspend fun ack(
+        capability: ByteArray,
+        reader: ByteArray,
+        position: Long,
+        auth: MailboxAuth?,
+        minReaders: Int? = null
+    ): Unit = ack(capability, reader, position)
+
+    /**
+     * Publishes an owner-signed access [policy] for the mailbox of [capability]. Returns `true`
+     * when accepted by the store or `false` when refused.
+     */
+    public suspend fun setPolicy(capability: ByteArray, policy: MailboxPolicy): Boolean = true
 
     /** Ends the session. */
     public suspend fun close()

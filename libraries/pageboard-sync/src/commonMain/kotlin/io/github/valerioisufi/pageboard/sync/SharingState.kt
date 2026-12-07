@@ -103,7 +103,7 @@ public data class SharingState(
 
     /** Derives the [MailboxKey] for [epoch] using MLS mailbox secret if present, or fallback [DocumentKey]. */
     internal fun mailboxForEpoch(epoch: Int): MailboxKey? =
-        mailboxSecrets[epoch]?.let(::decodeBase64Url)?.let(MailboxKey::fromSecret)
+        mailboxSecrets[epoch]?.let(::decodeBase64Url)?.let { MailboxKey.fromSecret(it, owner) }
             ?: keys.firstOrNull { it.epoch == epoch }?.documentKey?.mailbox()
 
     public fun encode(): String = json.encodeToString(serializer(), this)
