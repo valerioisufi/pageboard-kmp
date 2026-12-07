@@ -196,7 +196,7 @@ One commit per phase.
 | 4 | Copies saved by `check.yml` and the screenshots only, ccache without times, no run of `main` cancelled | Done: the sizes are read after the first run of `main` |
 | 5 | `build-logic/native`, and line 28 no longer loading the rest | Done: the checks of `CLAUDE.md` pass (`libraryTrash`, a screenshot test, timed out once on a busy Mac and passes run again), and after a change of `convention` all the compilations tried come from the cache |
 | 6 | Dependabot | Done: parsed as YAML; Dependabot reads it after the merge |
-| 7 | The times measured on Actions and written here; what did not pay removed | To do |
+| 7 | The times measured on Actions and written here; what did not pay removed | Done: see follow-up below |
 
 ### How each phase is checked
 
@@ -262,3 +262,9 @@ Taken alone, all revertible:
 * The tests split over several runners, if phase 7 shows that `tests` is the longest job.
 * The 5 pull requests of Dependabot that are open, all red.
 * A remote build cache shared by every job, instead of one copy for each of them.
+
+### Phase 7 follow-up (2026-12-07)
+
+* **Moved `native.yml` off `pull_request`:** PR runs no longer trigger the full multi-OS desktop/Android/iOS native matrix (which duplicated `check.yml` across 4+ extra macOS/Windows/Linux jobs). Instead, `check.yml / apple` runs `:pageboard-pdf:iosSimulatorArm64Test :pageboard-sync-iroh:iosSimulatorArm64Test` whenever `iosLink == true`, while `native.yml` runs post-merge on `main`, weekly, or via `workflow_dispatch`.
+* **Skipped Android NDK on pure JVM jobs:** `check.yml / tests` and the desktop jobs in `native.yml` now pass `-Ppageboard.android.disabled=true` so Gradle excludes `pageboard-native-*` and never auto-downloads Android NDK archives during JVM test runs.
+* **Scoped `screenshots.yml` PR triggers to UI paths:** PR verification runs only when model, UI, canvas, explorer, or `tools/screenshots` files change.

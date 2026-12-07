@@ -20,7 +20,15 @@ name: Screenshots
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths-ignore: ['docs/**', '**/*.md']
+    paths:
+      - libraries/pageboard-model/**
+      - libraries/pageboard-canvas/**
+      - libraries/pageboard-ui/**
+      - libraries/pageboard-*-ui/**
+      - libraries/pageboard-explorer/**
+      - tools/screenshots/**
+      - .github/workflows/screenshots.yml
+      - .github/actions/screenshots-environment/**
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md']

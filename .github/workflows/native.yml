@@ -1,17 +1,15 @@
 name: Native libraries
 
 # Builds and tests the native engines (Google Ink, MicroTeX, PDFium, the iroh bridge) on every
-# platform (the Rust toolchain of native/iroh-bridge/rust-toolchain.toml is installed by rustup):
+# platform (the Rust toolchain of native/iroh-bridge/rust-toolchain.toml is installed by rustup) after
+# merge to `main`, on the weekly schedule, or via workflow_dispatch (pull requests are verified by
+# check.yml, including iOS simulator tests and Android debug builds):
 # - desktop: the JNI libraries of each platform, built on a matching runner and merged into
 #   the jvm jars of :pageboard-ink, :pageboard-canvas, :pageboard-latex and :pageboard-pdf (artifact "desktop-jars");
 # - android: the NDK libraries (+ the prebuilt libpdfium.so) of the debug APK;
 # - ios: the static libraries + PDFium.xcframework, tested on the simulator and linked by the app.
-
-# Only the changes that can touch the native engines start it (docs/plans/ci-time.md): the other ones
-# are checked by check.yml. A pull request starts it for the sources of the engines and for what builds
-# them (docs/plans/ci-pr-wait.md), a push to main for every module that uses them. The weekly run
-# ignores the filters, and finds a change of the runners too. A new version of the NDK or of CMake, in
-# gradle/libs.versions.toml, does not start it on a pull request:
+#
+# A new version of the NDK or of CMake, in gradle/libs.versions.toml, can be tested anytime via:
 #   gh workflow run native.yml --ref <branch>
 on:
   push:
@@ -36,27 +34,6 @@ on:
       - apps/pencilnotes/androidApp/**
       - .github/workflows/native.yml
       - .github/actions/**
-  pull_request:
-    paths:
-      - native/**
-      - libraries/pageboard-native-*/**
-      - '**/nativeInterop/**'
-      - build.gradle.kts
-      - libraries/pageboard-canvas/build.gradle.kts
-      - libraries/pageboard-handwriting-pencilkit/build.gradle.kts
-      - libraries/pageboard-handwriting-windows/build.gradle.kts
-      - libraries/pageboard-ink/build.gradle.kts
-      - libraries/pageboard-latex/build.gradle.kts
-      - libraries/pageboard-lecture/build.gradle.kts
-      - libraries/pageboard-pdf/build.gradle.kts
-      - libraries/pageboard-sync-iroh/build.gradle.kts
-      - build-logic/native/**
-      - build-logic/convention/src/main/kotlin/AndroidAbis*
-      - build-logic/convention/src/main/kotlin/AndroidNative*
-      - build-logic/convention/src/main/kotlin/AndroidRust*
-      - build-logic/convention/src/main/kotlin/JvmNatives*
-      - .github/workflows/native.yml
-      - .github/actions/native-caches/**
   schedule:
     - cron: '0 4 * * 1'
   workflow_dispatch:
@@ -112,7 +89,7 @@ jobs:
 
       - name: Build the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
-        run: ./gradlew buildDesktopNativeLibs -Ppageboard.desktop.platform=${{ matrix.platform }}
+        run: ./gradlew buildDesktopNativeLibs -Ppageboard.desktop.platform=${{ matrix.platform }} -Ppageboard.android.disabled=true
 
       - name: Save the JNI libraries
         if: steps.libraries.outputs.cache-hit != 'true'
@@ -145,7 +122,7 @@ jobs:
           TEST_JAVA_HOME: ${{ steps.intel-jdk.outputs.path }}
         run: >
           ./gradlew :pageboard-ink:jvmTest :pageboard-canvas:jvmTest :pageboard-latex:jvmTest :pageboard-pdf:jvmTest :pageboard-lecture:jvmTest :pageboard-sync-iroh:jvmTest
-          -Ppageboard.native.prebuilt=true ${TEST_JAVA_HOME:+-Ppageboard.test.javaHome=$TEST_JAVA_HOME -Ppageboard.pdfium.desktop=all}
+          -Ppageboard.native.prebuilt=true -Ppageboard.android.disabled=true ${TEST_JAVA_HOME:+-Ppageboard.test.javaHome=$TEST_JAVA_HOME -Ppageboard.pdfium.desktop=all}
 
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
@@ -271,7 +248,7 @@ jobs:
       - name: Test the native engines
         run: >
           ./gradlew :pageboard-ink:jvmTest :pageboard-canvas:jvmTest :pageboard-latex:jvmTest :pageboard-pdf:jvmTest :pageboard-lecture:jvmTest :pageboard-sync-iroh:jvmTest
-          -Ppageboard.native.prebuilt=true
+          -Ppageboard.native.prebuilt=true -Ppageboard.android.disabled=true
 
       - name: Keep the results of the tests
         if: failure()
@@ -304,7 +281,7 @@ jobs:
       - name: Assemble the jvm jars
         # prebuilt: use the libraries of the matrix; all: libpdfium of every desktop platform
         run: >
-          ./gradlew -Ppageboard.native.prebuilt=true -Ppageboard.pdfium.desktop=all
+          ./gradlew -Ppageboard.native.prebuilt=true -Ppageboard.pdfium.desktop=all -Ppageboard.android.disabled=true
           :pageboard-ink:jvmJar :pageboard-canvas:jvmJar :pageboard-latex:jvmJar :pageboard-pdf:jvmJar :pageboard-lecture:jvmJar
           :pageboard-sync-iroh:jvmJar
 

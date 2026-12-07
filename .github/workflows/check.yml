@@ -71,7 +71,7 @@ jobs:
       # open windows (WindowDecorTest), which a Linux runner has none for. The screenshot tests are left
       # to the workflow Screenshots, which verifies them in their reference environment
       - name: Tests
-        run: xvfb-run --auto-servernum ./gradlew --continue :build-logic:release:test jvmTest checkApiDependencies checkNoPrints -Ppageboard.screenshots.skip=true
+        run: xvfb-run --auto-servernum ./gradlew --continue :build-logic:release:test jvmTest checkApiDependencies checkNoPrints -Ppageboard.screenshots.skip=true -Ppageboard.android.disabled=true
       # The logs show the name of an exception only: its message is in these
       - name: Keep the results of the tests
         if: failure()
@@ -105,6 +105,9 @@ jobs:
           key: check
       - name: Public API and every platform
         run: ./gradlew --continue checkKotlinAbi compileKotlinIosSimulatorArm64
+      - name: Test the native engines on the iOS simulator
+        if: needs.changes.outputs.iosLink == 'true'
+        run: ./gradlew :pageboard-pdf:iosSimulatorArm64Test :pageboard-sync-iroh:iosSimulatorArm64Test
       # Without the link of the iOS application, the slow part, on a pull request that cannot break it:
       # its sources are compiled all the same
       - name: The libraries as another developer uses them
