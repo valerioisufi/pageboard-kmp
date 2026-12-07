@@ -124,6 +124,22 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/InMemoryChanne
 	public final fun pair ()Lkotlin/Pair;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/protocol/InMemoryMlsGroupService : io/github/valerioisufi/pageboard/sync/protocol/MlsGroupService {
+	public fun <init> (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;)V
+	public fun addMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsAddResult;
+	public fun close ()V
+	public fun createGroup ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun deleteGroup ([B)V
+	public fun encryptApplication ([B[B)[B
+	public fun exportSecret ([BLjava/lang/String;[BI)[B
+	public fun generateKeyPackage ()[B
+	public fun groupInfo ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun joinFromWelcome ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun processMessage ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed;
+	public fun removeMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+	public fun updateExtension ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/protocol/InMemoryNetwork {
 	public fun <init> ()V
 	public final fun transport (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/InMemoryTransport;
@@ -174,10 +190,15 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/InvitationKind
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKey {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey$Companion;
 	public final fun getCapability ()[B
 	public final fun getId ()Ljava/lang/String;
 	public final fun slot (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKey$Companion {
+	public final fun fromSecret ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKeyKt {
@@ -288,6 +309,126 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/MembershipKind
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsAddResult {
+	public fun <init> ([B[BLio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;)V
+	public final fun getCommit ()[B
+	public final fun getSummary ()Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public final fun getWelcome ()[B
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult {
+	public fun <init> ([BLio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;)V
+	public final fun getCommit ()[B
+	public final fun getSummary ()Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension {
+	public static final field CURRENT_SCHEMA_VERSION I
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension$Companion;
+	public fun <init> (ILio/github/valerioisufi/pageboard/sync/protocol/Membership;)V
+	public synthetic fun <init> (ILio/github/valerioisufi/pageboard/sync/protocol/Membership;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lio/github/valerioisufi/pageboard/sync/protocol/Membership;
+	public final fun copy (ILio/github/valerioisufi/pageboard/sync/protocol/Membership;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;ILio/github/valerioisufi/pageboard/sync/protocol/Membership;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;
+	public final fun encode ()[B
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMembership ()Lio/github/valerioisufi/pageboard/sync/protocol/Membership;
+	public final fun getSchemaVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension$Companion {
+	public final fun decode ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupExtension;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupMember {
+	public fun <init> ([B[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIdentity ()[B
+	public final fun getSignatureKey ()[B
+	public fun hashCode ()I
+}
+
+public abstract interface class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupService {
+	public abstract fun addMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsAddResult;
+	public static synthetic fun addMember$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsAddResult;
+	public abstract fun close ()V
+	public abstract fun createGroup ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public abstract fun deleteGroup ([B)V
+	public abstract fun encryptApplication ([B[B)[B
+	public abstract fun exportSecret ([BLjava/lang/String;[BI)[B
+	public static synthetic fun exportSecret$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[BLjava/lang/String;[BIILjava/lang/Object;)[B
+	public abstract fun generateKeyPackage ()[B
+	public abstract fun groupInfo ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public abstract fun joinFromWelcome ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public abstract fun processMessage ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed;
+	public static synthetic fun processMessage$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed;
+	public abstract fun removeMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+	public static synthetic fun removeMember$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+	public abstract fun updateExtension ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupService$DefaultImpls {
+	public static synthetic fun addMember$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsAddResult;
+	public static synthetic fun exportSecret$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[BLjava/lang/String;[BIILjava/lang/Object;)[B
+	public static synthetic fun processMessage$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed;
+	public static synthetic fun removeMember$default (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B[B[BILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupServiceKt {
+	public static final fun exportEpochKey (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B)Lio/github/valerioisufi/pageboard/sync/protocol/DocumentKey;
+	public static final fun exportMailboxKey (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B)Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey;
+	public static final fun exportMailboxSecret (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;[B)[B
+	public static final fun mlsGroupId (Ljava/lang/String;)[B
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary {
+	public fun <init> ([BJ[BLjava/util/List;Z)V
+	public final fun getActive ()Z
+	public final fun getEpoch ()J
+	public final fun getExtension ()[B
+	public final fun getGroupId ()[B
+	public final fun getMembers ()Ljava/util/List;
+}
+
+public abstract interface class io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed {
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed$Application : io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed {
+	public fun <init> ([B[BJ[B)V
+	public final fun getEpoch ()J
+	public final fun getPlaintext ()[B
+	public final fun getSenderIdentity ()[B
+	public final fun getSenderKey ()[B
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed$Commit : io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed {
+	public fun <init> (Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;Z)V
+	public final fun getSelfRemoved ()Z
+	public final fun getSummary ()Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed$IgnoredOwnMessage : io/github/valerioisufi/pageboard/sync/protocol/MlsProcessed {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed$IgnoredOwnMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/protocol/OperationProof {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/OperationProof$Companion;
 	public fun <init> ([B[B)V
@@ -320,6 +461,18 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/OperationSeal 
 	public fun <init> (Lio/github/valerioisufi/pageboard/sync/protocol/DocumentKey;)V
 	public final fun open (Lio/github/valerioisufi/pageboard/sync/protocol/SealedOperation;)Lio/github/valerioisufi/pageboard/sync/protocol/OperationProof;
 	public final fun seal (Ljava/lang/String;JLio/github/valerioisufi/pageboard/sync/protocol/OperationProof;)Lio/github/valerioisufi/pageboard/sync/protocol/SealedOperation;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/protocol/Permission : java/lang/Enum {
+	public static final field BRING_SHARED Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static final field CONFIRM_GIVERS Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static final field MANAGE_MEMBERS Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static final field PLACE_IN_SPACES Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static final field SHARE_INSIDE Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static final field WRITE_OPERATIONS Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
+	public static fun values ()[Lio/github/valerioisufi/pageboard/sync/protocol/Permission;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/Placement {
@@ -397,12 +550,15 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/Role : java/la
 	public static final field EDITOR Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public static final field OWNER Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public static final field READER Lio/github/valerioisufi/pageboard/sync/protocol/Role;
+	public final fun atLeast (Lio/github/valerioisufi/pageboard/sync/protocol/Role;)Z
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getPermissions ()Ljava/util/Set;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public static fun values ()[Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/Role$Companion {
+	public final fun higherOf (Lio/github/valerioisufi/pageboard/sync/protocol/Role;Lio/github/valerioisufi/pageboard/sync/protocol/Role;)Lio/github/valerioisufi/pageboard/sync/protocol/Role;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

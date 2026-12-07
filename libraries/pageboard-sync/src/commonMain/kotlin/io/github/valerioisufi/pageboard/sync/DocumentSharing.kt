@@ -4,15 +4,22 @@ import io.github.valerioisufi.pageboard.platform.currentTimeMillis
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
 import io.github.valerioisufi.pageboard.sync.protocol.Grant
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
+import io.github.valerioisufi.pageboard.sync.protocol.MlsGroupExtension
+import io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService
+import io.github.valerioisufi.pageboard.sync.protocol.MlsProcessed
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
+import io.github.valerioisufi.pageboard.sync.protocol.exportEpochKey
+import io.github.valerioisufi.pageboard.sync.protocol.exportMailboxSecret
+import io.github.valerioisufi.pageboard.sync.protocol.mlsGroupId
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,13 +61,31 @@ internal sealed interface TagMatch {
  * folder, `null` for its own sharing), the others left as they are; what they give together (the
  * role of a device, who may write an operation) is their union ([unionOf]).
  */
+/** Outcome of admitting a new member into an MLS-backed sharing group. */
+internal data class AdmitOutcome(
+    val state: SharingState,
+    val fromEpoch: Int,
+    val welcome: ByteArray,
+    val commit: ByteArray?
+)
+
+/** Outcome of processing an incoming MLS Commit for an existing sharing group. */
+internal sealed interface CommitOutcome {
+    data class Advanced(val state: SharingState) : CommitOutcome
+    data class Removed(val state: SharingState) : CommitOutcome
+    data object DuplicateOrStale : CommitOutcome
+    data object Rejected : CommitOutcome
+}
+
 internal class DocumentSharing(
     private val shared: SharedDocuments,
     val identity: DeviceIdentity,
     /** What the memberships kept here are of: documents, or shared folders (see [SpaceSharing]). */
-    private val kind: MembershipKind = MembershipKind.DOCUMENT
+    private val kind: MembershipKind = MembershipKind.DOCUMENT,
+    private val mls: MlsGroupService = InMemoryMlsGroupService(identity)
 ) {
     private val mutex = Mutex()
+    private val groupMutex = Mutex()
     private var cache: MutableMap<String, DocumentAccess>? = null
     private val joiningInvitations = mutableMapOf<String, Invitation>()
 
@@ -209,7 +234,7 @@ internal class DocumentSharing(
             } else {
                 accesses[documentId] = access
                 // Read only when no access lets this device write
-                val role = memberships?.values?.mapNotNull { it.memberOf(device)?.role }?.minByOrNull { it.ordinal }
+                val role = memberships?.values?.mapNotNull { it.memberOf(device)?.role }?.reduceOrNull(Role::higherOf)
                 shared.save(documentId, kept, readOnly = role == Role.READER)
             }
             true
@@ -222,7 +247,7 @@ internal class DocumentSharing(
         mutex.withLock {
             val access = accesses()[documentId] ?: return
             val kept = access.encode() ?: return
-            val role = opened[documentId]?.values?.mapNotNull { it.memberOf(device)?.role }?.minByOrNull { it.ordinal }
+            val role = opened[documentId]?.values?.mapNotNull { it.memberOf(device)?.role }?.reduceOrNull(Role::higherOf)
             shared.save(documentId, kept, readOnly = role == Role.READER)
         }
         changedFlow.tryEmit(documentId)
@@ -232,18 +257,34 @@ internal class DocumentSharing(
     // The owner
     // ==========================================================
 
+    /** Generates a fresh serialized MLS KeyPackage for joining an access. */
+    suspend fun generateKeyPackage(): ByteArray = mls.generateKeyPackage()
+
     /** Shares [documentId] (this device becomes its owner, keeping any former replica [formerReplica]), unless it is shared already. */
-    suspend fun share(documentId: String, formerReplica: String, name: String): SharingState = update(documentId, null) { state ->
-        if (state?.members != null) return@update state
-        val key = DocumentKey.generate()
+    suspend fun share(documentId: String, formerReplica: String, name: String): SharingState = groupMutex.withLock {
+        stateOf(documentId, null)?.takeIf { it.members != null }?.let { return@withLock it }
         val previous = formerReplica.takeIf { it.isNotEmpty() && !Replica.isDerived(it) }.orEmpty()
-        val membership = Membership(documentId, owner = device, members = listOf(Member(device, previous, name, Role.OWNER)), keyHash = key.hash, kind = kind)
-        SharingState(
+        val draft = Membership(
+            documentId,
+            owner = device,
+            members = listOf(Member(device, previous, name, Role.OWNER)),
+            keyHash = "",
+            kind = kind
+        )
+        val gid = mlsGroupId(documentId)
+        if (mls.groupInfo(gid) != null) mls.deleteGroup(gid)
+        mls.createGroup(gid, MlsGroupExtension(membership = draft).encode())
+        val key = mls.exportEpochKey(gid)
+        val mailboxSecret = mls.exportMailboxSecret(gid)
+        val membership = draft.copy(keyHash = key.hash)
+        val created = SharingState(
             keys = listOf(EpochKey(1, key.encode())),
+            mailboxSecrets = mapOf(1 to encodeBase64Url(mailboxSecret)),
             owner = device,
             membership = membership.signedBy(identity)
         )
-    }!!
+        update(documentId, null) { state -> if (state?.members != null) state else created }!!
+    }
 
     /** A new invitation to [documentId] (this device is its owner): devices joining as [role], approved first when [approval]. */
     suspend fun invite(documentId: String, role: Role, approval: Boolean): InvitationGrant? {
@@ -257,16 +298,51 @@ internal class DocumentSharing(
         update(documentId, null) { state -> state?.copy(invitations = state.invitations.filter { it.id != grantId }) }
     }
 
-    /** Admits the device [newDevice] (named [name]) as [role]: the membership signed again. */
-    suspend fun admit(documentId: String, newDevice: String, name: String, role: Role): SharingState? = ownerChange(documentId) { membership ->
+    /** Admits the device [newDevice] (named [name]) as [role] using its MLS [keyPackage], advancing the epoch. */
+    suspend fun admit(
+        documentId: String,
+        newDevice: String,
+        name: String,
+        role: Role,
+        keyPackage: ByteArray
+    ): AdmitOutcome? = groupMutex.withLock {
+        if (keyPackage.isEmpty() || newDevice == device) return@withLock null
+        var state = stateOf(documentId, null) ?: return@withLock null
+        var membership = state.members?.takeIf { state.owner == device && state.space == null && !it.ended } ?: return@withLock null
+        val gid = mlsGroupId(documentId)
+        val info = mls.groupInfo(gid) ?: return@withLock null
+        val newDeviceId = newDevice.encodeToByteArray()
+        if (info.members.any { it.identity.contentEquals(newDeviceId) }) {
+            val interimDraft = membership.copy(
+                version = membership.version + 1,
+                epoch = membership.epoch + 1,
+                members = membership.members.filter { it.device != newDevice },
+                keyHash = ""
+            )
+            val removed = mls.removeMember(gid, newDeviceId, MlsGroupExtension(membership = interimDraft).encode())
+            state = applyOwnerMlsTransition(documentId, state, interimDraft, removed.commit) ?: return@withLock null
+            membership = state.members ?: return@withLock null
+        }
         val previousReplica = (membership.members + membership.removed)
             .lastOrNull { it.device == newDevice && it.replica.isNotEmpty() && !Replica.isDerived(it.replica) }
             ?.replica
             .orEmpty()
-        membership.copy(
-            members = membership.members.filter { it.device != newDevice } + Member(newDevice, previousReplica, name, role.takeIf { it != Role.OWNER } ?: Role.EDITOR),
-            removed = membership.removed.filter { it.device != newDevice }
+        val effectiveRole = role.takeIf { it != Role.OWNER } ?: Role.EDITOR
+        val fromEpoch = state.epoch
+        val nextDraft = membership.copy(
+            version = membership.version + 1,
+            epoch = membership.epoch + 1,
+            members = membership.members.filter { it.device != newDevice } + Member(newDevice, previousReplica, name, effectiveRole),
+            removed = membership.removed.filter { it.device != newDevice },
+            keyHash = ""
         )
+        val added = try {
+            mls.addMember(gid, keyPackage, MlsGroupExtension(membership = nextDraft).encode())
+        } catch (_: Exception) {
+            return@withLock null
+        }
+        val nextState = applyOwnerMlsTransition(documentId, state, nextDraft, added.commit) ?: return@withLock null
+        AdmitOutcome(nextState, fromEpoch, added.welcome, added.commit)
     }
 
     /**
@@ -279,8 +355,8 @@ internal class DocumentSharing(
         role: Role,
         derivedLastSequence: Long,
         formerLastSequence: Long
-    ): SharingState? = ownerChange(documentId) { membership ->
-        if (role == Role.OWNER || target == device) return@ownerChange null
+    ): SharingState? = ownerMlsChange(documentId) { membership ->
+        if (role == Role.OWNER || target == device) return@ownerMlsChange null
         membership.copy(
             members = membership.members.map {
                 if (it.device != target) {
@@ -304,7 +380,7 @@ internal class DocumentSharing(
      * capability keeps what it did with it up to its last operation this device has
      * ([lastSequences], by replica: see [Grant.upTo]).
      */
-    suspend fun setGrants(documentId: String, grants: List<Grant>, lastSequences: Map<String, Long>): SharingState? = ownerChange(documentId) { membership ->
+    suspend fun setGrants(documentId: String, grants: List<Grant>, lastSequences: Map<String, Long>): SharingState? = ownerMlsChange(documentId) { membership ->
         membership.copy(grants = grants).keepingGrantsOf(membership) { lastSequences[it] ?: 0L }
     }
 
@@ -312,8 +388,8 @@ internal class DocumentSharing(
      * Names [ref] among the shared folders the item of [documentId] is in (this device is the owner
      * of its own sharing, see [Membership.spaces]): in place of the one of the same folder.
      */
-    suspend fun nameSpace(documentId: String, ref: SpaceRef): SharingState? = ownerChange(documentId) { membership ->
-        if (ref in membership.spaces) return@ownerChange null
+    suspend fun nameSpace(documentId: String, ref: SpaceRef): SharingState? = ownerMlsChange(documentId) { membership ->
+        if (ref in membership.spaces) return@ownerMlsChange null
         membership.copy(spaces = membership.spaces.filter { it.space != ref.space } + ref)
     }
 
@@ -358,45 +434,113 @@ internal class DocumentSharing(
      * under any former replica, refused) and makes a new key ([Membership.epoch]): it cannot follow
      * the document anymore.
      */
-    suspend fun remove(documentId: String, target: String, derivedLastSequence: Long, formerLastSequence: Long): SharingState? {
-        val newKey = DocumentKey.generate().encode()
-        return ownerChange(documentId, newKey) { membership ->
-            val member = membership.memberOf(target) ?: return@ownerChange null
-            if (target == device) return@ownerChange null
+    suspend fun remove(documentId: String, target: String, derivedLastSequence: Long, formerLastSequence: Long): SharingState? =
+        ownerMlsChange(documentId, removedTarget = target) { membership ->
+            val member = membership.memberOf(target) ?: return@ownerMlsChange null
+            if (target == device) return@ownerMlsChange null
             val hasFormer = member.replica.isNotEmpty() && !Replica.isDerived(member.replica)
             val removedMember = member.copy(
                 writesUpTo = if (hasFormer) formerLastSequence else null,
                 deviceWritesUpTo = derivedLastSequence
             )
             membership.copy(
-                epoch = membership.epoch + 1,
                 members = membership.members - member,
                 removed = membership.removed + removedMember
             ).keepingGrantsOf(membership) { replica ->
                 if (Replica.isDerived(replica)) derivedLastSequence else formerLastSequence
             }
         }
-    }
 
     /** Ends the sharing of [documentId] for every device (each one keeps its copy). */
-    suspend fun end(documentId: String): SharingState? = ownerChange(documentId) { it.copy(ended = true) }
+    suspend fun end(documentId: String): SharingState? = ownerMlsChange(documentId) { it.copy(ended = true) }
 
-    /** A change of the membership of the own sharing of [documentId] by its owner, signed: [newKey] for the new epoch it makes. */
-    private suspend fun ownerChange(documentId: String, newKey: String? = null, transform: (Membership) -> Membership?): SharingState? {
-        var changed = false
-        val state = update(documentId, null) { state ->
-            // The membership of a document of a shared folder is the folder's: changed there only
-            val membership = state?.members?.takeIf { state.owner == device && state.space == null } ?: return@update state
-            val changedMembership = transform(membership)?.copy(version = membership.version + 1) ?: return@update state
-            val keys = if (changedMembership.epoch > state.epoch && newKey != null) state.keys + EpochKey(changedMembership.epoch, newKey) else state.keys
-            // The key of its epoch named (a membership of before gets it at its first change)
-            val key = keys.lastOrNull { it.epoch == changedMembership.epoch }?.key?.let(DocumentKey::decode)
-            val next = changedMembership.copy(keyHash = key?.hash ?: changedMembership.keyHash)
-            changed = true
-            state.copy(membership = next.signedBy(identity), keys = keys)
+    /** A change of the membership of the own sharing of [documentId] by its owner via MLS commit and signed membership. */
+    private suspend fun ownerMlsChange(
+        documentId: String,
+        removedTarget: String? = null,
+        transform: (Membership) -> Membership?
+    ): SharingState? = groupMutex.withLock {
+        val state = stateOf(documentId, null) ?: return@withLock null
+        val membership = state.members?.takeIf { state.owner == device && state.space == null } ?: return@withLock null
+        val transformed = transform(membership) ?: return@withLock null
+        val gid = mlsGroupId(documentId)
+        val info = mls.groupInfo(gid)
+        if (info == null) {
+            if (state.mailboxSecrets.isNotEmpty()) return@withLock null
+            // Legacy pre-MLS state without MLS group state (used by pre-MLS migration tests)
+            val newEpoch = if (removedTarget != null) membership.epoch + 1 else membership.epoch
+            val newDocKey = if (removedTarget != null) DocumentKey.generate() else null
+            val nextKeys = if (newDocKey != null) state.keys + EpochKey(newEpoch, newDocKey.encode()) else state.keys
+            val activeKey = nextKeys.lastOrNull { it.epoch == newEpoch }?.documentKey
+            val signedLegacy = transformed.copy(
+                version = membership.version + 1,
+                epoch = newEpoch,
+                keyHash = activeKey?.hash ?: transformed.keyHash
+            ).signedBy(identity)
+            var saved = false
+            val stored = update(documentId, null) { cur ->
+                if (cur == null || cur.owner != device || cur.space != null) return@update cur
+                saved = true
+                cur.copy(membership = signedLegacy, keys = nextKeys)
+            }
+            return@withLock stored.takeIf { saved }
         }
-        return state.takeIf { changed }
+        val nextDraft = transformed.copy(
+            version = membership.version + 1,
+            epoch = membership.epoch + 1,
+            keyHash = ""
+        )
+        val extBytes = MlsGroupExtension(membership = nextDraft).encode()
+        val targetBytes = removedTarget?.encodeToByteArray()
+        val commit = if (targetBytes != null && info.members.any { it.identity.contentEquals(targetBytes) }) {
+            mls.removeMember(gid, targetBytes, extBytes).commit
+        } else {
+            mls.updateExtension(gid, extBytes).commit
+        }
+        applyOwnerMlsTransition(documentId, state, nextDraft, commit)
     }
+
+    private suspend fun applyOwnerMlsTransition(
+        documentId: String,
+        previous: SharingState,
+        draft: Membership,
+        commit: ByteArray?
+    ): SharingState? {
+        val gid = mlsGroupId(documentId)
+        val key = mls.exportEpochKey(gid)
+        val secret = mls.exportMailboxSecret(gid)
+        val nextMembership = draft.copy(keyHash = key.hash)
+        val signed = nextMembership.signedBy(identity)
+        val prevEpoch = previous.epoch
+        val hadOtherMember = previous.members?.members?.any { it.device != device } == true
+        val updatedCommits = if (commit != null && hadOtherMember) {
+            trimCommits(previous.commits + (prevEpoch to SavedCommit(encodeBase64Url(commit), signed)))
+        } else {
+            previous.commits
+        }
+        val nextKeys = previous.keys.filter { it.epoch != nextMembership.epoch } + EpochKey(nextMembership.epoch, key.encode())
+        val nextSecrets = trimSecrets(previous.mailboxSecrets + (nextMembership.epoch to encodeBase64Url(secret)))
+        var saved = false
+        val stored = update(documentId, null) { state ->
+            if (state == null || state.owner != device || state.space != null) return@update state
+            saved = true
+            state.copy(
+                membership = signed,
+                keys = nextKeys,
+                mailboxSecrets = nextSecrets,
+                commits = updatedCommits
+            )
+        }
+        return stored.takeIf { saved }
+    }
+
+    private fun trimCommits(map: Map<Int, SavedCommit>): Map<Int, SavedCommit> =
+        if (map.size <= MAX_COMMIT_HISTORY) map
+        else map.entries.sortedByDescending { it.key }.take(MAX_COMMIT_HISTORY).associate { it.key to it.value }
+
+    private fun trimSecrets(map: Map<Int, String>): Map<Int, String> =
+        if (map.size <= MAX_COMMIT_HISTORY) map
+        else map.entries.sortedByDescending { it.key }.take(MAX_COMMIT_HISTORY).associate { it.key to it.value }
 
     // ==========================================================
     // Received
@@ -408,28 +552,11 @@ internal class DocumentSharing(
         update(documentId, via) { state ->
             val membership = signed.open(state?.owner ?: return@update state) ?: return@update state
             if (!isOf(membership, documentId, state) || membership.version <= (state.members?.version ?: 0)) return@update state
+            if (via == null && membership.epoch > state.epoch && !membership.ended && membership.memberOf(device) != null && state.mailboxSecrets.isNotEmpty()) {
+                return@update state
+            }
             adopted = membership
             state.copy(membership = signed)
-        }
-        return adopted
-    }
-
-    /**
-     * Keeps the key of [epoch] of the own sharing of [documentId] (given by a member: up to the
-     * epoch of the membership); when the membership names its key ([Membership.keyHash]), that one
-     * only. The keys of an access through a shared folder come from the folder.
-     */
-    suspend fun adoptKey(documentId: String, via: String?, epoch: Int, key: String): Boolean {
-        if (via != null) return false
-        var adopted = false
-        update(documentId, null) { state ->
-            val decoded = DocumentKey.decode(key)
-            if (state == null || state.space != null || decoded == null || state.keys.any { it.epoch == epoch }) return@update state
-            val members = state.members
-            if (epoch > (members?.epoch ?: 0)) return@update state
-            if (members != null && members.keyHash.isNotEmpty() && (epoch != members.epoch || decoded.hash != members.keyHash)) return@update state
-            adopted = true
-            state.copy(keys = state.keys + EpochKey(epoch, key))
         }
         return adopted
     }
@@ -440,13 +567,109 @@ internal class DocumentSharing(
         update(invitation.documentId, null) { state -> if (state?.members != null) state else SharingState(joining = invitation.toLink()) }
     }
 
-    /** The owner [owner] admitted this device to the own sharing of [documentId]: its key and the membership. */
-    suspend fun admitted(documentId: String, owner: String, epoch: Int, key: String, signed: SignedMembership): Membership? {
-        val membership = signed.open(owner)?.takeIf { it.documentId == documentId && it.kind == kind && it.memberOf(device) != null } ?: return null
-        if (DocumentKey.decode(key) == null) return null
+    /** The owner [owner] admitted this device via an MLS [welcome] and signed [signed] membership. */
+    suspend fun admittedFromWelcome(
+        documentId: String,
+        owner: String,
+        welcome: ByteArray,
+        signed: SignedMembership
+    ): Membership? = groupMutex.withLock {
+        val membership = signed.open(owner)?.takeIf {
+            it.documentId == documentId && it.kind == kind && it.memberOf(device) != null
+        } ?: return@withLock null
+        val gid = mlsGroupId(documentId)
+        if (mls.groupInfo(gid) != null) mls.deleteGroup(gid)
+        val summary = try {
+            mls.joinFromWelcome(welcome)
+        } catch (_: Exception) {
+            return@withLock null
+        }
+        if (!summary.groupId.contentEquals(gid)) {
+            mls.deleteGroup(summary.groupId)
+            return@withLock null
+        }
+        val ext = MlsGroupExtension.decode(summary.extension)
+        if (ext == null || ext.membership != membership.copy(keyHash = "")) {
+            mls.deleteGroup(gid)
+            return@withLock null
+        }
+        val key = mls.exportEpochKey(gid)
+        val secret = mls.exportMailboxSecret(gid)
+        if (membership.keyHash.isNotEmpty() && key.hash != membership.keyHash) {
+            mls.deleteGroup(gid)
+            return@withLock null
+        }
         mutex.withLock { joiningInvitations.remove(documentId) }
-        update(documentId, null) { SharingState(keys = listOf(EpochKey(epoch, key)), owner = owner, membership = signed) }
-        return membership
+        update(documentId, null) {
+            SharingState(
+                keys = listOf(EpochKey(membership.epoch, key.encode())),
+                mailboxSecrets = mapOf(membership.epoch to encodeBase64Url(secret)),
+                owner = owner,
+                membership = signed
+            )
+        }
+        membership
+    }
+
+    /** Applies an owner-issued MLS [commit] advancing from [fromEpoch] with signed [signed] membership. */
+    suspend fun applyMlsCommit(
+        documentId: String,
+        via: String?,
+        fromEpoch: Int,
+        commit: ByteArray,
+        signed: SignedMembership
+    ): CommitOutcome = groupMutex.withLock {
+        if (via != null) return@withLock CommitOutcome.Rejected
+        val state = stateOf(documentId, null) ?: return@withLock CommitOutcome.Rejected
+        val signedMembership = signed.open(state.owner) ?: return@withLock CommitOutcome.Rejected
+        if (!isOf(signedMembership, documentId, state)) return@withLock CommitOutcome.Rejected
+        if (fromEpoch != state.epoch || signedMembership.epoch != fromEpoch + 1) {
+            return@withLock if (fromEpoch < state.epoch || signedMembership.epoch > state.epoch + 1) {
+                CommitOutcome.DuplicateOrStale
+            } else {
+                CommitOutcome.Rejected
+            }
+        }
+        val gid = mlsGroupId(documentId)
+        if (mls.groupInfo(gid) == null) return@withLock CommitOutcome.Rejected
+        val processed = try {
+            mls.processMessage(gid, commit, expectedCommitter = state.owner.encodeToByteArray())
+        } catch (_: Exception) {
+            return@withLock CommitOutcome.Rejected
+        }
+        when (processed) {
+            is MlsProcessed.Commit -> {
+                if (processed.selfRemoved) {
+                    if (signedMembership.memberOf(device) != null && !signedMembership.ended) {
+                        return@withLock CommitOutcome.Rejected
+                    }
+                    mls.deleteGroup(gid)
+                    val nextState = update(documentId, null) { it?.copy(membership = signed) } ?: return@withLock CommitOutcome.Rejected
+                    return@withLock CommitOutcome.Removed(nextState)
+                }
+                val ext = MlsGroupExtension.decode(processed.summary.extension)
+                if (ext == null || ext.membership != signedMembership.copy(keyHash = "")) {
+                    return@withLock CommitOutcome.Rejected
+                }
+                val key = mls.exportEpochKey(gid)
+                val secret = mls.exportMailboxSecret(gid)
+                if (signedMembership.keyHash.isNotEmpty() && key.hash != signedMembership.keyHash) {
+                    return@withLock CommitOutcome.Rejected
+                }
+                val nextState = update(documentId, null) { current ->
+                    if (current == null || current.epoch != fromEpoch) return@update current
+                    current.copy(
+                        membership = signed,
+                        keys = current.keys.filter { it.epoch != signedMembership.epoch } + EpochKey(signedMembership.epoch, key.encode()),
+                        mailboxSecrets = trimSecrets(current.mailboxSecrets + (signedMembership.epoch to encodeBase64Url(secret))),
+                        commits = trimCommits(current.commits + (fromEpoch to SavedCommit(encodeBase64Url(commit), signed)))
+                    )
+                } ?: return@withLock CommitOutcome.DuplicateOrStale
+                CommitOutcome.Advanced(nextState)
+            }
+            MlsProcessed.IgnoredOwnMessage -> CommitOutcome.DuplicateOrStale
+            is MlsProcessed.Application -> CommitOutcome.Rejected
+        }
     }
 
     /**
@@ -471,8 +694,16 @@ internal class DocumentSharing(
 
     /** This device does not reach [documentId] through [via] anymore (it left, was removed, the sharing ended, the document left the folder). */
     suspend fun forget(documentId: String, via: String?) {
-        if (via == null) mutex.withLock { joiningInvitations.remove(documentId) }
-        update(documentId, via) { null }
+        if (via == null) {
+            groupMutex.withLock {
+                mutex.withLock { joiningInvitations.remove(documentId) }
+                val gid = mlsGroupId(documentId)
+                if (mls.groupInfo(gid) != null) mls.deleteGroup(gid)
+                update(documentId, null) { null }
+            }
+        } else {
+            update(documentId, via) { null }
+        }
     }
 
     /** This device does not share [documentId] anymore, through any access. */
@@ -558,4 +789,8 @@ internal class DocumentSharing(
 
     private fun merge(a: Map<String, Long>, b: Map<String, Long>): Map<String, Long> =
         (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0L, b[it] ?: 0L) }
+
+    private companion object {
+        const val MAX_COMMIT_HISTORY: Int = 32
+    }
 }

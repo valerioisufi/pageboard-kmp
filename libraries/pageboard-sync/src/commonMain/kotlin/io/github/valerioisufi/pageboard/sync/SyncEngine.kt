@@ -27,14 +27,18 @@ import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceAddress
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
 import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
+import io.github.valerioisufi.pageboard.sync.protocol.MailboxKey
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
+import io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.OperationSeal
 import io.github.valerioisufi.pageboard.sync.protocol.PROTOCOL_VERSION
+import io.github.valerioisufi.pageboard.sync.protocol.Permission
 import io.github.valerioisufi.pageboard.sync.protocol.WireHello
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
 import io.github.valerioisufi.pageboard.sync.protocol.SpaceRef
@@ -57,6 +61,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -72,10 +77,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
@@ -164,12 +171,14 @@ public class SyncEngine(
     private val receivedFolder: suspend () -> String? = { null },
     private val addressBook: AddressBook = InMemoryAddressBook(),
     private val spaces: SpaceLibrary? = null,
-    mailboxCursors: MailboxCursors = InMemoryMailboxCursors()
+    mailboxCursors: MailboxCursors = InMemoryMailboxCursors(),
+    mls: MlsGroupService = InMemoryMlsGroupService(identity),
+    private val diagnostics: SyncDiagnostics = SyncDiagnostics.NONE
 ) {
-    private val sharing = DocumentSharing(shared, identity)
+    private val sharing = DocumentSharing(shared, identity, mls = mls)
 
     /** The sharing of the shared folders and of their documents (see `docs/plans/shared-folders.md`), when the application keeps spaces. */
-    private val spaceSharing = spaces?.let { SpaceSharing(it, identity, sharing) }
+    private val spaceSharing = spaces?.let { SpaceSharing(it, identity, sharing, mls = mls) }
 
     /**
      * What this device takes from the others, whatever brings it: the checks of the operations, of
@@ -228,10 +237,8 @@ public class SyncEngine(
             linksOf(documentId).filter { it.authorized && !it.space }.forEach { it.send(message) }
         }
 
-        override suspend fun connectedDevices(sharingId: String, space: Boolean): Set<String> = mutex.withLock {
-            links.filter { it.documentId == sharingId && it.authorized && !it.closed && it.space == space && it.via == null }
-                .mapNotNullTo(HashSet()) { it.peerHello?.device }
-        }
+        override suspend fun connectedDevices(sharingId: String, space: Boolean): Set<String> =
+            connections.connectedDevices(sharingId, space)
 
         override suspend fun isAnchored(documentId: String, via: String?, membership: Membership, owner: String, placement: Placement?): Boolean =
             this@SyncEngine.isAnchored(documentId, via, membership, owner, placement)
@@ -327,7 +334,9 @@ public class SyncEngine(
     private val partialLock = Mutex()
     private val mutex = Mutex()
     private val syncs = mutableMapOf<String, DocumentSync>()
-    private val links = mutableSetOf<Link>()
+    private val connections = ConnectionManager<Link>()
+    private val presenceRelay = PresenceRelay(WHOLE_PRESENCE_MS)
+    private val resourceUploads = Semaphore(MAX_RESOURCE_UPLOADS)
     private val connected = MutableStateFlow<List<Peer>>(emptyList())
 
     /** The devices connected (members of the document of the connection), with the document each one works on. */
@@ -415,16 +424,11 @@ public class SyncEngine(
         }
     }
 
-    /** The last presence of every device on every document, and the connection it came from. */
-    private val lastPresences = mutableMapOf<Pair<String, String>, Pair<Presence, Link>>()
-    private val presenceState = MutableStateFlow<List<Presence>>(emptyList())
-    private var presenceSequence = 0L
-
     /**
      * Where the other devices are on the documents (see [Presence]); a device that stops sending
      * its presence for a while is gone (see [Presence.receivedAt]).
      */
-    public val presences: StateFlow<List<Presence>> = presenceState.asStateFlow()
+    public val presences: StateFlow<List<Presence>> = presenceRelay.presences
 
     /** The replica of this device (verified bound to [identity]). */
     private var ownReplica: String? = null
@@ -448,50 +452,11 @@ public class SyncEngine(
         return candidates.firstOrNull { it in vector } ?: candidates.first()
     }
 
-    /** What was sent of the presence on every document (see [updatePresence]). */
-    private class SentPresence(
-        var stroke: Long = 0,
-        var inputs: Int = 0,
-        var text: TextData? = null,
-        var selectionIds: List<String>? = null,
-        var wholeAt: Long = 0
-    )
-
-    private val sentPresences = mutableMapOf<String, SentPresence>()
-
-    /**
-     * Tells the devices working on the document of [presence] where this one is. Of the stroke
-     * being drawn only the inputs not sent yet travel, the text written and the elements selected
-     * only when they change; all of it now and then (for the devices arrived meanwhile).
-     */
     public suspend fun updatePresence(presence: Presence) {
         markWorkedOn(presence.documentId)
         val replica = replica()
-        val (message, targets) = mutex.withLock {
-            val now = currentTimeMillis()
-            presenceSequence = maxOf(presenceSequence + 1, now)
-            val sent = sentPresences.getOrPut(presence.documentId) { SentPresence() }
-            val whole = now - sent.wholeAt >= WHOLE_PRESENCE_MS
-            if (whole) sent.wholeAt = now
-            val inputs = presence.inkInputs
-            val from = if (!whole && presence.stroke != 0L && presence.stroke == sent.stroke && inputs >= sent.inputs) sent.inputs else 0
-            val textKept = !whole && presence.text != null && presence.text == sent.text
-            val selectionIds = presence.selection?.ids
-            val selectionKept = !whole && selectionIds != null && selectionIds == sent.selectionIds
-            sent.stroke = presence.stroke
-            sent.inputs = inputs
-            sent.text = presence.text
-            sent.selectionIds = selectionIds
-            val part = presence.copy(
-                ink = presence.ink.subList(from * Presence.INK_VALUES, presence.ink.size).toList(),
-                text = presence.text.takeUnless { textKept },
-                selection = presence.selection?.let { if (selectionKept) it.copy(ids = emptyList()) else it },
-                replica = replica,
-                name = deviceName(),
-                sequence = presenceSequence
-            )
-            PresenceContent(part, from, textKept, selectionKept) to links.filter { it.documentId == presence.documentId && it.authorized }
-        }
+        val message = presenceRelay.prepareOutgoing(presence.documentId, replica, deviceName(), presence)
+        val targets = connections.filter { it.documentId == presence.documentId && it.authorized }
         if (targets.isEmpty()) return
         // Signed by this device, so that the devices it reaches through others know who made it
         val content = SyncCodec.encodePresence(message)
@@ -610,7 +575,7 @@ public class SyncEngine(
      * connections open now; a connection closed takes its changes with it, and they come again.
      */
     public suspend fun waitingOf(itemId: String): List<WaitingChanges> {
-        val held = mutex.withLock { links.filter { it.documentId == itemId && !it.closed }.map { it.space to it.waitingCount } }
+        val held = connections.filter { it.documentId == itemId && !it.closed }.map { it.space to it.waitingCount }
         // The same change may wait on two connections: counted once, where the most wait
         val counts = HashMap<Pair<Boolean, String>, Int>()
         for ((space, waiting) in held) for ((replica, count) in waiting) counts[space to replica] = maxOf(counts[space to replica] ?: 0, count)
@@ -971,7 +936,9 @@ public class SyncEngine(
             if (match is TagMatch.Joining) return@launch
             val localHello = WireHello(tag = match.key.tag)
             channel.send(localHello.encode())
-            if (localHello.negotiate(open) == null) {
+            val negotiated = localHello.negotiate(open)
+            diagnostics.onHandshake(match.documentId, match.via, negotiated ?: PROTOCOL_VERSION, negotiated != null)
+            if (negotiated == null) {
                 otherVersion.value = true
                 return@launch
             }
@@ -999,7 +966,9 @@ public class SyncEngine(
             channel.send(localHello.encode())
             val remoteHello = receiveLive(channel, WireHello.MAX_SIZE)?.let(WireHello::decode) ?: return@launch
             if (remoteHello.tag != key.tag) return@launch
-            if (localHello.negotiate(remoteHello) == null) {
+            val negotiated = localHello.negotiate(remoteHello)
+            diagnostics.onHandshake(documentId, match.via, negotiated ?: PROTOCOL_VERSION, negotiated != null)
+            if (negotiated == null) {
                 otherVersion.value = true
                 return@launch
             }
@@ -1019,9 +988,8 @@ public class SyncEngine(
      * What the connection with the device [device] about [documentId] goes through now, `null`
      * when they are not connected.
      */
-    public suspend fun routeOf(documentId: String, device: String): Route? = mutex.withLock {
-        links.firstOrNull { it.documentId == documentId && it.authorized && it.peer?.device == device }?.channel?.route
-    }
+    public suspend fun routeOf(documentId: String, device: String): Route? =
+        connections.firstOrNull { it.documentId == documentId && it.authorized && it.peer?.device == device }?.channel?.route
 
     /** What the connection of [tag] is about, and the sharing it is decided by: a document's, or a shared folder's. */
     private suspend fun matchOf(tag: String): Pair<TagMatch, DocumentSharing>? {
@@ -1034,9 +1002,13 @@ public class SyncEngine(
     private suspend fun sharingOf(id: String): DocumentSharing =
         spaceSharing?.spaces?.takeIf { it.stateOf(id) != null } ?: sharing
 
+    /** Current mailbox key derived from [id]'s active MLS epoch (or fallback document key). */
+    internal suspend fun mailboxKeyOf(id: String): MailboxKey? =
+        sharingOf(id).stateOf(id, null)?.let { it.mailboxForEpoch(it.epoch) }
+
     /** Closes every connection. */
     public suspend fun stop() {
-        mutex.withLock { links.toList() }.forEach { it.channel.close() }
+        connections.all().forEach { it.channel.close() }
     }
 
     // ==========================================================
@@ -1142,7 +1114,7 @@ public class SyncEngine(
         documents.close(sync.open)
     }
 
-    private suspend fun linksOf(documentId: String): List<Link> = mutex.withLock { links.filter { it.documentId == documentId } }
+    private suspend fun linksOf(documentId: String): List<Link> = connections.ofDocument(documentId)
 
     /**
      * Says what this device has of the document of [sync] (its version vector) on its connections
@@ -1165,14 +1137,24 @@ public class SyncEngine(
     // ==========================================================
 
     /** A connection about the document of [match] (a key of it, or an invitation), [opened] by this device or by the other one. */
-    private inner class Link(val channel: SyncChannel, val match: TagMatch, val opened: Boolean, val access: DocumentSharing = sharing) {
-        val documentId: String get() = match.documentId
+    private inner class Link(
+        val channel: SyncChannel,
+        val match: TagMatch,
+        override val opened: Boolean,
+        val access: DocumentSharing = sharing
+    ) : ManagedConnection {
+        override val documentId: String get() = match.documentId
 
         /** A connection about a shared folder ([documentId] its space): its catalog travels, not a document. */
-        val space: Boolean get() = access !== sharing
+        override val space: Boolean get() = access !== sharing
 
         /** The access of the document it is about: the shared folder it goes through, `null` for the document's own sharing (see [DocumentAccess]). */
-        val via: String? get() = match.via
+        override val via: String? get() = match.via
+
+        override val peerDevice: String? get() = peerHello?.device
+
+        /** Highest epoch known to have been reached or sent to the peer on this link. */
+        var peerEpoch: Int = 0
 
         /** The changes of the catalog received and not applied yet (waiting for the ones before, or for the membership). */
         val catalogPending = mutableListOf<Pair<CatalogOperation, OperationProof>>()
@@ -1203,7 +1185,7 @@ public class SyncEngine(
         var idleCheck: Job? = null
 
         /** The connection is over (see [detach]). */
-        var closed = false
+        override var closed = false
         val tag: String get() = match.key.tag
         var sync: DocumentSync? = null
         var peer: Peer? = null
@@ -1213,7 +1195,7 @@ public class SyncEngine(
         val nonce: ByteArray = CryptographyRandom.nextBytes(NONCE_SIZE)
 
         /** The other device is a member, its identity proven: the document is exchanged. */
-        var authorized = false
+        override var authorized = false
 
         /** The device of this connection waits for the owner to approve it (see [joinRequests]). */
         var request: JoinRequest? = null
@@ -1222,14 +1204,20 @@ public class SyncEngine(
         var waitingMembership = false
 
         /** When the last frame came (it says the connection is alive). */
-        var receivedAt = currentTimeMillis()
+        override var receivedAt = currentTimeMillis()
 
-        /** What to send, in order. */
-        val outbox = Channel<Outgoing>(Channel.UNLIMITED)
+        /** What to send, in order (bounded backpressure). */
+        val outbox = Channel<Outgoing>(OUTBOX_CAPACITY)
+
+        /** Ephemeral presence frames queued separately with drop-oldest semantics. */
+        val presenceOutbox = presenceRelay.newChannel()
+
+        /** Queued resource chunk requests streamed concurrently under [resourceUploads]. */
+        val resourceRequests = Channel<ResourceAsk>(Channel.UNLIMITED)
 
         /**
          * The connection closes soon (see [closeSoon]): what was queued goes, nothing more is queued.
-         * A device removed from the access is told, and given nothing after: not the new key of the
+         * A device removed from the access is told, and given nothing after: not the new epoch of the
          * access (an application of its own would keep it and follow the document), nor the changes.
          */
         var closing = false
@@ -1241,16 +1229,38 @@ public class SyncEngine(
         val seal = OperationSeal(match.key)
 
         suspend fun send(message: SyncMessage) {
-            if (!closing) outbox.send(OutgoingMessage(message))
+            if (closing || closed) return
+            if (message is PresenceMessage) {
+                presenceOutbox.trySend(message)
+            } else {
+                try {
+                    outbox.send(OutgoingMessage(message))
+                } catch (_: ClosedSendChannelException) {
+                }
+            }
         }
 
         fun trySend(message: SyncMessage) {
-            if (!closing) outbox.trySend(OutgoingMessage(message))
+            if (closing || closed) return
+            if (message is PresenceMessage) {
+                presenceOutbox.trySend(message)
+            } else {
+                outbox.trySend(OutgoingMessage(message))
+            }
         }
 
-        /** Sends [operations] applied here (sealed as they are sent). */
+        /** Sends [operations] applied here non-blockingly from observer callbacks. */
         fun sendOperations(operations: List<Operation>) {
-            if (!closing) outbox.trySend(OutgoingOperations(operations))
+            if (!closing && !closed) outbox.trySend(OutgoingOperations(operations))
+        }
+
+        /** Sends [operations] during catch-up with suspension backpressure. */
+        suspend fun sendOperationsBatch(operations: List<Operation>) {
+            if (closing || closed) return
+            try {
+                outbox.send(OutgoingOperations(operations))
+            } catch (_: ClosedSendChannelException) {
+            }
         }
 
         /** The last operation of every replica the other device has (sent, or it had them). */
@@ -1315,8 +1325,19 @@ public class SyncEngine(
     /** Works through [link]; [known] runs at each frame decrypted (the other device has the key). */
     private suspend fun run(link: Link, initial: DocumentSync?, known: () -> Unit = {}) {
         link.sync = initial
-        mutex.withLock { links.add(link) }
+        connections.add(link)
         val sender = scope.launch { send(link) }
+        val resourceStreamer = scope.launch {
+            try {
+                for (ask in link.resourceRequests) {
+                    resourceUploads.withPermit { streamResource(link, ask) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                link.channel.close()
+            }
+        }
         val transfers = attachments?.let {
             scope.launch {
                 try {
@@ -1356,11 +1377,13 @@ public class SyncEngine(
             // and its other connections go on (what another device sends is untrusted)
         } finally {
             val reason = link.closingReason
+            diagnostics.onLinkClosed(link.documentId, link.via, reason?.name)
             if (reason == null) sender.cancel() else withContext(NonCancellable) {
                 // Told last, alone on the channel
                 sender.cancelAndJoin()
                 withTimeoutOrNull(CLOSE_DELAY_MS) { runCatching { link.channel.send(SyncCodec.encode(Closing(reason))) } }
             }
+            resourceStreamer.cancel()
             transfers?.cancel()
             link.channel.close()
             withContext(NonCancellable) { detach(link) }
@@ -1369,6 +1392,9 @@ public class SyncEngine(
 
     private suspend fun detach(link: Link) {
         link.closed = true
+        link.outbox.close()
+        link.presenceOutbox.close()
+        link.resourceRequests.close()
         link.idleCheck?.cancel()
         // A member no longer connected about a space: its heads count no more
         if (link.space && link.authorized) scope.launch { recomputeWanted() }
@@ -1383,11 +1409,8 @@ public class SyncEngine(
             keepPartialHash(link.documentId, key, receiving)
         }
         link.receiving.clear()
-        mutex.withLock {
-            links.remove(link)
-            // The presences it brought are gone with it
-            if (lastPresences.values.removeAll { it.second === link }) presenceState.value = lastPresences.values.map { it.first }
-        }
+        connections.remove(link)
+        presenceRelay.detach(link)
         link.peer?.let { peer -> connected.update { it - peer } }
         val sync = link.sync ?: return
         sync.open.edit { sync.links.remove(link) }
@@ -1399,12 +1422,24 @@ public class SyncEngine(
         try {
             var held: Outgoing? = null
             while (true) {
-                val item: Outgoing = held ?: if (keepAliveMs > 0) {
-                    // Nothing to send for a while: still there
-                    val received = withTimeoutOrNull(keepAliveMs) { link.outbox.receiveCatching() }
-                    if (received == null) OutgoingMessage(Ping) else received.getOrNull() ?: break
-                } else {
-                    link.outbox.receiveCatching().getOrNull() ?: break
+                val item: Outgoing = held ?: run {
+                    val immediate: Outgoing? = link.outbox.tryReceive().getOrNull()
+                        ?: link.presenceOutbox.tryReceive().getOrNull()?.let(::OutgoingMessage)
+                    if (immediate != null) {
+                        immediate
+                    } else if (keepAliveMs > 0) {
+                        withTimeoutOrNull(keepAliveMs) {
+                            select<Outgoing?> {
+                                link.outbox.onReceiveCatching { it.getOrNull() }
+                                link.presenceOutbox.onReceiveCatching { it.getOrNull()?.let(::OutgoingMessage) }
+                            }
+                        } ?: OutgoingMessage(Ping)
+                    } else {
+                        select<Outgoing?> {
+                            link.outbox.onReceiveCatching { it.getOrNull() }
+                            link.presenceOutbox.onReceiveCatching { it.getOrNull()?.let(::OutgoingMessage) }
+                        }
+                    } ?: break
                 }
                 held = null
                 val frame = when (item) {
@@ -1444,7 +1479,7 @@ public class SyncEngine(
     private suspend fun handle(link: Link, message: SyncMessage) {
         // Before the other device is checked: the handshake only
         if (!link.authorized && message !is Challenge && message !is Hello && message !is MembershipMessage &&
-            message !is Admission && message !is JoinRefused && message !is Ping
+            message !is MlsWelcome && message !is MlsCommit && message !is JoinRefused && message !is Ping
         ) return
         when (message) {
             is Challenge -> sendHello(link, message.nonce)
@@ -1452,16 +1487,16 @@ public class SyncEngine(
             is MembershipMessage -> onMembership(link, message.membership)
             is MembershipQuery -> onMembershipQuery(link, message.version)
             is AccessMembership -> onAccessMembership(link, message)
-            is Admission -> onAdmission(link, message)
+            is MlsWelcome -> onMlsWelcome(link, message)
             JoinRefused -> onRefused(link)
-            is KeyUpdate -> onKeyUpdate(link, message)
+            is MlsCommit -> onMlsCommit(link, message)
             Leave -> onLeave(link)
             is KnownVersions -> onKnownVersions(link, message.versions)
             is Snapshot -> onSnapshot(link, message.snapshot, message.base)
             is Operations -> if (!link.space) onOperations(link, message.operations.map { open(link, it) })
             is CatalogOperations -> onCatalogOperations(link, message.operations)
             is DocumentHeads -> onDocumentHeads(link, message.heads)
-            is ResourceRequest -> onResourceRequest(link, message.asks)
+            is ResourceRequest -> message.asks.forEach { link.resourceRequests.trySend(it) }
             is ResourceChunk -> onResourceChunk(link, message)
             is ResourceMissing -> link.requested.remove(message.id)
             is PresenceMessage -> onPresence(link, message)
@@ -1488,6 +1523,7 @@ public class SyncEngine(
             link.sync?.open?.edit { it.versionVector }
         }
         val proof = identity.sign(helloProof(peerNonce, link.tag, device))
+        val keyPackage = if (link.match is TagMatch.Joining) link.access.generateKeyPackage() else ByteArray(0)
         link.send(
             Hello(
                 name = deviceName(),
@@ -1497,7 +1533,8 @@ public class SyncEngine(
                 proof = proof,
                 membershipVersion = state?.members?.version ?: 0,
                 epoch = state?.epoch ?: 0,
-                addresses = own.value.values.toList()
+                addresses = own.value.values.toList(),
+                keyPackage = keyPackage
             )
         )
     }
@@ -1510,18 +1547,23 @@ public class SyncEngine(
         }
         // Who it says it is, proven: it signed the challenge of this connection
         if (!DeviceIdentity.verify(hello.device, helloProof(link.nonce, link.tag, hello.device), hello.proof)) {
+            diagnostics.onFrameRejected(link.documentId, "invalid hello proof")
             link.channel.close()
             return
         }
         link.peerHello = hello
+        link.peerEpoch = hello.epoch
         when (val match = link.match) {
             is TagMatch.Grant -> onJoinRequest(link, match.grant, hello)
             // The owner of the invitation, admitting this device or not
             is TagMatch.Joining -> if (DeviceIdentity.fingerprint(hello.device) != match.invitation.owner) link.channel.close() else waitingApproval(link)
             is TagMatch.Member -> {
+                val state = link.access.stateOf(link.documentId, link.via)
                 val membership = link.access.membershipOf(link.documentId, link.via)
                 val mine = membership?.version ?: 0
-                link.access.stateOf(link.documentId, link.via)?.membership?.takeIf { mine > hello.membershipVersion }?.let { link.send(MembershipMessage(it)) }
+                if (state != null && mine > hello.membershipVersion && (state.epoch == hello.epoch || membership?.memberOf(hello.device) == null || membership.ended)) {
+                    state.membership?.let { link.send(MembershipMessage(it)) }
+                }
                 if (hello.membershipVersion > mine) link.waitingMembership = true else authorize(link)
             }
         }
@@ -1538,22 +1580,26 @@ public class SyncEngine(
             return
         }
         link.authorized = true
-        // Still on an older key: the current one
-        if (hello.epoch < state.epoch) state.key?.let { link.send(KeyUpdate(state.epoch, it.encode())) }
+        // Peer still on an older MLS epoch: send ordered commits from its epoch to current
+        if (hello.epoch in 1 until state.epoch && !link.closing) {
+            for ((fromEpoch, saved) in MembershipCoordinator.commitsFrom(state, hello.epoch)) {
+                val commitBytes = decodeBase64Url(saved.commit) ?: continue
+                link.send(MlsCommit(fromEpoch, commitBytes, saved.membership))
+                if (fromEpoch + 1 > link.peerEpoch) link.peerEpoch = fromEpoch + 1
+            }
+        }
         if (hello.hasDocument && !link.space) sharing.recordVersions(link.documentId, link.via, mapOf(hello.device to hello.versionVector))
         workWith(link, hello)
     }
 
     /** The other device of [link], a member, works on the document with this one. */
     private suspend fun workWith(link: Link, hello: Hello) {
-        val twin = mutex.withLock {
-            links.firstOrNull { it !== link && it.documentId == link.documentId && it.authorized && it.peerHello?.device == hello.device }
-        }
+        val twin = connections.findTwin(link, hello.device)
         // Two connections with the same device (both connected to the other at once): one is enough.
         // Not when the other one is silent: maybe lost (the device started again), it closes itself.
         val alive = keepAliveMs == 0L || twin != null && currentTimeMillis() - twin.receivedAt < keepAliveMs * 3 / 2
         if (twin != null && alive) {
-            val surplus = surplusOf(link, twin, hello.device)
+            val surplus = connections.surplusOf(link, twin, device, hello.device)
             surplus?.channel?.close()
             if (surplus === link) return
         }
@@ -1563,7 +1609,7 @@ public class SyncEngine(
         connected.update { it + peer }
         exchangeAddresses(link, hello)
         // The next presence whole, for the device arrived
-        mutex.withLock { sentPresences[link.documentId]?.wholeAt = 0 }
+        presenceRelay.resetWhole(link.documentId)
         if (link.space) {
             catchUpSpace(link, hello)
             return
@@ -1577,49 +1623,53 @@ public class SyncEngine(
         catchUp(link, sync, hello)
     }
 
-    /**
-     * Which one of the connections [link] (the newer) and [twin] with the device [otherDevice] to
-     * close, the same one on both devices: the one opened by the device with the greater key,
-     * or the newer one when the same device opened both (closed by it alone).
-     */
-    private fun surplusOf(link: Link, twin: Link, otherDevice: String): Link? {
-        fun openerOf(it: Link) = if (it.opened) device else otherDevice
-        return when {
-            openerOf(link) != openerOf(twin) -> if (openerOf(link) == minOf(device, otherDevice)) twin else link
-            link.opened -> link
-            else -> null
-        }
-    }
-
     /** A more recent membership, from the owner through any device: followed. */
     private suspend fun onMembership(link: Link, signed: SignedMembership) {
         // Not before a device joining is admitted
         if (!link.authorized && !link.waitingMembership) return
-        link.access.adopt(link.documentId, link.via, signed)?.let {
+        val adopted = link.access.adopt(link.documentId, link.via, signed)
+        if (adopted != null) {
             link.access.stateOf(link.documentId, link.via)?.let { state -> onMembershipChanged(link.documentId, state, from = link, access = link.access) }
+            resumeAfterMembershipUpdate(link)
+        } else {
+            val mine = link.access.membershipOf(link.documentId, link.via)?.version ?: 0L
+            val needed = link.peerHello?.membershipVersion ?: 0L
+            if (link.waitingMembership && mine >= needed) resumeAfterMembershipUpdate(link)
         }
+    }
+
+    private suspend fun resumeAfterMembershipUpdate(link: Link) {
         if (link.waitingMembership) {
             link.waitingMembership = false
             authorize(link)
         }
-        // The changes of the catalog of the devices admitted meanwhile
         if (link.space) applyCatalog(link)
-        // The operations of the devices admitted meanwhile
         val deferred = link.deferred.toList()
         link.deferred.clear()
         if (deferred.isNotEmpty()) onOperations(link, deferred) else link.recountWaiting()
     }
 
-    /** The other device has an older membership than this one: the more recent one. */
+    /** The other device has an older membership than this one: the more recent one or ordered MLS commits. */
     private suspend fun onMembershipQuery(link: Link, version: Long) {
         val state = link.access.stateOf(link.documentId, link.via) ?: return
+        if (link.peerEpoch in 1 until state.epoch && !link.closing) {
+            val targetDevice = link.peerHello?.device
+            val active = state.members
+            if (targetDevice != null && active != null && !active.ended && active.memberOf(targetDevice) != null) {
+                for ((fromEpoch, saved) in MembershipCoordinator.commitsFrom(state, link.peerEpoch)) {
+                    val commitBytes = decodeBase64Url(saved.commit) ?: continue
+                    link.send(MlsCommit(fromEpoch, commitBytes, saved.membership))
+                    if (fromEpoch + 1 > link.peerEpoch) link.peerEpoch = fromEpoch + 1
+                }
+            }
+        }
         if ((state.members?.version ?: 0) > version) state.membership?.let { link.send(MembershipMessage(it)) }
     }
 
     /**
      * The membership of an access of [documentId] changed ([state], of the access through
      * [SharingState.space]): to the other devices on that access, the devices no longer members of
-     * it disconnected from it, the new key to its members; this device follows it (it may read
+     * it disconnected from it, the new epoch commits to its members; this device follows it (it may read
      * only, be removed, see the sharing end). The other accesses of the document stay as they are:
      * their connections are not told, and a device still a member of one keeps working through it.
      */
@@ -1634,9 +1684,7 @@ public class SyncEngine(
         if (access === sharing) {
             linksOf(documentId).filter { it.authorized && !it.space && it.via != via }.forEach { it.send(AccessMembership(signed, state.owner)) }
         }
-        // Who no longer works on it through this access: told (above), then given nothing more (not the key below).
-        // Decided by the most recent membership: another device may have been admitted meanwhile,
-        // and this one does not name it yet
+        // Who no longer works on it through this access: told (above), then given nothing more (not the commits below).
         val latest = access.stateOf(documentId, via)?.members?.takeIf { it.version > membership.version } ?: membership
         for (link in ofAccess) {
             val device = link.peerHello?.device ?: continue
@@ -1657,9 +1705,19 @@ public class SyncEngine(
             ofAccess.forEach { closeSoon(it) }
             return
         }
-        // The new key to the members still on the older one (this device the owner, or relaying it):
-        // the connections of the devices removed close (see closeSoon), it is not sent on them
-        state.key?.let { key -> targets.forEach { it.send(KeyUpdate(state.epoch, key.encode())) } }
+        // Send missing MLS commits to active members (never to closing or removed links)
+        val activeTargets = targets.filter { target ->
+            val targetDevice = target.peerHello?.device ?: return@filter false
+            !target.closing && !latest.ended && latest.memberOf(targetDevice) != null
+        }
+        for (target in activeTargets) {
+            val startEpoch = if (target.peerEpoch > 0) target.peerEpoch else state.epoch - 1
+            for ((fromEpoch, saved) in MembershipCoordinator.commitsFrom(state, startEpoch)) {
+                val commitBytes = decodeBase64Url(saved.commit) ?: continue
+                target.send(MlsCommit(fromEpoch, commitBytes, saved.membership))
+                if (fromEpoch + 1 > target.peerEpoch) target.peerEpoch = fromEpoch + 1
+            }
+        }
         // A shared folder: its documents follow it, their connections told
         if (access !== sharing) followSpace(documentId)
         // A document's own sharing naming other folders: their libraries may take it in now
@@ -1842,13 +1900,30 @@ public class SyncEngine(
         }
     }
 
-    private suspend fun onKeyUpdate(link: Link, update: KeyUpdate) {
-        if (!link.access.adoptKey(link.documentId, link.via, update.epoch, update.key)) return
-        // A new key of a shared folder: of its documents too
-        if (link.space) followSpace(link.documentId)
-        // To the members connected to this device through the same access only (a key of one access
-        // never goes to a connection of another: its device may have been removed from this one)
-        linksOf(link.documentId).filter { it !== link && it.authorized && it.access === link.access && it.via == link.via }.forEach { it.send(update) }
+    private suspend fun onMlsCommit(link: Link, message: MlsCommit) {
+        if (!link.authorized && !link.waitingMembership) return
+        if (link.via != null) return
+        val outcome = link.access.applyMlsCommit(link.documentId, link.via, message.fromEpoch, message.commit, message.membership)
+        when (outcome) {
+            is CommitOutcome.Advanced -> {
+                diagnostics.onMlsCommit(link.documentId, message.fromEpoch, "advanced")
+                if (message.fromEpoch + 1 > link.peerEpoch) link.peerEpoch = message.fromEpoch + 1
+                onMembershipChanged(link.documentId, outcome.state, from = link, access = link.access)
+                if (link.space) followSpace(link.documentId)
+                resumeAfterMembershipUpdate(link)
+            }
+            is CommitOutcome.Removed -> {
+                diagnostics.onMlsCommit(link.documentId, message.fromEpoch, "removed")
+                onMembershipChanged(link.documentId, outcome.state, from = link, access = link.access)
+            }
+            CommitOutcome.DuplicateOrStale -> {
+                diagnostics.onMlsCommit(link.documentId, message.fromEpoch, "duplicate_or_stale")
+            }
+            CommitOutcome.Rejected -> {
+                diagnostics.onMlsCommit(link.documentId, message.fromEpoch, "rejected")
+                throw SyncException("Rejected MLS commit")
+            }
+        }
     }
 
     /** A member leaves: the owner removes it. */
@@ -1877,7 +1952,7 @@ public class SyncEngine(
             addresses + (transport to DeviceAddress.sign(identity, transport, address, issuedAt).also { signed = it })
         }
         val message = DeviceAddresses(listOf(signed ?: return))
-        mutex.withLock { links.filter { it.authorized } }.forEach { it.trySend(message) }
+        connections.filter { it.authorized }.forEach { it.trySend(message) }
     }
 
     /** The addresses kept, of the members still. */
@@ -1935,7 +2010,7 @@ public class SyncEngine(
         val taken = known.take(addresses, device) { !membership.ended && membership.memberOf(it) != null }
         if (taken.isEmpty()) return
         scope.launch { saveAddresses() }
-        for (link in mutex.withLock { links.filter { it !== from && it.authorized } }) {
+        for (link in connections.filter { it !== from && it.authorized }) {
             val members = link.access.membershipOf(link.documentId, link.via) ?: continue
             val relayed = taken.filter { it.device != link.peerHello?.device && members.memberOf(it.device) != null }
             if (relayed.isNotEmpty()) link.trySend(DeviceAddresses(relayed))
@@ -1949,14 +2024,24 @@ public class SyncEngine(
     /** A device joins with the invitation [grant] of this device, the owner: admitted, once approved if needed. */
     private suspend fun onJoinRequest(link: Link, grant: InvitationGrant, hello: Hello) {
         val state = link.access.stateOf(link.documentId, link.via) ?: return link.channel.close()
-        if (state.members?.memberOf(hello.device) != null) {
-            admit(link, state, hello)
+        if (state.members?.memberOf(hello.device) != null && connections.firstOrNull {
+                it !== link && it.documentId == link.documentId && it.access === link.access &&
+                    it.via == link.via && it.authorized && !it.closed && it.peerDevice == hello.device
+            } != null
+        ) {
+            link.channel.close()
+            return
+        }
+        val keyPackage = hello.keyPackage
+        if (keyPackage.isEmpty()) {
+            diagnostics.onFrameRejected(link.documentId, "join hello missing keyPackage")
+            link.channel.close()
             return
         }
         if (!grant.approval) {
-            link.access.admit(link.documentId, hello.device, hello.name, grant.role)?.let {
-                onMembershipChanged(link.documentId, it, from = link, access = link.access)
-                admit(link, it, hello)
+            link.access.admit(link.documentId, hello.device, hello.name, grant.role, keyPackage)?.let { outcome ->
+                onMembershipChanged(link.documentId, outcome.state, from = link, access = link.access)
+                admit(link, outcome, hello)
             }
             return
         }
@@ -1972,31 +2057,36 @@ public class SyncEngine(
                 closeSoon(link)
                 return@launch
             }
-            link.access.admit(link.documentId, hello.device, hello.name, grant.role)?.let {
-                onMembershipChanged(link.documentId, it, from = link, access = link.access)
-                admit(link, it, hello)
+            link.access.admit(link.documentId, hello.device, hello.name, grant.role, keyPackage)?.let { outcome ->
+                onMembershipChanged(link.documentId, outcome.state, from = link, access = link.access)
+                admit(link, outcome, hello)
             }
         }
     }
 
-    /** Gives the device of [link] the key and the membership of the document, then works with it. */
-    private suspend fun admit(link: Link, admitted: SharingState, hello: Hello) {
-        // The most recent membership (another device may be admitted at the same time)
-        val state = link.access.stateOf(link.documentId, link.via) ?: admitted
-        val key = state.key ?: return
+    /** Gives the device of [link] the MLS Welcome and signed membership, then works with it. */
+    private suspend fun admit(link: Link, outcome: AdmitOutcome, hello: Hello) {
+        val state = link.access.stateOf(link.documentId, link.via) ?: outcome.state
         val signed = state.membership ?: return
-        link.send(Admission(state.epoch, key.encode(), signed))
+        link.send(MlsWelcome(outcome.welcome, signed))
+        diagnostics.onMlsWelcome(link.documentId, state.epoch, issued = true)
+        link.peerEpoch = state.epoch
         link.authorized = true
         workWith(link, hello)
     }
 
-    /** The owner admitted this device: the document follows. */
-    private suspend fun onAdmission(link: Link, admission: Admission) {
+    /** The owner admitted this device via MLS Welcome: the document follows. */
+    private suspend fun onMlsWelcome(link: Link, message: MlsWelcome) {
         if (link.match !is TagMatch.Joining || link.authorized) return
         val owner = link.peerHello?.device ?: return
-        val membership = link.access.admitted(link.documentId, owner, admission.epoch, admission.key, admission.membership) ?: return link.channel.close()
+        val membership = link.access.admittedFromWelcome(link.documentId, owner, message.welcome, message.membership)
+            ?: return link.channel.close()
+        diagnostics.onMlsWelcome(link.documentId, membership.epoch, issued = false)
         // A shared folder: kept in the library where the user chose
-        if (link.space) joinLibrary(link.documentId, (link.match as TagMatch.Joining).invitation, membership.memberOf(device)?.role == Role.READER)
+        if (link.space) {
+            val readOnly = !MembershipCoordinator.allows(membership.memberOf(device)?.role, Permission.WRITE_OPERATIONS)
+            joinLibrary(link.documentId, (link.match as TagMatch.Joining).invitation, readOnly)
+        }
         joinStates.update { it + (link.documentId to JoinStatus.ADMITTED) }
         link.authorized = true
         workWith(link, link.peerHello ?: return)
@@ -2034,10 +2124,11 @@ public class SyncEngine(
         val spaces = spaceSharing?.spaces ?: return false
         val owners = access.spaces.mapNotNull { state -> state.space?.let { space -> spaces.stateOf(space)?.owner?.let { space to it } } }
         if (owners.any { it.second == giver }) return false
+        val activeSpaceLinks = connections.filter { it.space && it.authorized && !it.closed }
         return mutex.withLock {
             owners.any { (space, owner) ->
                 remoteHeads[space]?.get(owner)?.containsKey(documentId) == true &&
-                    links.any { it.space && it.documentId == space && it.authorized && !it.closed && it.peerHello?.device == owner }
+                    activeSpaceLinks.any { it.documentId == space && it.peerHello?.device == owner }
             }
         }
     }
@@ -2156,10 +2247,9 @@ public class SyncEngine(
         val wanted = HashSet<String>()
         for (space in library.spaces()) {
             val mine = computed[space.id] ?: headsOf(space.id)
-            val peers = mutex.withLock {
-                val connected = links.filter { it.space && it.authorized && it.documentId == space.id }.mapNotNullTo(HashSet()) { it.peerHello?.device }
-                remoteHeads[space.id].orEmpty().filterKeys { it in connected }
-            }
+            val connected = connections.filter { it.space && it.authorized && it.documentId == space.id }
+                .mapNotNullTo(HashSet()) { it.peerHello?.device }
+            val peers = mutex.withLock { remoteHeads[space.id].orEmpty().filterKeys { it in connected } }
             val inSpace = library.view(space.id).filter { it.kind == CatalogItemKind.DOCUMENT }.map { it.id }
             for (heads in peers.values) {
                 for (documentId in inSpace) {
@@ -2297,7 +2387,7 @@ public class SyncEngine(
         link.sync = sync
         // The connections with members made before it came carry none of its operations (the other
         // device was told this one has none): closed, so that they are made again with it
-        val without = mutex.withLock { links.filter { it !== link && it.documentId == link.documentId && !it.space && it.sync == null && it.match is TagMatch.Member } }
+        val without = connections.filter { it !== link && it.documentId == link.documentId && !it.space && it.sync == null && it.match is TagMatch.Member }
         without.forEach { it.channel.close() }
         // Kept with the document now that it is here
         sharing.saveAgain(link.documentId)
@@ -2323,7 +2413,7 @@ public class SyncEngine(
             link.send(Snapshot(sync.open.edit { it.document.snapshot() }, base))
             base
         }
-        sync.open.operationsAfter(known).chunked(MAX_BATCH).forEach { link.sendOperations(it) }
+        sync.open.operationsAfter(known).chunked(MAX_BATCH).forEach { link.sendOperationsBatch(it) }
         sync.open.edit {
             link.caughtUp = true
             for (operation in link.waiting) link.sendOperations(listOf(operation))
@@ -2335,7 +2425,8 @@ public class SyncEngine(
         val vector = sync.open.edit { session -> session.versionVector.also { link.toldVersions = it } }
         link.send(KnownVersions(mapOf(device to vector)))
         // Then the items beside the document
-        attachments?.let { link.send(AttachmentVersions(itemSignatures.signedAll(it, link.documentId))) }
+        val canSignNew = MembershipCoordinator.allows(sharing.unionOf(link.documentId)?.roleOf(device), Permission.WRITE_OPERATIONS)
+        attachments?.let { link.send(AttachmentVersions(itemSignatures.signedAll(it, link.documentId, canSignNew = canSignNew))) }
     }
 
     /**
@@ -2386,6 +2477,10 @@ public class SyncEngine(
             }
         }
         link.recountWaiting()
+        if (link.pending.size + sorted.known.size > MAX_PENDING) {
+            diagnostics.onFrameRejected(link.documentId, "pending operations buffer limit exceeded")
+            throw SyncException("Too many operations waiting to be applied")
+        }
         // The connection carrying one that is refused is closed
         val accepted = intake.take(link.documentId, sorted, sync.open, { sync.remember(it) }) { link.closingReason = ClosingReason.CLOCK_AHEAD }
         if (accepted.isEmpty()) return
@@ -2500,22 +2595,30 @@ public class SyncEngine(
         if (asks.isNotEmpty()) link.send(ResourceRequest(asks))
     }
 
-    private suspend fun onResourceRequest(link: Link, asks: List<ResourceAsk>) {
+    private suspend fun streamResource(link: Link, ask: ResourceAsk) {
         val sync = link.sync ?: return
-        for (ask in asks) {
-            val path = sync.open.edit { it.document.findResource(ask.id)?.path }
-            val bytes = path?.let { files.read(it) }
-            if (path == null || bytes == null) {
-                link.send(ResourceMissing(ask.id))
-                continue
+        val path = sync.open.edit { it.document.findResource(ask.id)?.path }
+        val source = path?.let { files.open(it) }
+        if (path == null || source == null) {
+            link.send(ResourceMissing(ask.id))
+            return
+        }
+        val extension = PlatformFiles.name(path).substringAfterLast('.', "")
+        try {
+            val total = source.size
+            var offset = ask.from.coerceIn(0L, total)
+            if (offset > 0L) source.skip(offset)
+            if (total == 0L) {
+                link.send(ResourceChunk(ask.id, extension, 0L, 0L, ByteArray(0)))
+            } else {
+                while (offset < total && !link.closed && !link.closing) {
+                    val chunk = source.readChunk(minOf(CHUNK_SIZE.toLong(), total - offset).toInt()) ?: break
+                    link.send(ResourceChunk(ask.id, extension, offset, total, chunk))
+                    offset += chunk.size
+                }
             }
-            val extension = PlatformFiles.name(path).substringAfterLast('.', "")
-            var offset = ask.from.coerceIn(0, bytes.size.toLong()).toInt()
-            do {
-                val end = min(offset + CHUNK_SIZE, bytes.size)
-                link.send(ResourceChunk(ask.id, extension, offset.toLong(), bytes.size.toLong(), bytes.copyOfRange(offset, end)))
-                offset = end
-            } while (offset < bytes.size)
+        } finally {
+            source.close()
         }
     }
 
@@ -2541,7 +2644,9 @@ public class SyncEngine(
         for ((key, item) in versions) {
             if (item.size !in 0..MAX_ATTACHMENT_SIZE || !item.isSigned(link.documentId, key)) throw SyncException("An item not signed")
             val member = union?.memberships?.firstNotNullOfOrNull { it.memberOf(item.device) }
-            if (member == null || member.role == Role.READER) throw SyncException("An item of a device that may not change the document")
+            if (!MembershipCoordinator.allows(member?.role, Permission.WRITE_OPERATIONS)) {
+                throw SyncException("An item of a device that may not change the document")
+            }
         }
         link.attachmentLock.withLock {
             for ((key, item) in versions) {
@@ -2648,7 +2753,12 @@ public class SyncEngine(
         // Kept as it came: given on with the signature of its device; kept otherwise (e.g. merged with the one here): it goes back
         val kept = attachments.version(link.documentId, part.key)
         if (kept == part.version) itemSignatures.keep(link.documentId, part.key, receiving.item)
-        else if (kept != null) itemSignatures.signed(attachments, link.documentId, part.key)?.let { link.send(AttachmentVersions(mapOf(part.key to it))) }
+        else if (kept != null) {
+            val canSignNew = MembershipCoordinator.allows(sharing.unionOf(link.documentId)?.roleOf(device), Permission.WRITE_OPERATIONS)
+            itemSignatures.signed(attachments, link.documentId, part.key, canSignNew = canSignNew)?.let {
+                link.send(AttachmentVersions(mapOf(part.key to it)))
+            }
+        }
         askForOffered(link)
     }
 
@@ -2668,9 +2778,10 @@ public class SyncEngine(
 
     /** An item beside the document [AttachmentChange.documentId] changed here: the others are told. */
     private suspend fun onAttachmentChanged(change: AttachmentChange) {
-        val targets = mutex.withLock { links.filter { it.documentId == change.documentId && it.authorized && it.sync != null } }
+        val targets = connections.filter { it.documentId == change.documentId && it.authorized && it.sync != null }
         if (targets.isEmpty()) return
-        val signed = itemSignatures.signed(attachments ?: return, change.documentId, change.key) ?: return
+        val canSignNew = MembershipCoordinator.allows(sharing.unionOf(change.documentId)?.roleOf(device), Permission.WRITE_OPERATIONS)
+        val signed = itemSignatures.signed(attachments ?: return, change.documentId, change.key, canSignNew = canSignNew) ?: return
         for (link in targets) link.send(AttachmentVersions(mapOf(change.key to signed)))
     }
 
@@ -2685,35 +2796,14 @@ public class SyncEngine(
      */
     private suspend fun onPresence(link: Link, signed: PresenceMessage) {
         val message = checkedPresence(link, signed) ?: return
-        val presence = message.presence
-        // Its own, back through the others (connected with each other too)
-        if (presence.replica == replica()) return
-        val key = presence.documentId to presence.replica
-        val targets = mutex.withLock {
-            val last = lastPresences[key]?.first
-            if (last != null && last.sequence >= presence.sequence) return
-            val from = message.inkFrom * Presence.INK_VALUES
-            val ink = when {
-                from == 0 -> presence.ink
-                last != null && last.stroke == presence.stroke && last.ink.size >= from -> last.ink.subList(0, from) + presence.ink
-                // Inputs missing: the stroke as it was, until all of it comes again
-                last != null && last.stroke == presence.stroke -> last.ink
-                else -> emptyList()
-            }
-            // The same text and selection as before (missing: until all of them come again)
-            val text = if (message.textKept) last?.text else presence.text
-            val selection = presence.selection?.let { if (message.selectionKept) it.copy(ids = last?.selection?.ids.orEmpty()) else it }
-            val shapeDraft = presence.shapeDraft?.takeIf { it.isValid() }
-            lastPresences[key] = presence.copy(ink = ink, text = text, selection = selection, shapeDraft = shapeDraft, receivedAt = currentTimeMillis()) to link
-            presenceState.value = lastPresences.values.map { it.first }
-            links.filter { it.documentId == presence.documentId && it !== link && it.authorized }
-        }
+        val updated = presenceRelay.recordIncoming(link, message, replica()) ?: return
         // A device renamed meanwhile
-        link.peer?.takeIf { it.replica == presence.replica && it.name != presence.name }?.let { old ->
-            val renamed = old.copy(name = presence.name)
+        link.peer?.takeIf { it.replica == updated.replica && it.name != updated.name }?.let { old ->
+            val renamed = old.copy(name = updated.name)
             link.peer = renamed
             connected.update { peers -> peers.map { if (it === old) renamed else it } }
         }
+        val targets = connections.filter { it.documentId == updated.documentId && it !== link && it.authorized }
         targets.forEach { it.trySend(signed) }
     }
 
@@ -2753,6 +2843,15 @@ public class SyncEngine(
 
         /** The operations of a connection waiting for their membership, at most (what another device sends is bounded). */
         const val MAX_DEFERRED: Int = 20_000
+
+        /** The verified out-of-order operations buffered on a connection, at most. */
+        const val MAX_PENDING: Int = 20_000
+
+        /** Outbox queue depth per link. */
+        const val OUTBOX_CAPACITY: Int = 1_024
+
+        /** Concurrent resource streaming uploads permitted across all links. */
+        const val MAX_RESOURCE_UPLOADS: Int = 4
 
         /** The changes refused counted for each item, replica and reason, at most (see [refusedOf]). */
         const val MAX_REFUSED: Int = 1_000

@@ -2,8 +2,10 @@ package io.github.valerioisufi.pageboard.sync
 
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.MembershipKind
+import io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
@@ -38,10 +40,11 @@ import io.github.valerioisufi.pageboard.store.space.StoredSpace
 internal class SpaceSharing(
     private val library: SpaceLibrary,
     identity: DeviceIdentity,
-    private val documents: DocumentSharing
+    private val documents: DocumentSharing,
+    mls: MlsGroupService = InMemoryMlsGroupService(identity)
 ) {
     /** The sharing of the spaces themselves. */
-    val spaces: DocumentSharing = DocumentSharing(SpaceStates(library), identity, MembershipKind.SPACE)
+    val spaces: DocumentSharing = DocumentSharing(SpaceStates(library), identity, MembershipKind.SPACE, mls)
 
     private val device: String get() = spaces.device
 

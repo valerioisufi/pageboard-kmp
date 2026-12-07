@@ -73,6 +73,8 @@ kotlin {
         }
         tasks.named(interop.interopProcessingTaskName) {
             dependsOn(buildIrohBridgeIos)
+            inputs.file(layout.buildDirectory.file("rust/ios/$sdk/libiroh_bridge.a"))
+                .withPathSensitivity(PathSensitivity.NAME_ONLY)
         }
     }
 

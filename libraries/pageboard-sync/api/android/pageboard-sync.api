@@ -473,6 +473,7 @@ public abstract interface class io/github/valerioisufi/pageboard/sync/ResourceDo
 
 public abstract interface class io/github/valerioisufi/pageboard/sync/ResourceFiles {
 	public fun exists (Ljava/lang/String;)Z
+	public fun open (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/ResourceSource;
 	public abstract fun read (Ljava/lang/String;)[B
 	public fun receive (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/ResourceDownload;
 	public abstract fun write ([BLjava/lang/String;)Ljava/lang/String;
@@ -480,7 +481,44 @@ public abstract interface class io/github/valerioisufi/pageboard/sync/ResourceFi
 
 public final class io/github/valerioisufi/pageboard/sync/ResourceFiles$DefaultImpls {
 	public static fun exists (Lio/github/valerioisufi/pageboard/sync/ResourceFiles;Ljava/lang/String;)Z
+	public static fun open (Lio/github/valerioisufi/pageboard/sync/ResourceFiles;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/ResourceSource;
 	public static fun receive (Lio/github/valerioisufi/pageboard/sync/ResourceFiles;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/ResourceDownload;
+}
+
+public abstract interface class io/github/valerioisufi/pageboard/sync/ResourceSource {
+	public abstract fun close ()V
+	public abstract fun getSize ()J
+	public abstract fun readChunk (I)[B
+	public abstract fun skip (J)V
+}
+
+public final class io/github/valerioisufi/pageboard/sync/SavedCommit {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/SavedCommit$Companion;
+	public fun <init> (Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;
+	public final fun copy (Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;)Lio/github/valerioisufi/pageboard/sync/SavedCommit;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/SavedCommit;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/SavedCommit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit ()Ljava/lang/String;
+	public final fun getMembership ()Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class io/github/valerioisufi/pageboard/sync/SavedCommit$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/SavedCommit$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lio/github/valerioisufi/pageboard/sync/SavedCommit;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lio/github/valerioisufi/pageboard/sync/SavedCommit;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/SavedCommit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public abstract interface class io/github/valerioisufi/pageboard/sync/SharedDocuments {
@@ -498,11 +536,13 @@ public final class io/github/valerioisufi/pageboard/sync/SharedDocuments$Default
 public final class io/github/valerioisufi/pageboard/sync/SharingState {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/SharingState$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;)V
-	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component10 ()Z
 	public final fun component11 ()Lio/github/valerioisufi/pageboard/sync/protocol/Placement;
+	public final fun component12 ()Ljava/util/Map;
+	public final fun component13 ()Ljava/util/Map;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;
 	public final fun component4 ()Ljava/util/List;
@@ -511,17 +551,19 @@ public final class io/github/valerioisufi/pageboard/sync/SharingState {
 	public final fun component7 ()Z
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;)Lio/github/valerioisufi/pageboard/sync/SharingState;
-	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/SharingState;Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/SharingState;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;Ljava/util/Map;Ljava/util/Map;)Lio/github/valerioisufi/pageboard/sync/SharingState;
+	public static synthetic fun copy$default (Lio/github/valerioisufi/pageboard/sync/SharingState;Ljava/util/List;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/String;Ljava/util/List;ZLio/github/valerioisufi/pageboard/sync/protocol/Placement;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/SharingState;
 	public final fun encode ()Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getClosed ()Z
+	public final fun getCommits ()Ljava/util/Map;
 	public final fun getEpoch ()I
 	public final fun getInvitations ()Ljava/util/List;
 	public final fun getJoining ()Ljava/lang/String;
 	public final fun getKey ()Lio/github/valerioisufi/pageboard/sync/protocol/DocumentKey;
 	public final fun getKeys ()Ljava/util/List;
 	public final fun getLearned ()Z
+	public final fun getMailboxSecrets ()Ljava/util/Map;
 	public final fun getMembers ()Lio/github/valerioisufi/pageboard/sync/protocol/Membership;
 	public final fun getMembership ()Lio/github/valerioisufi/pageboard/sync/protocol/SignedMembership;
 	public final fun getOwner ()Ljava/lang/String;
@@ -606,9 +648,30 @@ public final class io/github/valerioisufi/pageboard/sync/StoredRecord {
 	public final fun getSlot ()Ljava/lang/String;
 }
 
+public abstract interface class io/github/valerioisufi/pageboard/sync/SyncDiagnostics {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics$Companion;
+	public fun onFrameRejected (Ljava/lang/String;Ljava/lang/String;)V
+	public fun onHandshake (Ljava/lang/String;Ljava/lang/String;IZ)V
+	public fun onLinkClosed (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun onMlsCommit (Ljava/lang/String;ILjava/lang/String;)V
+	public fun onMlsWelcome (Ljava/lang/String;IZ)V
+}
+
+public final class io/github/valerioisufi/pageboard/sync/SyncDiagnostics$Companion {
+	public final fun getNONE ()Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/SyncDiagnostics$DefaultImpls {
+	public static fun onFrameRejected (Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;Ljava/lang/String;Ljava/lang/String;)V
+	public static fun onHandshake (Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;Ljava/lang/String;Ljava/lang/String;IZ)V
+	public static fun onLinkClosed (Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static fun onMlsCommit (Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;Ljava/lang/String;ILjava/lang/String;)V
+	public static fun onMlsWelcome (Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;Ljava/lang/String;IZ)V
+}
+
 public final class io/github/valerioisufi/pageboard/sync/SyncEngine {
-	public fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/SharedDocuments;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/sync/ResourceFiles;JLio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lkotlin/jvm/functions/Function1;Lio/github/valerioisufi/pageboard/sync/AddressBook;Lio/github/valerioisufi/pageboard/store/space/SpaceLibrary;Lio/github/valerioisufi/pageboard/sync/MailboxCursors;)V
-	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/SharedDocuments;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/sync/ResourceFiles;JLio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lkotlin/jvm/functions/Function1;Lio/github/valerioisufi/pageboard/sync/AddressBook;Lio/github/valerioisufi/pageboard/store/space/SpaceLibrary;Lio/github/valerioisufi/pageboard/sync/MailboxCursors;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/SharedDocuments;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/sync/ResourceFiles;JLio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lkotlin/jvm/functions/Function1;Lio/github/valerioisufi/pageboard/sync/AddressBook;Lio/github/valerioisufi/pageboard/store/space/SpaceLibrary;Lio/github/valerioisufi/pageboard/sync/MailboxCursors;Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/SharedDocuments;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function0;Lio/github/valerioisufi/pageboard/sync/ResourceFiles;JLio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lkotlin/jvm/functions/Function1;Lio/github/valerioisufi/pageboard/sync/AddressBook;Lio/github/valerioisufi/pageboard/store/space/SpaceLibrary;Lio/github/valerioisufi/pageboard/sync/MailboxCursors;Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;Lio/github/valerioisufi/pageboard/sync/SyncDiagnostics;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun accept (Lio/github/valerioisufi/pageboard/sync/protocol/SyncChannel;)Lkotlinx/coroutines/Job;
 	public final fun accessOf (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun announcedTagOf (Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/DocumentKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

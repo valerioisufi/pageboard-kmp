@@ -174,11 +174,12 @@ class SharedFoldersSyncTest {
         assertTrue(bob.store.trash.first().any { it.id == notes.id })
 
         // Bob removed: every document gets a new key, Bob keeps his copies, out of the folder
+        val epochBeforeRemoval = assertNotNull(ada.shared.stateOf(bobs.id)).epoch
         ada.engine.removeMember(spaceId, bob.device())
         advanceUntilIdle()
         assertEquals(emptyList(), bob.library.spaces())
         assertTrue(bob.shared.all().values.none { it.space == spaceId })
-        assertEquals(2, assertNotNull(ada.shared.stateOf(bobs.id)).epoch)
+        assertEquals(epochBeforeRemoval + 1, assertNotNull(ada.shared.stateOf(bobs.id)).epoch)
         assertTrue(bob.store.documents.first().any { it.id == bobs.id }, "Bob keeps his copies")
         assertNull(ada.engine.spaceMemberships.value.getValue(spaceId).memberOf(bob.device()))
     }

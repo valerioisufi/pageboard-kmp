@@ -38,6 +38,21 @@ final enum class io.github.valerioisufi.pageboard.sync.protocol/MembershipKind :
     }
 }
 
+final enum class io.github.valerioisufi.pageboard.sync.protocol/Permission : kotlin/Enum<io.github.valerioisufi.pageboard.sync.protocol/Permission> { // io.github.valerioisufi.pageboard.sync.protocol/Permission|null[0]
+    enum entry BRING_SHARED // io.github.valerioisufi.pageboard.sync.protocol/Permission.BRING_SHARED|null[0]
+    enum entry CONFIRM_GIVERS // io.github.valerioisufi.pageboard.sync.protocol/Permission.CONFIRM_GIVERS|null[0]
+    enum entry MANAGE_MEMBERS // io.github.valerioisufi.pageboard.sync.protocol/Permission.MANAGE_MEMBERS|null[0]
+    enum entry PLACE_IN_SPACES // io.github.valerioisufi.pageboard.sync.protocol/Permission.PLACE_IN_SPACES|null[0]
+    enum entry SHARE_INSIDE // io.github.valerioisufi.pageboard.sync.protocol/Permission.SHARE_INSIDE|null[0]
+    enum entry WRITE_OPERATIONS // io.github.valerioisufi.pageboard.sync.protocol/Permission.WRITE_OPERATIONS|null[0]
+
+    final val entries // io.github.valerioisufi.pageboard.sync.protocol/Permission.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.sync.protocol/Permission> // io.github.valerioisufi.pageboard.sync.protocol/Permission.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/Permission // io.github.valerioisufi.pageboard.sync.protocol/Permission.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync.protocol/Permission> // io.github.valerioisufi.pageboard.sync.protocol/Permission.values|values#static(){}[0]
+}
+
 final enum class io.github.valerioisufi.pageboard.sync.protocol/Role : kotlin/Enum<io.github.valerioisufi.pageboard.sync.protocol/Role> { // io.github.valerioisufi.pageboard.sync.protocol/Role|null[0]
     enum entry EDITOR // io.github.valerioisufi.pageboard.sync.protocol/Role.EDITOR|null[0]
     enum entry OWNER // io.github.valerioisufi.pageboard.sync.protocol/Role.OWNER|null[0]
@@ -45,11 +60,15 @@ final enum class io.github.valerioisufi.pageboard.sync.protocol/Role : kotlin/En
 
     final val entries // io.github.valerioisufi.pageboard.sync.protocol/Role.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.sync.protocol/Role> // io.github.valerioisufi.pageboard.sync.protocol/Role.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val permissions // io.github.valerioisufi.pageboard.sync.protocol/Role.permissions|{}permissions[0]
+        final fun <get-permissions>(): kotlin.collections/Set<io.github.valerioisufi.pageboard.sync.protocol/Permission> // io.github.valerioisufi.pageboard.sync.protocol/Role.permissions.<get-permissions>|<get-permissions>(){}[0]
 
+    final fun atLeast(io.github.valerioisufi.pageboard.sync.protocol/Role): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/Role.atLeast|atLeast(io.github.valerioisufi.pageboard.sync.protocol.Role){}[0]
     final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync.protocol/Role.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync.protocol/Role> // io.github.valerioisufi.pageboard.sync.protocol/Role.values|values#static(){}[0]
 
     final object Companion : kotlinx.serialization.internal/SerializerFactory { // io.github.valerioisufi.pageboard.sync.protocol/Role.Companion|null[0]
+        final fun higherOf(io.github.valerioisufi.pageboard.sync.protocol/Role, io.github.valerioisufi.pageboard.sync.protocol/Role): io.github.valerioisufi.pageboard.sync.protocol/Role // io.github.valerioisufi.pageboard.sync.protocol/Role.Companion.higherOf|higherOf(io.github.valerioisufi.pageboard.sync.protocol.Role;io.github.valerioisufi.pageboard.sync.protocol.Role){}[0]
         final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync.protocol/Role> // io.github.valerioisufi.pageboard.sync.protocol/Role.Companion.serializer|serializer(){}[0]
         final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // io.github.valerioisufi.pageboard.sync.protocol/Role.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
     }
@@ -68,6 +87,21 @@ final enum class io.github.valerioisufi.pageboard.sync.protocol/Route : kotlin/E
     final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync.protocol/Route> // io.github.valerioisufi.pageboard.sync.protocol/Route.values|values#static(){}[0]
 }
 
+abstract interface io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService|null[0]
+    abstract fun addMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray? = ...): io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.addMember|addMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    abstract fun close() // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.close|close(){}[0]
+    abstract fun createGroup(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.createGroup|createGroup(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    abstract fun deleteGroup(kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.deleteGroup|deleteGroup(kotlin.ByteArray){}[0]
+    abstract fun encryptApplication(kotlin/ByteArray, kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.encryptApplication|encryptApplication(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    abstract fun exportSecret(kotlin/ByteArray, kotlin/String, kotlin/ByteArray = ..., kotlin/Int = ...): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.exportSecret|exportSecret(kotlin.ByteArray;kotlin.String;kotlin.ByteArray;kotlin.Int){}[0]
+    abstract fun generateKeyPackage(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.generateKeyPackage|generateKeyPackage(){}[0]
+    abstract fun groupInfo(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary? // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.groupInfo|groupInfo(kotlin.ByteArray){}[0]
+    abstract fun joinFromWelcome(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.joinFromWelcome|joinFromWelcome(kotlin.ByteArray){}[0]
+    abstract fun processMessage(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray? = ...): io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.processMessage|processMessage(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    abstract fun removeMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray? = ...): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.removeMember|removeMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    abstract fun updateExtension(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService.updateExtension|updateExtension(kotlin.ByteArray;kotlin.ByteArray){}[0]
+}
+
 abstract interface io.github.valerioisufi.pageboard.sync.protocol/SyncChannel { // io.github.valerioisufi.pageboard.sync.protocol/SyncChannel|null[0]
     open val route // io.github.valerioisufi.pageboard.sync.protocol/SyncChannel.route|{}route[0]
         open fun <get-route>(): io.github.valerioisufi.pageboard.sync.protocol/Route // io.github.valerioisufi.pageboard.sync.protocol/SyncChannel.route.<get-route>|<get-route>(){}[0]
@@ -83,6 +117,36 @@ abstract interface io.github.valerioisufi.pageboard.sync.protocol/SyncTransport 
 
     abstract fun close() // io.github.valerioisufi.pageboard.sync.protocol/SyncTransport.close|close(){}[0]
     abstract suspend fun connect(kotlin/String): io.github.valerioisufi.pageboard.sync.protocol/SyncChannel // io.github.valerioisufi.pageboard.sync.protocol/SyncTransport.connect|connect(kotlin.String){}[0]
+}
+
+sealed interface io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed { // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed|null[0]
+    final class Application : io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed { // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application|null[0]
+        constructor <init>(kotlin/ByteArray, kotlin/ByteArray, kotlin/Long, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.<init>|<init>(kotlin.ByteArray;kotlin.ByteArray;kotlin.Long;kotlin.ByteArray){}[0]
+
+        final val epoch // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.epoch|{}epoch[0]
+            final fun <get-epoch>(): kotlin/Long // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.epoch.<get-epoch>|<get-epoch>(){}[0]
+        final val plaintext // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.plaintext|{}plaintext[0]
+            final fun <get-plaintext>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.plaintext.<get-plaintext>|<get-plaintext>(){}[0]
+        final val senderIdentity // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.senderIdentity|{}senderIdentity[0]
+            final fun <get-senderIdentity>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.senderIdentity.<get-senderIdentity>|<get-senderIdentity>(){}[0]
+        final val senderKey // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.senderKey|{}senderKey[0]
+            final fun <get-senderKey>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Application.senderKey.<get-senderKey>|<get-senderKey>(){}[0]
+    }
+
+    final class Commit : io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed { // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit|null[0]
+        constructor <init>(io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit.<init>|<init>(io.github.valerioisufi.pageboard.sync.protocol.MlsGroupSummary;kotlin.Boolean){}[0]
+
+        final val selfRemoved // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit.selfRemoved|{}selfRemoved[0]
+            final fun <get-selfRemoved>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit.selfRemoved.<get-selfRemoved>|<get-selfRemoved>(){}[0]
+        final val summary // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit.summary|{}summary[0]
+            final fun <get-summary>(): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.Commit.summary.<get-summary>|<get-summary>(){}[0]
+    }
+
+    final object IgnoredOwnMessage : io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed { // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.IgnoredOwnMessage|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.IgnoredOwnMessage.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.IgnoredOwnMessage.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed.IgnoredOwnMessage.toString|toString(){}[0]
+    }
 }
 
 final class io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress { // io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress|null[0]
@@ -207,6 +271,23 @@ final class io.github.valerioisufi.pageboard.sync.protocol/InMemoryChannel : io.
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService : io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService { // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService|null[0]
+    constructor <init>(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity) // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.<init>|<init>(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity){}[0]
+
+    final fun addMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.addMember|addMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun close() // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.close|close(){}[0]
+    final fun createGroup(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.createGroup|createGroup(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    final fun deleteGroup(kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.deleteGroup|deleteGroup(kotlin.ByteArray){}[0]
+    final fun encryptApplication(kotlin/ByteArray, kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.encryptApplication|encryptApplication(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    final fun exportSecret(kotlin/ByteArray, kotlin/String, kotlin/ByteArray, kotlin/Int): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.exportSecret|exportSecret(kotlin.ByteArray;kotlin.String;kotlin.ByteArray;kotlin.Int){}[0]
+    final fun generateKeyPackage(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.generateKeyPackage|generateKeyPackage(){}[0]
+    final fun groupInfo(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary? // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.groupInfo|groupInfo(kotlin.ByteArray){}[0]
+    final fun joinFromWelcome(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.joinFromWelcome|joinFromWelcome(kotlin.ByteArray){}[0]
+    final fun processMessage(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.processMessage|processMessage(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun removeMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.removeMember|removeMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun updateExtension(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.protocol/InMemoryMlsGroupService.updateExtension|updateExtension(kotlin.ByteArray;kotlin.ByteArray){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync.protocol/InMemoryNetwork { // io.github.valerioisufi.pageboard.sync.protocol/InMemoryNetwork|null[0]
     constructor <init>() // io.github.valerioisufi.pageboard.sync.protocol/InMemoryNetwork.<init>|<init>(){}[0]
 
@@ -264,6 +345,10 @@ final class io.github.valerioisufi.pageboard.sync.protocol/MailboxKey { // io.gi
 
     final fun slot(kotlin/String): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.slot|slot(kotlin.String){}[0]
     final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.toString|toString(){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.Companion|null[0]
+        final fun fromSecret(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.Companion.fromSecret|fromSecret(kotlin.ByteArray){}[0]
+    }
 }
 
 final class io.github.valerioisufi.pageboard.sync.protocol/Member { // io.github.valerioisufi.pageboard.sync.protocol/Member|null[0]
@@ -369,6 +454,87 @@ final class io.github.valerioisufi.pageboard.sync.protocol/Membership { // io.gi
         final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync.protocol/Membership // io.github.valerioisufi.pageboard.sync.protocol/Membership.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
         final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync.protocol/Membership) // io.github.valerioisufi.pageboard.sync.protocol/Membership.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.protocol.Membership){}[0]
     }
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult { // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/ByteArray, io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary) // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.<init>|<init>(kotlin.ByteArray;kotlin.ByteArray;io.github.valerioisufi.pageboard.sync.protocol.MlsGroupSummary){}[0]
+
+    final val commit // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.commit|{}commit[0]
+        final fun <get-commit>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.commit.<get-commit>|<get-commit>(){}[0]
+    final val summary // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.summary|{}summary[0]
+        final fun <get-summary>(): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.summary.<get-summary>|<get-summary>(){}[0]
+    final val welcome // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.welcome|{}welcome[0]
+        final fun <get-welcome>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult.welcome.<get-welcome>|<get-welcome>(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult { // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult|null[0]
+    constructor <init>(kotlin/ByteArray, io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary) // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult.<init>|<init>(kotlin.ByteArray;io.github.valerioisufi.pageboard.sync.protocol.MlsGroupSummary){}[0]
+
+    final val commit // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult.commit|{}commit[0]
+        final fun <get-commit>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult.commit.<get-commit>|<get-commit>(){}[0]
+    final val summary // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult.summary|{}summary[0]
+        final fun <get-summary>(): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult.summary.<get-summary>|<get-summary>(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension|null[0]
+    constructor <init>(kotlin/Int = ..., io.github.valerioisufi.pageboard.sync.protocol/Membership) // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.<init>|<init>(kotlin.Int;io.github.valerioisufi.pageboard.sync.protocol.Membership){}[0]
+
+    final val membership // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.membership|{}membership[0]
+        final fun <get-membership>(): io.github.valerioisufi.pageboard.sync.protocol/Membership // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.membership.<get-membership>|<get-membership>(){}[0]
+    final val schemaVersion // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.schemaVersion|{}schemaVersion[0]
+        final fun <get-schemaVersion>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.schemaVersion.<get-schemaVersion>|<get-schemaVersion>(){}[0]
+
+    final fun component1(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.component1|component1(){}[0]
+    final fun component2(): io.github.valerioisufi.pageboard.sync.protocol/Membership // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., io.github.valerioisufi.pageboard.sync.protocol/Membership = ...): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.copy|copy(kotlin.Int;io.github.valerioisufi.pageboard.sync.protocol.Membership){}[0]
+    final fun encode(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.encode|encode(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension> { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension) // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.protocol.MlsGroupExtension){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.Companion|null[0]
+        final const val CURRENT_SCHEMA_VERSION // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.Companion.CURRENT_SCHEMA_VERSION|{}CURRENT_SCHEMA_VERSION[0]
+            final fun <get-CURRENT_SCHEMA_VERSION>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.Companion.CURRENT_SCHEMA_VERSION.<get-CURRENT_SCHEMA_VERSION>|<get-CURRENT_SCHEMA_VERSION>(){}[0]
+
+        final fun decode(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension? // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.Companion.decode|decode(kotlin.ByteArray){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension> // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupExtension.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.<init>|<init>(kotlin.ByteArray;kotlin.ByteArray){}[0]
+
+    final val identity // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.identity|{}identity[0]
+        final fun <get-identity>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.identity.<get-identity>|<get-identity>(){}[0]
+    final val signatureKey // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.signatureKey|{}signatureKey[0]
+        final fun <get-signatureKey>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.signatureKey.<get-signatureKey>|<get-signatureKey>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember.hashCode|hashCode(){}[0]
+}
+
+final class io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary { // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary|null[0]
+    constructor <init>(kotlin/ByteArray, kotlin/Long, kotlin/ByteArray, kotlin.collections/List<io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember>, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.<init>|<init>(kotlin.ByteArray;kotlin.Long;kotlin.ByteArray;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.protocol.MlsGroupMember>;kotlin.Boolean){}[0]
+
+    final val active // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.active|{}active[0]
+        final fun <get-active>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.active.<get-active>|<get-active>(){}[0]
+    final val epoch // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.epoch|{}epoch[0]
+        final fun <get-epoch>(): kotlin/Long // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.epoch.<get-epoch>|<get-epoch>(){}[0]
+    final val extension // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.extension|{}extension[0]
+        final fun <get-extension>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.extension.<get-extension>|<get-extension>(){}[0]
+    final val groupId // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.groupId|{}groupId[0]
+        final fun <get-groupId>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.groupId.<get-groupId>|<get-groupId>(){}[0]
+    final val members // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.members|{}members[0]
+        final fun <get-members>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync.protocol/MlsGroupMember> // io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary.members.<get-members>|<get-members>(){}[0]
 }
 
 final class io.github.valerioisufi.pageboard.sync.protocol/OperationProof { // io.github.valerioisufi.pageboard.sync.protocol/OperationProof|null[0]
@@ -710,4 +876,8 @@ final const val io.github.valerioisufi.pageboard.sync.protocol/WIRE_VERSION // i
     final fun <get-WIRE_VERSION>(): kotlin/Int // io.github.valerioisufi.pageboard.sync.protocol/WIRE_VERSION.<get-WIRE_VERSION>|<get-WIRE_VERSION>(){}[0]
 
 final fun (io.github.valerioisufi.pageboard.sync.protocol/DocumentKey).io.github.valerioisufi.pageboard.sync.protocol/mailbox(): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/mailbox|mailbox@io.github.valerioisufi.pageboard.sync.protocol.DocumentKey(){}[0]
+final fun (io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService).io.github.valerioisufi.pageboard.sync.protocol/exportEpochKey(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/DocumentKey // io.github.valerioisufi.pageboard.sync.protocol/exportEpochKey|exportEpochKey@io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService(kotlin.ByteArray){}[0]
+final fun (io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService).io.github.valerioisufi.pageboard.sync.protocol/exportMailboxKey(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/exportMailboxKey|exportMailboxKey@io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService(kotlin.ByteArray){}[0]
+final fun (io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService).io.github.valerioisufi.pageboard.sync.protocol/exportMailboxSecret(kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/exportMailboxSecret|exportMailboxSecret@io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService(kotlin.ByteArray){}[0]
 final fun io.github.valerioisufi.pageboard.sync.protocol/cborNestsWithin(kotlin/ByteArray, kotlin/Int): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.protocol/cborNestsWithin|cborNestsWithin(kotlin.ByteArray;kotlin.Int){}[0]
+final fun io.github.valerioisufi.pageboard.sync.protocol/mlsGroupId(kotlin/String): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/mlsGroupId|mlsGroupId(kotlin.String){}[0]

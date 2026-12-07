@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.valerioisufi.pageboard.model.DocumentAttachments
 import io.github.valerioisufi.pageboard.platform.DeviceProfile
+import io.github.valerioisufi.pageboard.platform.dataDirectory
 import io.github.valerioisufi.pageboard.store.DocumentStore
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.store.PreferenceStore
@@ -37,13 +38,16 @@ import io.github.valerioisufi.pageboard.sync.SyncNetwork
 import io.github.valerioisufi.pageboard.sync.iroh.IrohInternet
 import io.github.valerioisufi.pageboard.sync.iroh.IrohSync
 import io.github.valerioisufi.pageboard.sync.iroh.IrohTransport
+import io.github.valerioisufi.pageboard.sync.iroh.NativeMlsGroupService
 import io.github.valerioisufi.pageboard.sync.lan.LanCheck
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.InvitationKind
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
+import io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.Replica
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.Route
@@ -110,7 +114,8 @@ public class Collaboration(
     internal val scope: CoroutineScope,
     attachments: DocumentAttachments? = null,
     identity: DeviceIdentity = DeviceIdentity.ofThisDevice(),
-    private val internet: InternetSync? = null
+    private val internet: InternetSync? = null,
+    mls: MlsGroupService? = null
 ) {
     private val store: DocumentStore = documents.store
     private val shared = StoreSharedDocuments(store, documents)
@@ -157,7 +162,8 @@ public class Collaboration(
         addressBook = (store as? PreferenceStore)?.let(::PreferenceAddressBook) ?: InMemoryAddressBook(),
         spaces = library,
         // Where each mailbox of the store was read up to, kept with the preferences of the store too
-        mailboxCursors = (store as? PreferenceStore)?.let(::PreferenceMailboxCursors) ?: InMemoryMailboxCursors()
+        mailboxCursors = (store as? PreferenceStore)?.let(::PreferenceMailboxCursors) ?: InMemoryMailboxCursors(),
+        mls = mls ?: InMemoryMlsGroupService(identity)
     )
 
     /** The visits to the store of the changes kept for the devices offline, when the settings name one. */
@@ -651,9 +657,13 @@ public fun createCollaboration(
     attachments: DocumentAttachments? = null,
     internet: InternetSync? = null,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-): Collaboration = Collaboration(
-    documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, internet = internet
-)
+): Collaboration {
+    val identity = DeviceIdentity.ofThisDevice()
+    val mls = NativeMlsGroupService.openOrNull(identity, "${dataDirectory().trimEnd('/', '\\')}/mls.db")
+    return Collaboration(
+        documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, identity = identity, internet = internet, mls = mls
+    )
+}
 
 /**
  * The [Collaboration] of the application bound to [identity] (`StoreIdentity.of(documents.store)`).
@@ -664,9 +674,12 @@ public fun createCollaboration(
     attachments: DocumentAttachments? = null,
     internet: InternetSync? = null,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-): Collaboration = Collaboration(
-    documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, identity = identity, internet = internet
-)
+): Collaboration {
+    val mls = NativeMlsGroupService.openOrNull(identity, "${dataDirectory().trimEnd('/', '\\')}/mls.db")
+    return Collaboration(
+        documents, createLanDiscovery(), { getString(Res.string.sync_shared_folder) }, scope, attachments, identity = identity, internet = internet, mls = mls
+    )
+}
 
 /**
  * Binds [collaboration] to this window: the permission of the local network asked from it, the

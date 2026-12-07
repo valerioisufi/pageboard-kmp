@@ -26,6 +26,7 @@ public class SignedVersions(@ByteString public val bytes: ByteArray, @ByteString
      * what it has, never what another one has.
      */
     public fun open(sharing: String): Versions? {
+        if (bytes.isEmpty() || bytes.size > MAX_BYTES || !cborNestsWithin(bytes, MAX_DEPTH)) return null
         val versions = try {
             cbor.decodeFromByteArray(Versions.serializer(), bytes)
         } catch (_: Exception) {
@@ -36,6 +37,8 @@ public class SignedVersions(@ByteString public val bytes: ByteArray, @ByteString
     }
 
     public companion object {
+        private const val MAX_BYTES = 1_048_576
+        private const val MAX_DEPTH = 6
         private val cbor = Cbor { ignoreUnknownKeys = true }
 
         /** [versions] signed by [identity], whose device they must be of. */

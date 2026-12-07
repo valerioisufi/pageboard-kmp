@@ -10,7 +10,7 @@ public class MailboxStatus internal constructor(
     public val itemId: String,
     /** The member devices not connected the changes of this device were left for, at the last visit. */
     public val leftFor: Set<String>,
-    /** This device learned of a new key from the store, and waits for a member to give it (`KeyUpdate`). */
+    /** This device learned of a new epoch from the store, and waits for a member to give its commit (`MlsCommit`). */
     public val newKeyMissing: Boolean,
     /** Records were dropped by the store before this device read them (older than its retention): they come from another device when it is online. */
     public val missed: Boolean,

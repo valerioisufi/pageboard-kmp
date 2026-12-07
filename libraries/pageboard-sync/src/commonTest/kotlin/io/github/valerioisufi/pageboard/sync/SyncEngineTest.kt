@@ -61,6 +61,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.DeviceAddress
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryChannel
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
@@ -608,8 +609,9 @@ class SyncEngineTest {
         // Who it is, proven, admitted by the owner
         val challenge = SyncCodec.decodeOrThrow(assertNotNull(newer.receive())) as Challenge
         val identity = DeviceIdentity.generate()
+        val keyPackage = InMemoryMlsGroupService(identity).generateKeyPackage()
         val proof = identity.sign(helloProof(challenge.nonce, invitation.key.tag, identity.publicKey))
-        newer.send(SyncCodec.encode(Hello("Newer", emptyMap(), hasDocument = true, device = identity.publicKey, proof = proof)))
+        newer.send(SyncCodec.encode(Hello("Newer", emptyMap(), hasDocument = true, device = identity.publicKey, proof = proof, keyPackage = keyPackage)))
         advanceUntilIdle()
         assertEquals(listOf("Newer"), ada.engine.peers.value.map { it.name })
         assertFalse(ada.engine.otherVersionMet.value)
@@ -1149,13 +1151,14 @@ class SyncEngineTest {
         // Bob made reader, writing as itself: signed, refused
         ada.engine.setRole(document.id, bob.engine.device, Role.READER)
         advanceUntilIdle()
-        val reader = impostor(bob, ada, document.id)
-        reader.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, bob.store.replicaId(), 1, RenameDocument("Read only"), bob.identity)))))
+        val readerKey = bob.engine.connectionKeys().first { it.first == document.id }.second
+        val reader = impostor(bob, ada, document.id, readerKey)
+        reader.send(SyncCodec.encode(Operations(listOf(forged(document.id, readerKey, bob.store.replicaId(), 1, RenameDocument("Read only"), bob.identity)))))
         advanceUntilIdle()
         assertEquals("Physics", ada.title(document.id))
 
         // An operation of Cy, signed by Cy, given on by Bob: taken
-        reader.send(SyncCodec.encode(Operations(listOf(forged(document.id, key, cyReplica, 1, RenameDocument("By Cy"), cy.identity)))))
+        reader.send(SyncCodec.encode(Operations(listOf(forged(document.id, readerKey, cyReplica, 1, RenameDocument("By Cy"), cy.identity)))))
         advanceUntilIdle()
         assertEquals("By Cy", ada.title(document.id))
     }
@@ -1446,26 +1449,31 @@ class SyncEngineTest {
         val invitation = ada.share(document.id, "Physics")
         listOf(bob, cy, dan).forEach { it.join(invitation, "ada") }
         advanceUntilIdle()
+        val oldEpoch = assertNotNull(cy.shared.stateOf(document.id)).epoch
         val oldKey = cy.engine.connectionKeys().first { it.first == document.id }.second
         cy.disconnect()
         advanceUntilIdle()
-        // Dan removed: a new key, which Cy, away, does not have
+        // Dan removed: a new MLS epoch, which Cy, away, does not have
         ada.engine.removeMember(document.id, dan.engine.device)
         advanceUntilIdle()
         val state = assertNotNull(ada.shared.stateOf(document.id))
-        val newKey = state.keys.single { it.epoch == 2 }.key
+        val newEpoch = state.epoch
+        val newKey = state.keys.single { it.epoch == newEpoch }.key
+        val savedCommit = assertNotNull(state.commits[oldEpoch])
+        val commitBytes = assertNotNull(decodeBase64Url(savedCommit.commit))
 
-        // Bob, with the key Cy has, gives it the new membership, then a key of its own: not taken
+        // Bob, with the key Cy has, gives it a forged MlsCommit: rejected; cy stays at oldEpoch
         val channel = impostor(bob, cy, document.id, oldKey)
-        channel.send(SyncCodec.encode(MembershipMessage(assertNotNull(state.membership))))
-        channel.send(SyncCodec.encode(KeyUpdate(2, DocumentKey.generate().encode())))
+        channel.send(SyncCodec.encode(MlsCommit(oldEpoch, Random.nextBytes(64), savedCommit.membership)))
         advanceUntilIdle()
-        assertEquals(2, cy.engine.memberships.value[document.id]?.epoch)
-        assertNull(cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == 2 })
-        // The one of the owner: taken
-        channel.send(SyncCodec.encode(KeyUpdate(2, newKey)))
+        assertEquals(oldEpoch, cy.engine.memberships.value[document.id]?.epoch)
+        assertNull(cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == newEpoch })
+
+        // Authentic owner commit delivered via another member connection: accepted and epoch advances
+        val honest = impostor(bob, cy, document.id, oldKey)
+        honest.send(SyncCodec.encode(MlsCommit(oldEpoch, commitBytes, savedCommit.membership)))
         advanceUntilIdle()
-        assertEquals(newKey, cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == 2 }?.key)
+        assertEquals(newKey, cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == newEpoch }?.key)
     }
 
     @Test
@@ -1774,9 +1782,9 @@ class SyncEngineTest {
                 Placement.sign(identity, "doc", SpaceRef("space", identity.publicKey))
             ),
             MembershipQuery(1),
-            Admission(1, key.encode(), signed),
+            MlsWelcome(random.nextBytes(64), signed),
             JoinRefused,
-            KeyUpdate(1, key.encode()),
+            MlsCommit(1, random.nextBytes(64), signed),
             Leave,
             KnownVersions(mapOf(identity.publicKey to mapOf("ada" to 3L))),
             Snapshot(document.snapshot(), mapOf("ada" to 2L)),
@@ -2032,13 +2040,14 @@ class SyncEngineTest {
         ada.engine.removeMember(document.id, bob.engine.device)
         ada.change(document.id) { RenameDocument("Waves") }
         advanceUntilIdle()
-        val newKey = assertNotNull(ada.shared.stateOf(document.id)?.keys?.singleOrNull { it.epoch == 2 }?.key)
-        assertEquals(newKey, cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == 2 }?.key, "Cy has the new key")
+        val newEpoch = assertNotNull(ada.shared.stateOf(document.id)).epoch
+        val newKey = assertNotNull(ada.shared.stateOf(document.id)?.keys?.singleOrNull { it.epoch == newEpoch }?.key)
+        assertEquals(newKey, cy.shared.stateOf(document.id)?.keys?.firstOrNull { it.epoch == newEpoch }?.key, "Cy has the new key")
         assertEquals("Waves", cy.title(document.id))
         for ((from, channel) in listOf("ada" to toAda, "cy" to toCy)) {
             val received = messages(channel)
             assertTrue(received.any { it is MembershipMessage }, "told by $from: $received")
-            assertTrue(received.none { it is KeyUpdate && (it.epoch >= 2 || it.key == newKey) }, "never the new key from $from: $received")
+            assertTrue(received.none { it is MlsCommit && it.fromEpoch >= newEpoch - 1 }, "never the new commit from $from: $received")
             assertTrue(received.none { it is Operations }, "nor the changes after from $from: $received")
             assertTrue(isClosed(channel), "closed by $from")
         }

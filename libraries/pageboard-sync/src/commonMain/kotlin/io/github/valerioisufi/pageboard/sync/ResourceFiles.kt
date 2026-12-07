@@ -25,6 +25,87 @@ public interface ResourceFiles {
      * `null` when it cannot be made. By default its bytes are kept in memory, then [write]n.
      */
     public fun receive(extension: String): ResourceDownload? = MemoryDownload(this, extension)
+
+    /** Opens [path] for sequential streaming reads, or returns `null` when unavailable. */
+    public fun open(path: String): ResourceSource? = read(path)?.let(::MemoryResourceSource)
+}
+
+/** Sequential readable stream of a resource file stored on this device. */
+public interface ResourceSource {
+    /** Total size of the resource in bytes. */
+    public val size: Long
+
+    /** Skips [bytes] forward from the current reading offset. */
+    public fun skip(bytes: Long)
+
+    /** Reads up to [maxBytes] bytes from the current offset, or returns `null` at end of file. */
+    public fun readChunk(maxBytes: Int): ByteArray?
+
+    /** Releases any system resources held by this stream. */
+    public fun close()
+}
+
+private class MemoryResourceSource(private val bytes: ByteArray) : ResourceSource {
+    private var offset = 0
+
+    override val size: Long get() = bytes.size.toLong()
+
+    override fun skip(bytes: Long) {
+        if (bytes <= 0) return
+        offset = minOf(this.bytes.size.toLong(), offset.toLong() + bytes).toInt()
+    }
+
+    override fun readChunk(maxBytes: Int): ByteArray? {
+        if (offset >= bytes.size || maxBytes <= 0) return null
+        val end = minOf(bytes.size, offset + maxBytes)
+        return bytes.copyOfRange(offset, end).also { offset = end }
+    }
+
+    override fun close() {}
+}
+
+private class FileResourceSource(
+    override val size: Long,
+    private val source: kotlinx.io.Source
+) : ResourceSource {
+    override fun skip(bytes: Long) {
+        if (bytes <= 0) return
+        var remaining = bytes
+        while (remaining > 0) {
+            val discard = minOf(remaining, 64L * 1024L).toInt()
+            val skipped = try {
+                source.readAtMostTo(ByteArray(discard), 0, discard)
+            } catch (_: IOException) {
+                -1
+            }
+            if (skipped <= 0) break
+            remaining -= skipped
+        }
+    }
+
+    override fun readChunk(maxBytes: Int): ByteArray? {
+        if (maxBytes <= 0) return null
+        val buffer = ByteArray(maxBytes)
+        var filled = 0
+        try {
+            while (filled < maxBytes) {
+                val n = source.readAtMostTo(buffer, filled, maxBytes)
+                if (n == -1) break
+                filled += n
+            }
+        } catch (_: IOException) {
+            return null
+        }
+        if (filled == 0) return null
+        return if (filled == maxBytes) buffer else buffer.copyOf(filled)
+    }
+
+    override fun close() {
+        try {
+            source.close()
+        } catch (_: IOException) {
+        }
+    }
 }
 
 /** The file of a resource being received, written as its bytes come (see [ResourceFiles.receive]). */
@@ -64,6 +145,19 @@ internal object PlatformResourceFiles : ResourceFiles {
     override fun read(path: String): ByteArray? = if (path.isEmpty()) null else PlatformFiles.readBytes(path)
 
     override fun exists(path: String): Boolean = path.isNotEmpty() && PlatformFiles.exists(path)
+
+    override fun open(path: String): ResourceSource? {
+        if (path.isEmpty()) return null
+        try {
+            val ioPath = Path(path)
+            val total = SystemFileSystem.metadataOrNull(ioPath)?.size
+            if (total != null) {
+                return FileResourceSource(total, SystemFileSystem.source(ioPath).buffered())
+            }
+        } catch (_: IOException) {
+        }
+        return read(path)?.let(::MemoryResourceSource)
+    }
 
     override fun write(bytes: ByteArray, extension: String): String? {
         val path = newResourcePath("shared", extension.ifEmpty { "bin" })

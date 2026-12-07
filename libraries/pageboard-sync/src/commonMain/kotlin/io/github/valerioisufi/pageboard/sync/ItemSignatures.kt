@@ -35,20 +35,49 @@ internal class ItemVersion(
 internal fun itemProof(documentId: String, key: String, version: String, size: Long, sha256: String): ByteArray =
     "pageboard-sync/$PROTOCOL_VERSION/item|$documentId|$key|$version|$size|$sha256".encodeToByteArray()
 
+/** Optional persistent storage of [ItemVersion]s across restarts. */
+internal interface ItemSignatureStore {
+    suspend fun load(): Map<Pair<String, String>, ItemVersion>
+    suspend fun save(documentId: String, key: String, item: ItemVersion)
+}
+
 /**
  * The signed versions of the items beside the documents of this device (Pure Fabrication): the
  * ones received, with the signature of the device that made them, and the ones made here, hashed
- * and signed by [identity] the first time they are offered. Kept in memory, one version by item:
- * after a restart, a version received is signed again by this device, which then vouches for it.
+ * and signed by [identity] the first time they are offered.
  */
-internal class ItemSignatures(private val identity: () -> DeviceIdentity, private val chunkSize: Int) {
+internal class ItemSignatures(
+    private val identity: () -> DeviceIdentity,
+    private val chunkSize: Int,
+    private val store: ItemSignatureStore? = null
+) {
     private val mutex = Mutex()
     private val versions = mutableMapOf<Pair<String, String>, ItemVersion>()
+    private var loaded = store == null
 
-    /** The item [key] of [documentId] as it is here, signed; `null` when it is not here (anymore). */
-    suspend fun signed(attachments: DocumentAttachments, documentId: String, key: String): ItemVersion? {
+    private suspend fun ensureLoaded() {
+        if (loaded) return
+        val initial = store?.load().orEmpty()
+        versions.putAll(initial)
+        loaded = true
+    }
+
+    /**
+     * The item [key] of [documentId] as it is here, signed; `null` when it is missing or when
+     * no stored signature exists and [canSignNew] is `false` (e.g. a `READER` device after restart).
+     */
+    suspend fun signed(
+        attachments: DocumentAttachments,
+        documentId: String,
+        key: String,
+        canSignNew: Boolean = true
+    ): ItemVersion? {
         val version = attachments.version(documentId, key) ?: return null
-        mutex.withLock { versions[documentId to key]?.takeIf { it.version == version }?.let { return it } }
+        mutex.withLock {
+            ensureLoaded()
+            versions[documentId to key]?.takeIf { it.version == version }?.let { return it }
+        }
+        if (!canSignNew) return null
         val source = attachments.open(documentId, key) ?: return null
         val hash = Sha256()
         var size = 0L
@@ -65,16 +94,31 @@ internal class ItemSignatures(private val identity: () -> DeviceIdentity, privat
         val sha256 = hash.digestHex()
         val identity = identity()
         val signed = ItemVersion(source.version, size, sha256, identity.publicKey, identity.sign(itemProof(documentId, key, source.version, size, sha256)))
-        mutex.withLock { versions[documentId to key] = signed }
+        mutex.withLock {
+            ensureLoaded()
+            versions[documentId to key] = signed
+        }
+        store?.save(documentId, key, signed)
         return signed
     }
 
     /** The items [keys] of [documentId] (all of them by default), signed. */
-    suspend fun signedAll(attachments: DocumentAttachments, documentId: String, keys: Collection<String>? = null): Map<String, ItemVersion> =
-        (keys ?: attachments.versions(documentId).keys).mapNotNull { key -> signed(attachments, documentId, key)?.let { key to it } }.toMap()
+    suspend fun signedAll(
+        attachments: DocumentAttachments,
+        documentId: String,
+        keys: Collection<String>? = null,
+        canSignNew: Boolean = true
+    ): Map<String, ItemVersion> =
+        (keys ?: attachments.versions(documentId).keys).mapNotNull { key ->
+            signed(attachments, documentId, key, canSignNew = canSignNew)?.let { key to it }
+        }.toMap()
 
     /** [item], received for [key] of [documentId] and kept here as it came: given on with its signature. */
-    suspend fun keep(documentId: String, key: String, item: ItemVersion) = mutex.withLock {
-        versions[documentId to key] = item
+    suspend fun keep(documentId: String, key: String, item: ItemVersion) {
+        mutex.withLock {
+            ensureLoaded()
+            versions[documentId to key] = item
+        }
+        store?.save(documentId, key, item)
     }
 }

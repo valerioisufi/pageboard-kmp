@@ -12,6 +12,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import io.github.valerioisufi.pageboard.sync.protocol.cborNestsWithin
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -23,8 +24,9 @@ import kotlinx.serialization.cbor.Cbor
  * The messages the devices exchange about a document. Each side first challenges the other one
  * ([Challenge]) and says who it is, proving it, and what it has ([Hello]); the membership signed
  * by the owner goes to the side with an older one ([MembershipMessage]), and only the members go
- * on (a device joining with an invitation is admitted by the owner, [Admission], or refused,
- * [JoinRefused]); then each sends the other what it misses ([Snapshot] for a device without the
+ * on (a device joining with an invitation is admitted by the owner via [MlsWelcome], or refused,
+ * [JoinRefused]); epoch transitions travel as [MlsCommit]; then each sends the other what it misses
+ * ([Snapshot] for a device without the document, [Operations]), then the operations as they are made;
  * document, [Operations]), then the operations as they are made; the files of the resources are
  * asked for and sent apart ([ResourceRequest], [ResourceChunk]); where each device is goes
  * along ([PresenceMessage]), and where each member can be reached ([DeviceAddresses]); a
@@ -45,6 +47,7 @@ internal class Challenge(val nonce: ByteArray) : SyncMessage
  * yet. [membershipVersion] and [epoch]: the membership and the key it has. [addresses]: where it
  * can be reached (see [DeviceAddress]).
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @SerialName("hello")
 internal class Hello(
@@ -55,7 +58,10 @@ internal class Hello(
     val proof: ByteArray,
     val membershipVersion: Long = 0,
     val epoch: Int = 0,
-    val addresses: List<DeviceAddress> = emptyList()
+    val addresses: List<DeviceAddress> = emptyList(),
+    @ByteString
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val keyPackage: ByteArray = ByteArray(0)
 ) : SyncMessage
 
 /** The bytes a device signs in its [Hello]: the [nonce] of the other one, the [tag] of the connection and who it is. */
@@ -82,20 +88,26 @@ internal class AccessMembership(val membership: SignedMembership, val owner: Str
 @SerialName("membershipQuery")
 internal data class MembershipQuery(val version: Long) : SyncMessage
 
-/** The owner admits the device joining: the key of the document ([epoch]) and the membership. */
+/** The owner admits the device joining using an MLS Welcome and owner-signed membership. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@SerialName("admission")
-internal class Admission(val epoch: Int, val key: String, val membership: SignedMembership) : SyncMessage
+@SerialName("mlsWelcome")
+internal class MlsWelcome(@ByteString val welcome: ByteArray, val membership: SignedMembership) : SyncMessage
 
 /** The owner refused the device joining. */
 @Serializable
 @SerialName("joinRefused")
 internal data object JoinRefused : SyncMessage
 
-/** The new key of the document ([epoch]), for a member still on an older one. */
+/** An MLS group commit advancing from [fromEpoch] together with the owner-signed membership. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@SerialName("key")
-internal data class KeyUpdate(val epoch: Int, val key: String) : SyncMessage
+@SerialName("mlsCommit")
+internal class MlsCommit(
+    val fromEpoch: Int,
+    @ByteString val commit: ByteArray,
+    val membership: SignedMembership
+) : SyncMessage
 
 /** The device leaves the document (the owner removes it). */
 @Serializable

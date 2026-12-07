@@ -375,7 +375,12 @@ impl MlsEngine {
         msg.tls_serialize_detached().map_err(|e| format!("serialize application message: {e}"))
     }
 
-    pub fn process_message(&self, group_id: &[u8], message_bytes: &[u8]) -> Result<ProcessedResult, String> {
+    pub fn process_message(
+        &self,
+        group_id: &[u8],
+        message_bytes: &[u8],
+        expected_committer: Option<&[u8]>,
+    ) -> Result<ProcessedResult, String> {
         let mut group = self.load_group(group_id)?;
         let msg_in = MlsMessageIn::tls_deserialize_exact(message_bytes)
             .map_err(|e| format!("deserialize mls message: {e}"))?;
@@ -405,6 +410,11 @@ impl MlsEngine {
                 plaintext: app.into_bytes(),
             }),
             ProcessedMessageContent::StagedCommitMessage(staged) => {
+                if let Some(expected) = expected_committer
+                    && sender_identity != expected
+                {
+                    return Err("commit sender is not the group owner".into());
+                }
                 let self_removed = staged.self_removed();
                 group.merge_staged_commit(&self.provider, *staged).map_err(|e| format!("merge staged commit: {e}"))?;
                 Ok(ProcessedResult::Commit {
@@ -531,7 +541,7 @@ mod tests {
         assert_eq!(add_carol.summary.epoch, 2);
         carol.join_from_welcome(&add_carol.welcome).unwrap();
 
-        match bob.process_message(&group_id, &add_carol.commit).unwrap() {
+        match bob.process_message(&group_id, &add_carol.commit, Some(b"alice")).unwrap() {
             ProcessedResult::Commit { summary, self_removed } => {
                 assert!(!self_removed);
                 assert_eq!(summary.epoch, 2);
@@ -558,7 +568,7 @@ mod tests {
 
         // Application message round-trip after restart
         let cipher = alice.encrypt_application(&group_id, b"hello after restart").unwrap();
-        match carol.process_message(&group_id, &cipher).unwrap() {
+        match carol.process_message(&group_id, &cipher, None).unwrap() {
             ProcessedResult::Application { sender_identity, sender_key, epoch, plaintext } => {
                 assert_eq!(sender_identity, b"alice");
                 assert_eq!(sender_key, alice.signature_public_key());
@@ -573,7 +583,7 @@ mod tests {
         assert_eq!(remove_bob.summary.epoch, 3);
         assert_eq!(remove_bob.summary.members.len(), 2);
 
-        match carol.process_message(&group_id, &remove_bob.commit).unwrap() {
+        match carol.process_message(&group_id, &remove_bob.commit, Some(b"alice")).unwrap() {
             ProcessedResult::Commit { summary, self_removed } => {
                 assert!(!self_removed);
                 assert_eq!(summary.epoch, 3);
@@ -581,7 +591,7 @@ mod tests {
             }
             other => panic!("expected commit, got {other:?}"),
         }
-        match bob.process_message(&group_id, &remove_bob.commit).unwrap() {
+        match bob.process_message(&group_id, &remove_bob.commit, Some(b"alice")).unwrap() {
             ProcessedResult::Commit { self_removed, .. } => assert!(self_removed),
             other => panic!("expected self_removed commit, got {other:?}"),
         }
@@ -595,8 +605,8 @@ mod tests {
 
         // Epoch 3 message cannot be processed by Bob (removed)
         let secret_msg = alice.encrypt_application(&group_id, b"for carol only").unwrap();
-        assert!(bob.process_message(&group_id, &secret_msg).is_err());
-        match carol.process_message(&group_id, &secret_msg).unwrap() {
+        assert!(bob.process_message(&group_id, &secret_msg, None).is_err());
+        match carol.process_message(&group_id, &secret_msg, None).unwrap() {
             ProcessedResult::Application { plaintext, .. } => assert_eq!(plaintext, b"for carol only"),
             other => panic!("expected app msg, got {other:?}"),
         }
@@ -604,7 +614,7 @@ mod tests {
         // 7. Standalone group extension update
         let ext_update = alice.update_extension(&group_id, b"ext-v4").unwrap();
         assert_eq!(ext_update.summary.epoch, 4);
-        match carol.process_message(&group_id, &ext_update.commit).unwrap() {
+        match carol.process_message(&group_id, &ext_update.commit, Some(b"alice")).unwrap() {
             ProcessedResult::Commit { summary, .. } => assert_eq!(summary.extension, b"ext-v4"),
             other => panic!("expected commit, got {other:?}"),
         }
@@ -612,5 +622,30 @@ mod tests {
         // 8. Clean delete
         alice.delete_group(&group_id).unwrap();
         assert!(alice.group_info(&group_id).unwrap().is_none());
+    }
+
+    #[test]
+    fn non_owner_commit_is_rejected_without_mutating_state() {
+        let group_id = b"doc-owner-only".to_vec();
+        let alice = MlsEngine::open(None, b"alice".to_vec()).unwrap();
+        alice.create_group(&group_id, b"ext-0").unwrap();
+        let bob = MlsEngine::open(None, b"bob".to_vec()).unwrap();
+        let bob_kp = bob.generate_key_package().unwrap();
+        let add_bob = alice.add_member(&group_id, &bob_kp, Some(b"ext-1")).unwrap();
+        bob.join_from_welcome(&add_bob.welcome).unwrap();
+
+        let carol = MlsEngine::open(None, b"carol".to_vec()).unwrap();
+        let carol_kp = carol.generate_key_package().unwrap();
+        let add_carol = alice.add_member(&group_id, &carol_kp, Some(b"ext-2")).unwrap();
+        carol.join_from_welcome(&add_carol.welcome).unwrap();
+        bob.process_message(&group_id, &add_carol.commit, Some(b"alice")).unwrap();
+
+        // Bob tries to commit a rogue group extension; Carol must reject and keep epoch 2
+        let rogue = bob.update_extension(&group_id, b"rogue-ext").unwrap();
+        let err = carol.process_message(&group_id, &rogue.commit, Some(b"alice")).err().unwrap();
+        assert!(err.contains("owner"), "{err}");
+        let info = carol.group_info(&group_id).unwrap().unwrap();
+        assert_eq!(info.epoch, 2);
+        assert_eq!(info.extension, b"ext-2");
     }
 }

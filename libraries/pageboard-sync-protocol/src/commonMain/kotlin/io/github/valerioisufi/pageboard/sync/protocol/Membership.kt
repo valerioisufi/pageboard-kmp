@@ -6,6 +6,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
+/** Coarse protocol-independent permissions derived from a member's [Role]. */
+public enum class Permission {
+    MANAGE_MEMBERS,
+    WRITE_OPERATIONS,
+    CONFIRM_GIVERS,
+    SHARE_INSIDE,
+    BRING_SHARED,
+    PLACE_IN_SPACES
+}
+
 /** What a device may do on a shared document. */
 @Serializable
 public enum class Role {
@@ -14,7 +24,36 @@ public enum class Role {
     EDITOR,
 
     /** Reads the document: its changes are refused by every device. */
-    READER
+    READER;
+
+    /** Explicit permissions conferred by this role within a sharing access. */
+    public val permissions: Set<Permission>
+        get() = when (this) {
+            OWNER -> setOf(
+                Permission.MANAGE_MEMBERS,
+                Permission.WRITE_OPERATIONS,
+                Permission.CONFIRM_GIVERS,
+                Permission.SHARE_INSIDE,
+                Permission.BRING_SHARED,
+                Permission.PLACE_IN_SPACES
+            )
+            EDITOR -> setOf(Permission.WRITE_OPERATIONS)
+            READER -> emptySet()
+        }
+
+    /** Whether this role has privilege at least as high as [minimum] without comparing enum ordinals. */
+    public fun atLeast(minimum: Role): Boolean = rank(this) >= rank(minimum)
+
+    public companion object {
+        private fun rank(role: Role): Int = when (role) {
+            READER -> 0
+            EDITOR -> 1
+            OWNER -> 2
+        }
+
+        /** Returns the higher-privilege role between [a] and [b]. */
+        public fun higherOf(a: Role, b: Role): Role = if (rank(a) >= rank(b)) a else b
+    }
 }
 
 /** What a [Membership] is of: a document shared on its own, or a shared folder (a space, see `docs/plans/shared-folders.md`). */

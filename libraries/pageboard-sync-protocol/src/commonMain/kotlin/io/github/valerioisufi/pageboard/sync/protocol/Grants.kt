@@ -39,7 +39,7 @@ public data class Grant(
     val upTo: Map<String, Long> = emptyMap()
 ) {
     /** Whether [member] holds this grant now: named, or of at least its role. */
-    public fun covers(member: Member): Boolean = member.device in devices || role != null && member.role.ordinal <= role.ordinal
+    public fun covers(member: Member): Boolean = member.device in devices || role != null && member.role.atLeast(role)
 }
 
 /**
@@ -80,7 +80,12 @@ public class Placement(
         public fun sign(identity: DeviceIdentity, itemId: String, ref: SpaceRef): Placement =
             Placement(itemId, ref, identity.publicKey, identity.sign(bytes(itemId, ref)))
 
-        private fun bytes(itemId: String, ref: SpaceRef): ByteArray =
-            "pageboard-sync/placement|${itemId.length}:$itemId|${ref.space.length}:${ref.space}|${ref.owner}".encodeToByteArray()
+        private fun bytes(itemId: String, ref: SpaceRef): ByteArray {
+            val writes = ref.writesUpTo?.entries?.sortedBy { it.key }
+                ?.joinToString(",") { (k, v) -> "${k.length}:$k=$v" }
+                ?.let { "|closed|$it" }
+                ?: "|open"
+            return "pageboard-sync/placement|${itemId.length}:$itemId|${ref.space.length}:${ref.space}|${ref.owner}$writes".encodeToByteArray()
+        }
     }
 }

@@ -64,6 +64,30 @@ public final class io/github/valerioisufi/pageboard/sync/iroh/IrohTransport$Comp
 	public final fun isAvailable ()Z
 }
 
+public final class io/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService : io/github/valerioisufi/pageboard/sync/protocol/MlsGroupService {
+	public static final field Companion Lio/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService$Companion;
+	public fun <init> (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Ljava/lang/String;)V
+	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsAddResult;
+	public fun close ()V
+	public fun createGroup ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun deleteGroup ([B)V
+	public fun encryptApplication ([B[B)[B
+	public fun exportSecret ([BLjava/lang/String;[BI)[B
+	public fun generateKeyPackage ()[B
+	public fun groupInfo ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun joinFromWelcome ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupSummary;
+	public fun processMessage ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsProcessed;
+	public fun removeMember ([B[B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+	public fun updateExtension ([B[B)Lio/github/valerioisufi/pageboard/sync/protocol/MlsCommitResult;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService$Companion {
+	public final fun isAvailable ()Z
+	public final fun openOrNull (Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService;
+	public static synthetic fun openOrNull$default (Lio/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService$Companion;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Ljava/lang/String;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/iroh/NativeMlsGroupService;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/iroh/RelayConfig {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig$Companion;
 	public fun <init> ()V
