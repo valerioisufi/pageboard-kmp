@@ -256,6 +256,10 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         MailboxVisit(boxesRead.size, read, left, refused, taken, waiting.size, touched.values.flatMapTo(HashSet()) { it.leftFor }.size)
     }
 
+    /** What the visits found of an access (see [statusOf]). */
+    suspend fun activeMailboxIds(): Set<String> =
+        accesses().flatMap { access -> access.boxes.map { it.id } }.toSet()
+
     /** What the visits found of the document or the shared folder [itemId] (with the folders around a document), `null` before any. */
     suspend fun statusOf(itemId: String): MailboxStatus? {
         val accesses = accesses()

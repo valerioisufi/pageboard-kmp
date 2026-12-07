@@ -23,6 +23,7 @@ import io.github.valerioisufi.pageboard.sync.ui.generated.resources.sync_setting
 import org.jetbrains.compose.resources.StringResource
 import io.github.valerioisufi.pageboard.sync.lan.NsdLanDiscovery
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal actual fun createLanDiscovery(): LanDiscovery = NsdLanDiscovery(PageboardAndroid.context)
 
@@ -68,6 +69,9 @@ internal actual object BackgroundSync {
             PageboardLog.warn("Cannot keep the synchronization in the background", e)
         }
     }
+
+    actual suspend fun <T> runWakeup(timeoutMs: Long, block: suspend () -> T): T? =
+        withTimeoutOrNull(timeoutMs) { block() }
 }
 
 /** The foreground service keeping the shared documents up to date in the background (see [BackgroundSync]). */

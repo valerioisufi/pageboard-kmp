@@ -21,6 +21,9 @@ internal expect fun rememberLocalNetworkAccess(): suspend () -> Boolean
  */
 internal expect object BackgroundSync {
     fun update(active: Boolean, documents: Int)
+
+    /** Runs a short background mailbox wakeup pass within platform background budget limits. */
+    suspend fun <T> runWakeup(timeoutMs: Long, block: suspend () -> T): T?
 }
 
 /**

@@ -284,6 +284,12 @@ public class SyncEngine(
      */
     public suspend fun mailboxOf(itemId: String): MailboxStatus? = mailboxes.statusOf(itemId)
 
+    /**
+     * Returns the opaque 64-character hex identifiers of all active mailboxes this device currently
+     * reads or writes, suitable for registering silent push notifications without exposing keys.
+     */
+    public suspend fun activeMailboxIds(): Set<String> = mailboxes.activeMailboxIds()
+
     /** Whether the visits relay the operations of the authors not in an access into it (for the tests). */
     internal var mailboxRelays: Boolean
         get() = mailboxes.relays

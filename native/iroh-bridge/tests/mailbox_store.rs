@@ -2,15 +2,18 @@
 //! fetched and acknowledged; what is not of the protocol ends the session.
 #![cfg(feature = "mailbox-store")]
 
+use std::io::Read;
+use std::net::TcpListener;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use iroh_bridge::auth::{AuthPolicy, sign_hs256_jwt};
 use iroh_bridge::bridge::{self, MAX_FRAME};
 use iroh_bridge::mailbox::frame::{Frame, Record};
-use iroh_bridge::mailbox::store::{Limits, StorePool};
-use iroh_bridge::mailbox::{self, ALPN, MAX_SERVER_INCOMING, Metrics};
+use iroh_bridge::mailbox::store::{Limits, StorePool, hex_encode, mailbox_id};
+use iroh_bridge::mailbox::{self, ALPN, EXPIRE_INTERVAL, HttpWebhookNotifier, MAX_SERVER_INCOMING, Metrics};
 
 fn key(seed: u8) -> Vec<u8> {
     (0..32).map(|i| seed.wrapping_add(i)).collect()
@@ -127,4 +130,63 @@ fn periodic_expiration_runs_independently_of_accept_timeouts() {
 
 fn store_cleanup(endpoint: u64) -> u64 {
     endpoint
+}
+
+#[test]
+fn jwt_session_enforces_tenant_quota_and_delivers_push_webhook() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let hook_addr = listener.local_addr().unwrap();
+    let hook_url = format!("http://{hook_addr}/notify");
+    let (hook_tx, hook_rx) = std::sync::mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut buf = [0u8; 4096];
+            let n = stream.read(&mut buf).unwrap_or(0);
+            let _ = hook_tx.send(String::from_utf8_lossy(&buf[..n]).to_string());
+        }
+    });
+
+    let pool = Arc::new(StorePool::open(Path::new(":memory:"), Limits::default(), Box::new(|| 1_000)).unwrap());
+    let endpoint = bridge::bind_with_limits(&key(90), "", "", ALPN, MAX_SERVER_INCOMING).unwrap();
+    let address = bridge::address(endpoint, 10_000).unwrap();
+    let metrics = Arc::new(Metrics::default());
+    let secret = b"multi-tenant-secret".to_vec();
+    let auth = Arc::new(AuthPolicy::JwtHmac {
+        secret: secret.clone(),
+        audience: "mailbox".into(),
+    });
+    let notifier = Arc::new(HttpWebhookNotifier::new(&hook_url).unwrap());
+    let served_pool = pool.clone();
+    std::thread::spawn(move || {
+        mailbox::serve_with_options(endpoint, served_pool, auth, metrics, EXPIRE_INTERVAL, notifier);
+    });
+
+    let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+    let jwt = sign_hs256_jwt(&secret, "alice@tenant", "mailbox", now_secs + 300, Some(1500));
+
+    let (device, stream) = session(&address, 95);
+    assert_eq!(ask(stream, &Frame::Open { token: jwt }), Some(Frame::Done));
+
+    let cap = vec![11u8; 32];
+    let first = vec![Record { bytes: vec![2; 1100], position: None, slot: None }];
+    assert_eq!(
+        ask(stream, &Frame::Put { capability: cap.clone(), slot: None, records: first, key: None, sig: None }),
+        Some(Frame::Stored { positions: vec![1] })
+    );
+
+    // Second write pushes aggregate bytes for alice@tenant over her 1500-byte JWT quota
+    let second = vec![Record { bytes: vec![3; 1100], position: None, slot: None }];
+    assert_eq!(
+        ask(stream, &Frame::Put { capability: vec![12u8; 32], slot: None, records: second, key: None, sig: None }),
+        Some(Frame::Refused { reason: "tenant quota".into() })
+    );
+
+    let req = hook_rx.recv_timeout(Duration::from_secs(3)).expect("webhook POST received");
+    let expected_id = hex_encode(&mailbox_id(&cap));
+    assert!(req.contains("POST /notify HTTP/1.1"), "{req}");
+    assert!(req.contains(&format!("\"mailbox_id\":\"{expected_id}\"")), "{req}");
+    assert!(req.contains("\"position\":1"), "{req}");
+
+    bridge::close_endpoint(device);
+    bridge::close_endpoint(endpoint);
 }

@@ -7,17 +7,20 @@
 use std::io::Read;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use iroh_bridge::auth::{AuthPolicy, decode_base64url};
 use iroh_relay::server::{Access, AccessControl, AllowAll, ClientRequest, RelayConfig, Server, ServerConfig};
 
-/// Admits the clients giving [Token.0] only.
+/// Admits the clients accepted by [PolicyAccess.0].
 #[derive(Debug)]
-struct Token(String);
+struct PolicyAccess(AuthPolicy);
 
-impl AccessControl for Token {
+impl AccessControl for PolicyAccess {
     async fn on_connect(&self, request: &ClientRequest) -> Access {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
         match request.auth_token() {
-            Some(token) if token == self.0 => Access::Allow,
+            Some(token) if self.0.verify(&token, now).is_some() => Access::Allow,
             _ => Access::Deny { reason: None },
         }
     }
@@ -25,12 +28,38 @@ impl AccessControl for Token {
 
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
-    let mut args = std::env::args().skip(1);
-    let port: u16 = args.next().and_then(|port| port.parse().ok()).unwrap_or(0);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut port: u16 = 0;
+    let mut policies = Vec::new();
+    let mut idx = 0usize;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--jwt-secret" if idx + 1 < args.len() => {
+                policies.push(AuthPolicy::JwtHmac { secret: args[idx + 1].as_bytes().to_vec(), audience: "relay".into() });
+                idx += 2;
+            }
+            "--jwt-pubkey" if idx + 1 < args.len() => {
+                if let Some(pk) = decode_base64url(&args[idx + 1]) {
+                    policies.push(AuthPolicy::JwtEd25519 { public_key: pk, audience: "relay".into() });
+                }
+                idx += 2;
+            }
+            arg if idx == 0 && arg.parse::<u16>().is_ok() => {
+                port = arg.parse().unwrap();
+                idx += 1;
+            }
+            token => {
+                policies.push(AuthPolicy::Static(token.to_string()));
+                idx += 1;
+            }
+        }
+    }
     let mut relay = RelayConfig::new((Ipv4Addr::LOCALHOST, port));
-    relay.access = match args.next() {
-        Some(token) => Arc::new(Token(token)),
-        None => Arc::new(AllowAll),
+    relay.access = if policies.is_empty() {
+        Arc::new(AllowAll)
+    } else {
+        let policy = if policies.len() == 1 { policies.pop().unwrap() } else { AuthPolicy::Any(policies) };
+        Arc::new(PolicyAccess(policy))
     };
     let mut config = ServerConfig::default();
     config.relay = Some(relay);

@@ -29,7 +29,9 @@ internal class NodeConfigCbor(
     @SerialName("credential_identity")
     val credentialIdentity: ByteArray,
     @SerialName("initial_max_frame")
-    val initialMaxFrame: Long? = null
+    val initialMaxFrame: Long? = null,
+    @SerialName("blob_dir")
+    val blobDir: String? = null
 )
 
 @Serializable

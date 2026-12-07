@@ -7,16 +7,17 @@
 pub mod frame;
 pub mod store;
 
+use std::io::Write;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, mpsc};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use subtle::ConstantTimeEq;
-
+use crate::auth::AuthPolicy;
 use crate::bridge::{self, Failure};
 use frame::Frame;
-use store::StorePool;
+use store::{StorePool, hex_encode, mailbox_id};
 
 /// The protocol between a device and a store, apart from the one of the synchronization.
 pub const ALPN: &str = "pageboard/mailbox/1";
@@ -74,6 +75,74 @@ impl Metrics {
     }
 }
 
+/// Non-blocking zero-knowledge push wakeup sink triggered when new mailbox records are stored.
+pub trait PushNotifier: Send + Sync {
+    /// Emits a wakeup signal for the opaque 64-hex [mailbox_id_hex] at log [position].
+    fn notify(&self, mailbox_id_hex: &str, position: u64);
+}
+
+/// Default [PushNotifier] performing no outbound notifications.
+pub struct NoopPushNotifier;
+
+impl PushNotifier for NoopPushNotifier {
+    fn notify(&self, _mailbox_id_hex: &str, _position: u64) {}
+}
+
+/// Asynchronous HTTP/1.1 webhook [PushNotifier] backed by a bounded queue and dedicated worker thread.
+pub struct HttpWebhookNotifier {
+    tx: mpsc::SyncSender<(String, u64)>,
+}
+
+impl HttpWebhookNotifier {
+    /// Parses an HTTP webhook URL (`http://host[:port][/path]`) and spawns its sender thread.
+    pub fn new(url: &str) -> Result<Self, String> {
+        let rest = url.strip_prefix("http://").ok_or_else(|| "webhook url must use http://".to_string())?;
+        let (authority, path) = match rest.find('/') {
+            Some(idx) => (&rest[..idx], &rest[idx..]),
+            None => (rest, "/"),
+        };
+        if authority.is_empty() {
+            return Err("webhook url missing host".into());
+        }
+        let target = if authority.contains(':') {
+            authority.to_string()
+        } else {
+            format!("{authority}:80")
+        };
+        let host_header = authority.to_string();
+        let path = path.to_string();
+        let (tx, rx) = mpsc::sync_channel::<(String, u64)>(1024);
+        thread::spawn(move || {
+            while let Ok((mailbox_id_hex, position)) = rx.recv() {
+                let Some(addr) = target.to_socket_addrs().ok().and_then(|mut it| it.next()) else {
+                    continue;
+                };
+                let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(2)) else {
+                    continue;
+                };
+                let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                let body = format!("{{\"mailbox_id\":\"{mailbox_id_hex}\",\"position\":{position}}}");
+                let req = format!(
+                    "POST {path} HTTP/1.1\r\nHost: {host_header}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(req.as_bytes());
+            }
+        });
+        Ok(Self { tx })
+    }
+}
+
+impl PushNotifier for HttpWebhookNotifier {
+    fn notify(&self, mailbox_id_hex: &str, position: u64) {
+        let _ = self.tx.try_send((mailbox_id_hex.to_string(), position));
+    }
+}
+
+fn now_secs() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
 /// Serves the sessions of the connections of [endpoint] (bound with [ALPN]) until it is closed.
 pub fn serve(endpoint: u64, store: Arc<StorePool>, token: String, metrics: Arc<Metrics>) {
     serve_with_expire_interval(endpoint, store, token, metrics, EXPIRE_INTERVAL);
@@ -86,6 +155,25 @@ pub fn serve_with_expire_interval(
     token: String,
     metrics: Arc<Metrics>,
     expire_interval: Duration,
+) {
+    serve_with_options(
+        endpoint,
+        store,
+        Arc::new(AuthPolicy::Static(token)),
+        metrics,
+        expire_interval,
+        Arc::new(NoopPushNotifier),
+    );
+}
+
+/// Serves [endpoint] with configurable [auth] policy, expiration interval, and push [notifier].
+pub fn serve_with_options(
+    endpoint: u64,
+    store: Arc<StorePool>,
+    auth: Arc<AuthPolicy>,
+    metrics: Arc<Metrics>,
+    expire_interval: Duration,
+    notifier: Arc<dyn PushNotifier>,
 ) {
     let expire_stop = Arc::new((Mutex::new(false), Condvar::new()));
     let expire_thread = {
@@ -119,12 +207,13 @@ pub fn serve_with_expire_interval(
             Err(_) => break,
         };
         let store = store.clone();
-        let token = token.clone();
+        let auth = auth.clone();
         let metrics = metrics.clone();
+        let notifier = notifier.clone();
         thread::spawn(move || {
             metrics.sessions.fetch_add(1, Ordering::Relaxed);
             if let Ok(stream) = bridge::accept_stream(connection, OPEN_TIMEOUT_MS) {
-                session(stream, &store, &token, &metrics);
+                session_with_auth(stream, &store, &auth, &metrics, &*notifier);
                 // Flush queued outgoing frames (including Refused) without a fixed sleep.
                 bridge::finish_stream(stream, 200);
             }
@@ -137,9 +226,19 @@ pub fn serve_with_expire_interval(
     let _ = expire_thread.join();
 }
 
-/// One session: the token within [OPEN_TIMEOUT_MS] in [MAX_OPEN] bytes, then the frames of the
-/// device answered one by one. A frame not understood ends it.
+/// One session using a static shared [token] within [OPEN_TIMEOUT_MS].
 pub fn session(stream: u64, store: &StorePool, token: &str, metrics: &Metrics) {
+    session_with_auth(stream, store, &AuthPolicy::Static(token.to_string()), metrics, &NoopPushNotifier);
+}
+
+/// One authenticated session: verifies the token against [auth], applies tenant quotas, and emits push notifications.
+pub fn session_with_auth(
+    stream: u64,
+    store: &StorePool,
+    auth: &AuthPolicy,
+    metrics: &Metrics,
+    notifier: &dyn PushNotifier,
+) {
     let Ok(first) = bridge::receive(stream, OPEN_TIMEOUT_MS, MAX_OPEN) else {
         metrics.refused_sessions.fetch_add(1, Ordering::Relaxed);
         return;
@@ -151,12 +250,11 @@ pub fn session(stream: u64, store: &StorePool, token: &str, metrics: &Metrics) {
             return;
         }
     };
-    // Compared in constant time
-    if !bool::from(given.as_bytes().ct_eq(token.as_bytes())) {
+    let Some(tenant) = auth.verify(&given, now_secs()) else {
         metrics.refused_sessions.fetch_add(1, Ordering::Relaxed);
         let _ = bridge::send(stream, Frame::Refused { reason: "token".into() }.encode(), 5_000);
         return;
-    }
+    };
     if bridge::send(stream, Frame::Done.encode(), 10_000).is_err() {
         return;
     }
@@ -173,14 +271,26 @@ pub fn session(stream: u64, store: &StorePool, token: &str, metrics: &Metrics) {
             metrics.closed_for_protocol.fetch_add(1, Ordering::Relaxed);
             return;
         };
-        match &frame {
-            Frame::Put { .. } => metrics.puts.fetch_add(1, Ordering::Relaxed),
-            Frame::Fetch { .. } => metrics.fetches.fetch_add(1, Ordering::Relaxed),
-            Frame::Ack { .. } => metrics.acks.fetch_add(1, Ordering::Relaxed),
-            Frame::Policy { .. } => metrics.policies.fetch_add(1, Ordering::Relaxed),
-            _ => 0,
+        let put_mailbox_id = match &frame {
+            Frame::Put { capability, .. } => {
+                metrics.puts.fetch_add(1, Ordering::Relaxed);
+                Some(hex_encode(&mailbox_id(capability)))
+            }
+            Frame::Fetch { .. } => {
+                metrics.fetches.fetch_add(1, Ordering::Relaxed);
+                None
+            }
+            Frame::Ack { .. } => {
+                metrics.acks.fetch_add(1, Ordering::Relaxed);
+                None
+            }
+            Frame::Policy { .. } => {
+                metrics.policies.fetch_add(1, Ordering::Relaxed);
+                None
+            }
+            _ => None,
         };
-        let answer = match store.answer(frame) {
+        let answer = match store.answer_for_tenant(frame, &tenant.subject, tenant.max_bytes) {
             Ok(Some(answer)) => answer,
             Ok(None) => {
                 metrics.closed_for_protocol.fetch_add(1, Ordering::Relaxed);
@@ -188,6 +298,11 @@ pub fn session(stream: u64, store: &StorePool, token: &str, metrics: &Metrics) {
             }
             Err(_) => Frame::Refused { reason: "the store failed".into() },
         };
+        if let (Some(mailbox_id_hex), Frame::Stored { positions }) = (&put_mailbox_id, &answer)
+            && let Some(&latest) = positions.last()
+        {
+            notifier.notify(mailbox_id_hex, latest);
+        }
         if bridge::send(stream, answer.encode(), 30_000).is_err() {
             return;
         }

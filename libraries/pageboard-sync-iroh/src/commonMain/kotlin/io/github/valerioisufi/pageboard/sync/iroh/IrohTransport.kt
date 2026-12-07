@@ -1,5 +1,8 @@
 package io.github.valerioisufi.pageboard.sync.iroh
 
+import io.github.valerioisufi.pageboard.sync.BlobStore
+import io.github.valerioisufi.pageboard.sync.SyncTokenProvider
+import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.MAX_FRAME_SIZE
 import io.github.valerioisufi.pageboard.sync.protocol.SYNC_ALPN
 import io.github.valerioisufi.pageboard.sync.protocol.SyncChannel
@@ -32,13 +35,26 @@ public class IrohTransport internal constructor(
     private val secret: IrohSecret,
     private val relays: RelayConfig,
     private val connectTimeoutMs: Long,
-    /** The protocol ALPN the endpoint answers and connects with. */
+    /** Protocol ALPN the endpoint answers and connects with. */
     private val alpn: String,
     /** Initial maximum frame size enforced per stream until raised after handshake. */
-    private val initialMaxFrame: Int = MAX_FRAME_SIZE
+    private val initialMaxFrame: Int = MAX_FRAME_SIZE,
+    /** Optional directory storing persistent content-addressed BLAKE3 blobs (`null`: in-memory). */
+    private val blobDir: String? = null,
+    /** Optional account-agnostic token provider for multi-tenant relay authentication. */
+    private val tokenProvider: SyncTokenProvider? = null
 ) : SyncTransport {
     public constructor(scope: CoroutineScope, secret: IrohSecret, relays: RelayConfig, connectTimeoutMs: Long = 15_000) :
-        this(scope, secret, relays, connectTimeoutMs, ALPN, MAX_FRAME_SIZE)
+        this(scope, secret, relays, connectTimeoutMs, ALPN, MAX_FRAME_SIZE, null, null)
+
+    @ExperimentalSyncApi
+    public constructor(
+        scope: CoroutineScope,
+        secret: IrohSecret,
+        relays: RelayConfig,
+        connectTimeoutMs: Long,
+        tokenProvider: SyncTokenProvider?
+    ) : this(scope, secret, relays, connectTimeoutMs, ALPN, MAX_FRAME_SIZE, null, tokenProvider)
 
     private val accepted = Channel<SyncChannel>(Channel.UNLIMITED)
     private val lock = SynchronizedObject()
@@ -68,6 +84,10 @@ public class IrohTransport internal constructor(
 
     override val incoming: Flow<SyncChannel> = accepted.receiveAsFlow()
 
+    /** Content-addressed BLAKE3 blob store served over `pageboard/blobs/1` while this transport is started. */
+    @ExperimentalSyncApi
+    public val blobs: BlobStore = IrohBlobStore { node() }
+
     /** The identifier of this device to the others (its public key), once [start]ed. */
     public var id: String? = null
         private set
@@ -89,14 +109,17 @@ public class IrohTransport internal constructor(
     public suspend fun start(timeoutMs: Long = 10_000): String {
         val bridge = bridge()
         address?.takeIf { node() > 0L }?.let { return it }
+        val resolvedToken = tokenProvider?.token(SyncTokenProvider.AUDIENCE_RELAY)?.trim()?.ifEmpty { null }
+            ?: relays.token.orEmpty()
         val config = NodeConfigCbor(
             secretKey = secret.bytes,
             relays = relays.bridgeRelays,
-            token = relays.token.orEmpty(),
+            token = resolvedToken,
             alpn = alpn,
             mlsDbPath = null,
             credentialIdentity = NODE_CREDENTIAL_IDENTITY,
-            initialMaxFrame = initialMaxFrame.toLong()
+            initialMaxFrame = initialMaxFrame.toLong(),
+            blobDir = blobDir
         )
         val created = withContext(IrohDispatcher) { bridge.createNode(config) }
         val nodeId = created.node

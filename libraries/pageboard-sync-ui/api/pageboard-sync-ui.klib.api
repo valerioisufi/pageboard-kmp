@@ -6,6 +6,18 @@
 // - Show declarations: true
 
 // Library unique name: <pageboard-kmp:pageboard-sync-ui>
+final enum class io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome : kotlin/Enum<io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome> { // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome|null[0]
+    enum entry FAILED // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.FAILED|null[0]
+    enum entry NEW_DATA // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.NEW_DATA|null[0]
+    enum entry NO_DATA // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.NO_DATA|null[0]
+
+    final val entries // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome> // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome> // io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome.values|values#static(){}[0]
+}
+
 final class io.github.valerioisufi.pageboard.sync.ui/Collaboration { // io.github.valerioisufi.pageboard.sync.ui/Collaboration|null[0]
     constructor <init>(io.github.valerioisufi.pageboard.store/OpenDocuments, io.github.valerioisufi.pageboard.sync.lan/LanDiscovery, kotlin.coroutines/SuspendFunction0<kotlin/String>, kotlinx.coroutines/CoroutineScope, io.github.valerioisufi.pageboard.model/DocumentAttachments? = ..., io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity = ..., io.github.valerioisufi.pageboard.sync/InternetSync? = ..., io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService? = ...) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.<init>|<init>(io.github.valerioisufi.pageboard.store.OpenDocuments;io.github.valerioisufi.pageboard.sync.lan.LanDiscovery;kotlin.coroutines.SuspendFunction0<kotlin.String>;kotlinx.coroutines.CoroutineScope;io.github.valerioisufi.pageboard.model.DocumentAttachments?;io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;io.github.valerioisufi.pageboard.sync.InternetSync?;io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService?){}[0]
 
@@ -37,6 +49,7 @@ final class io.github.valerioisufi.pageboard.sync.ui/Collaboration { // io.githu
     final fun answer(io.github.valerioisufi.pageboard.sync/JoinRequest, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.answer|answer(io.github.valerioisufi.pageboard.sync.JoinRequest;kotlin.Boolean){}[0]
     final fun editorsShareInside(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/Collaboration.editorsShareInside|editorsShareInside(kotlin.String){}[0]
     final suspend fun accessOf(kotlin/String): io.github.valerioisufi.pageboard.sync/ItemAccess? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.accessOf|accessOf(kotlin.String){}[0]
+    final suspend fun activeMailboxIds(): kotlin.collections/Set<kotlin/String> // io.github.valerioisufi.pageboard.sync.ui/Collaboration.activeMailboxIds|activeMailboxIds(){}[0]
     final suspend fun beforeBackground() // io.github.valerioisufi.pageboard.sync.ui/Collaboration.beforeBackground|beforeBackground(){}[0]
     final suspend fun inBackground(kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.inBackground|inBackground(kotlin.Boolean){}[0]
     final suspend fun invitationsOf(kotlin/String, kotlin/String): kotlin.collections/List<kotlin/Pair<io.github.valerioisufi.pageboard.sync/InvitationGrant, io.github.valerioisufi.pageboard.sync.protocol/Invitation>> // io.github.valerioisufi.pageboard.sync.ui/Collaboration.invitationsOf|invitationsOf(kotlin.String;kotlin.String){}[0]
@@ -51,11 +64,13 @@ final class io.github.valerioisufi.pageboard.sync.ui/Collaboration { // io.githu
     final suspend fun setEditorsShareInside(kotlin/String, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.setEditorsShareInside|setEditorsShareInside(kotlin.String;kotlin.Boolean){}[0]
     final suspend fun setInternet(io.github.valerioisufi.pageboard.sync.ui/InternetSettings) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.setInternet|setInternet(io.github.valerioisufi.pageboard.sync.ui.InternetSettings){}[0]
     final suspend fun setRole(kotlin/String, kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.setRole|setRole(kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role){}[0]
+    final suspend fun setTokenProvider(io.github.valerioisufi.pageboard.sync/SyncTokenProvider?) // io.github.valerioisufi.pageboard.sync.ui/Collaboration.setTokenProvider|setTokenProvider(io.github.valerioisufi.pageboard.sync.SyncTokenProvider?){}[0]
     final suspend fun share(kotlin/String, kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role = ..., kotlin/Boolean = ...): io.github.valerioisufi.pageboard.sync.protocol/Invitation? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.share|share(kotlin.String;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Boolean){}[0]
     final suspend fun shareFolder(kotlin/String?, kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/Role = ..., kotlin/Boolean = ...): io.github.valerioisufi.pageboard.sync.protocol/Invitation? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.shareFolder|shareFolder(kotlin.String?;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.Role;kotlin.Boolean){}[0]
     final suspend fun spaceOf(kotlin/String?): kotlin/String? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.spaceOf|spaceOf(kotlin.String?){}[0]
     final suspend fun start(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.ui/Collaboration.start|start(){}[0]
     final suspend fun stop() // io.github.valerioisufi.pageboard.sync.ui/Collaboration.stop|stop(){}[0]
+    final suspend fun syncMailboxNow(kotlin/Long = ...): io.github.valerioisufi.pageboard.sync.ui/WakeupOutcome // io.github.valerioisufi.pageboard.sync.ui/Collaboration.syncMailboxNow|syncMailboxNow(kotlin.Long){}[0]
     final suspend fun titleOfSpace(kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.sync.ui/Collaboration.titleOfSpace|titleOfSpace(kotlin.String){}[0]
 }
 

@@ -25,6 +25,7 @@ fn create_node(seed: u8, relays: &str, identity: &[u8]) -> (u64, String) {
         mls_db_path: None,
         credential_identity: ByteBuf::from(identity.to_vec()),
         initial_max_frame: Some(4096),
+        blob_dir: None,
     };
     let reply_bytes = node::create(&cbor::encode(&config).unwrap());
     let reply: NodeCreateReply = cbor::decode_bounded(&reply_bytes, 8).unwrap();
@@ -201,6 +202,7 @@ fn mls_only_node_disables_transport_and_enforces_committer() {
             mls_db_path: None,
             credential_identity: ByteBuf::from(identity.to_vec()),
             initial_max_frame: None,
+            blob_dir: None,
         };
         let reply_bytes = node::create(&cbor::encode(&config).unwrap());
         let reply: NodeCreateReply = cbor::decode_bounded(&reply_bytes, 8).unwrap();

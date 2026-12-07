@@ -50,6 +50,30 @@ public interface InternetSync {
      * `null` when this synchronization has no store, or [store] is empty.
      */
     public fun mailboxStore(scope: CoroutineScope, relay: String, token: String, store: String): MailboxStore? = null
+
+    /**
+     * Multi-tenant variant of [network] that pulls scoped relay bearer tokens from [tokenProvider].
+     */
+    @ExperimentalSyncApi
+    public fun network(
+        engine: SyncEngine,
+        scope: CoroutineScope,
+        relay: String,
+        token: String,
+        tokenProvider: SyncTokenProvider?
+    ): SyncNetwork = network(engine, scope, relay, token)
+
+    /**
+     * Multi-tenant variant of [mailboxStore] that pulls scoped mailbox/relay bearer tokens from [tokenProvider].
+     */
+    @ExperimentalSyncApi
+    public fun mailboxStore(
+        scope: CoroutineScope,
+        relay: String,
+        token: String,
+        store: String,
+        tokenProvider: SyncTokenProvider?
+    ): MailboxStore? = mailboxStore(scope, relay, token, store)
 }
 
 /**

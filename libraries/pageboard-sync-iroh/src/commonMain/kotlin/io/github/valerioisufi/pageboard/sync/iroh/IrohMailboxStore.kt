@@ -7,6 +7,7 @@ import io.github.valerioisufi.pageboard.sync.MailboxPolicy
 import io.github.valerioisufi.pageboard.sync.MailboxSession
 import io.github.valerioisufi.pageboard.sync.MailboxStore
 import io.github.valerioisufi.pageboard.sync.PutResult
+import io.github.valerioisufi.pageboard.sync.SyncTokenProvider
 import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import kotlin.coroutines.cancellation.CancellationException
@@ -28,15 +29,34 @@ public class IrohMailboxStore(
     private val relays: RelayConfig,
     private val connectTimeoutMs: Long = 15_000
 ) : MailboxStore {
+    private var tokenProvider: SyncTokenProvider? = null
+
+    public constructor(
+        scope: CoroutineScope,
+        relays: RelayConfig,
+        connectTimeoutMs: Long,
+        tokenProvider: SyncTokenProvider?
+    ) : this(scope, relays, connectTimeoutMs) {
+        this.tokenProvider = tokenProvider
+    }
 
     override suspend fun open(): MailboxSession {
         val store = relays.store?.takeIf { it.isNotBlank() } ?: throw SyncException("No store in the settings of the relay")
-        val transport = IrohTransport(scope, IrohSecret.generate(), relays.copy(store = null), connectTimeoutMs, ALPN)
+        val relayToken = tokenProvider?.token(SyncTokenProvider.AUDIENCE_RELAY)?.trim()?.ifEmpty { null } ?: relays.token
+        val mailboxToken = tokenProvider?.token(SyncTokenProvider.AUDIENCE_MAILBOX)?.trim()?.ifEmpty { null } ?: relays.token.orEmpty()
+        val transport = IrohTransport(
+            scope,
+            IrohSecret.generate(),
+            relays.copy(token = relayToken, store = null),
+            connectTimeoutMs,
+            ALPN,
+            tokenProvider = null
+        )
         try {
             transport.start(connectTimeoutMs)
             // Its identifier and the relays it is reached through
             val address = (listOf(store.trim()) + relays.urls.filter { "://" in it }).joinToString(" ")
-            val session = ChannelMailboxStore(relays.token.orEmpty(), connectTimeoutMs * 2) { transport.connect(address) }.open()
+            val session = ChannelMailboxStore(mailboxToken, connectTimeoutMs * 2) { transport.connect(address) }.open()
             return Session(session, transport)
         } catch (e: CancellationException) {
             transport.close()
