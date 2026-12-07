@@ -30,6 +30,7 @@ import io.github.valerioisufi.pageboard.sync.SpaceRoot
 import io.github.valerioisufi.pageboard.sync.StoreSharedDocuments
 import io.github.valerioisufi.pageboard.sync.RefusedChanges
 import io.github.valerioisufi.pageboard.sync.SyncEngine
+import io.github.valerioisufi.pageboard.sync.SyncTokenProvider
 import io.github.valerioisufi.pageboard.sync.WaitingChanges
 import io.github.valerioisufi.pageboard.sync.protocol.Grant
 import io.github.valerioisufi.pageboard.sync.protocol.Capability
@@ -54,6 +55,7 @@ import io.github.valerioisufi.pageboard.sync.protocol.Route
 import io.github.valerioisufi.pageboard.sync.protocol.SyncException
 import io.github.valerioisufi.pageboard.sync.ui.generated.resources.Res
 import io.github.valerioisufi.pageboard.sync.ui.generated.resources.sync_shared_folder
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -169,6 +171,7 @@ public class Collaboration(
     /** The visits to the store of the changes kept for the devices offline, when the settings name one. */
     private var visits: MailboxVisits? = null
     private var background = false
+    private var tokenProvider: SyncTokenProvider? = null
 
     /**
      * Who has the document or the shared folder [id], and through what (see [ItemAccess] and
@@ -527,6 +530,58 @@ public class Collaboration(
         if (settings == internetSettingsState.value) return
         settingsStore.save(settings)
         internetSettingsState.value = settings
+        reconfigureInternet()
+    }
+
+    /**
+     * Configures an account-agnostic [provider] for issuing per-user scoped relay and mailbox
+     * tokens, restarting active internet connections when internet sync is already enabled.
+     */
+    public suspend fun setTokenProvider(provider: SyncTokenProvider?) {
+        val changed = mutex.withLock {
+            val diff = tokenProvider !== provider
+            tokenProvider = provider
+            diff
+        }
+        if (changed && internet != null && internetSettingsState.value.enabled) {
+            reconfigureInternet()
+        }
+    }
+
+    /**
+     * Returns the opaque 64-character hex identifiers of active mailboxes for registering silent
+     * push wakeups with an application push service without exposing document keys.
+     */
+    public suspend fun activeMailboxIds(): Set<String> = engine.activeMailboxIds()
+
+    /**
+     * Performs a one-shot mailbox synchronization pass inside a platform background wakeup guard,
+     * intended to be invoked from APNs/FCM silent push or OS background work handlers.
+     */
+    public suspend fun syncMailboxNow(timeoutMs: Long = 20_000L): WakeupOutcome {
+        val visit = BackgroundSync.runWakeup(timeoutMs) {
+            val activeVisits = mutex.withLock { visits }
+            if (activeVisits != null) {
+                activeVisits.visit()
+            } else {
+                val settings = internetSettingsState.value
+                val provider = internet?.takeIf { settings.enabled && it.isAvailable } ?: return@runWakeup null
+                val activeTokenProvider = mutex.withLock { tokenProvider }
+                val mailboxes = provider.mailboxStoreWith(scope, settings.relay, settings.token, settings.store, activeTokenProvider)
+                    ?: return@runWakeup null
+                try {
+                    engine.visit(mailboxes)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        } ?: return WakeupOutcome.FAILED
+        return if (visit.taken > 0) WakeupOutcome.NEW_DATA else WakeupOutcome.NO_DATA
+    }
+
+    private suspend fun reconfigureInternet() {
         val resetUnified = internet == null || internet === IrohInternet
         val (oldSync, oldInternet, oldVisits) = mutex.withLock {
             Triple(
@@ -566,7 +621,8 @@ public class Collaboration(
                 deviceName = { DeviceProfile.name.value },
                 relaysEnabled = wantRelays,
                 relay = settings.relay,
-                token = settings.token
+                token = settings.token,
+                tokenProvider = tokenProvider
             ).also {
                 sync = it
                 syncHasDiscovery = wantDiscovery
@@ -611,7 +667,7 @@ public class Collaboration(
         }
         val network = mutex.withLock {
             if (internetNetwork != null) return
-            provider.network(engine, scope, settings.relay, settings.token).also { internetNetwork = it }
+            provider.networkWith(engine, scope, settings.relay, settings.token, tokenProvider).also { internetNetwork = it }
         }
         // Started outside of the lock: it waits for its relay
         try {
@@ -629,7 +685,8 @@ public class Collaboration(
         expectedInternet: SyncNetwork?,
         provider: InternetSync? = internet
     ) {
-        val mailboxes = provider?.mailboxStore(scope, settings.relay, settings.token, settings.store) ?: return
+        val activeTokenProvider = mutex.withLock { tokenProvider }
+        val mailboxes = provider?.mailboxStoreWith(scope, settings.relay, settings.token, settings.store, activeTokenProvider) ?: return
         mutex.withLock {
             val matches = when {
                 expectedUnified != null -> sync === expectedUnified
@@ -655,6 +712,23 @@ public class Collaboration(
         store.createFolder(name, null)
         return find()
     }
+
+    // Dispatches to the legacy 4-arg method when tokenProvider is absent so `InternetSync by ...` delegates still work.
+    private fun InternetSync.networkWith(
+        engine: SyncEngine,
+        scope: CoroutineScope,
+        relay: String,
+        token: String,
+        provider: SyncTokenProvider?
+    ): SyncNetwork = if (provider != null) network(engine, scope, relay, token, provider) else network(engine, scope, relay, token)
+
+    private fun InternetSync.mailboxStoreWith(
+        scope: CoroutineScope,
+        relay: String,
+        token: String,
+        store: String,
+        provider: SyncTokenProvider?
+    ) = if (provider != null) mailboxStore(scope, relay, token, store, provider) else mailboxStore(scope, relay, token, store)
 }
 
 /**

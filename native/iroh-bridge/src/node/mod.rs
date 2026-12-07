@@ -4,6 +4,7 @@
 pub mod protocol;
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Weak};
@@ -18,6 +19,7 @@ use tokio::sync::{Notify, mpsc};
 use tokio::task::AbortHandle;
 
 use crate::address;
+use crate::blobs::{self, BlobStore};
 use crate::cbor;
 use crate::mls::{MlsEngine, ProcessedResult};
 use protocol::{CommandRaw, CommandReplyRaw, NodeConfig, NodeCreateReply, NodeEventRaw};
@@ -77,6 +79,7 @@ struct NodeState {
     relays: bool,
     local_lookup: Option<MemoryLookup>,
     mls: Mutex<MlsEngine>,
+    blobs: Arc<BlobStore>,
     initial_max_frame: usize,
     connections: Mutex<HashMap<u64, Arc<NodeConnection>>>,
     streams: Mutex<HashMap<u64, Arc<NodeStream>>>,
@@ -245,6 +248,7 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
         .filter(|&v| v > 0)
         .unwrap_or(DEFAULT_INITIAL_MAX_FRAME);
     let mls = MlsEngine::open(config.mls_db_path.as_deref(), config.credential_identity.into_vec())?;
+    let blobs = Arc::new(BlobStore::new(config.blob_dir.map(PathBuf::from))?);
     let (events_tx, events_rx) = mpsc::channel(EVENT_QUEUE);
 
     if config.alpn.is_empty() {
@@ -255,6 +259,7 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
             relays: false,
             local_lookup: None,
             mls: Mutex::new(mls),
+            blobs,
             initial_max_frame,
             connections: Mutex::new(HashMap::new()),
             streams: Mutex::new(HashMap::new()),
@@ -295,7 +300,7 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
         .block_on(
             Endpoint::builder(presets::Minimal)
                 .secret_key(SecretKey::from_bytes(&key))
-                .alpns(vec![config.alpn.as_bytes().to_vec()])
+                .alpns(vec![config.alpn.as_bytes().to_vec(), blobs::BLOB_ALPN.to_vec()])
                 .relay_mode(mode)
                 .address_lookup(local_lookup.clone())
                 .transport_config(transport)
@@ -312,6 +317,7 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
         relays: has_relays,
         local_lookup: Some(local_lookup),
         mls: Mutex::new(mls),
+        blobs,
         initial_max_frame,
         connections: Mutex::new(HashMap::new()),
         streams: Mutex::new(HashMap::new()),
@@ -343,6 +349,11 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
                 if state.closed.load(Ordering::Acquire) {
                     count.fetch_sub(1, Ordering::AcqRel);
                     connection.close(0u32.into(), b"closed");
+                    return;
+                }
+                if connection.alpn() == blobs::BLOB_ALPN {
+                    let _slot = NodeIncomingSlot(count);
+                    blobs::serve_connection(connection, state.blobs.clone()).await;
                     return;
                 }
                 let remote_id = connection.remote_id().to_string();
@@ -655,6 +666,60 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             state.mls.lock().unwrap().delete_group(&group_id)?;
             Ok(CommandReplyRaw::ok_empty())
         }
+        "blob_hash" => {
+            let data = cmd.frame.or(cmd.plaintext).ok_or_else(|| "missing field: frame".to_string())?;
+            Ok(CommandReplyRaw {
+                text: Some(BlobStore::hash_bytes(&data)),
+                ..CommandReplyRaw::ok_empty()
+            })
+        }
+        "blob_put" => {
+            let data = cmd.frame.or(cmd.plaintext).ok_or_else(|| "missing field: frame".to_string())?;
+            let (hash, len) = state.blobs.put(&data)?;
+            Ok(CommandReplyRaw {
+                text: Some(hash),
+                id: Some(len),
+                ..CommandReplyRaw::ok_empty()
+            })
+        }
+        "blob_has" => {
+            let hash = require_field(cmd.label, "label")?;
+            Ok(CommandReplyRaw {
+                active: Some(state.blobs.has(&hash)),
+                ..CommandReplyRaw::ok_empty()
+            })
+        }
+        "blob_get" => {
+            let hash = require_field(cmd.label, "label")?;
+            match state.blobs.get(&hash)? {
+                Some(data) => Ok(CommandReplyRaw {
+                    bytes: Some(ByteBuf::from(data)),
+                    active: Some(true),
+                    ..CommandReplyRaw::ok_empty()
+                }),
+                None => Ok(CommandReplyRaw {
+                    active: Some(false),
+                    ..CommandReplyRaw::ok_empty()
+                }),
+            }
+        }
+        "blob_fetch" => {
+            let endpoint = require_endpoint()?;
+            let addr_text = require_field(cmd.address, "address")?;
+            let hash = require_field(cmd.label, "label")?;
+            let addr = address::parse(&addr_text).ok_or_else(|| format!("not an address: {addr_text}"))?;
+            let timeout = Duration::from_millis(cmd.timeout_ms.unwrap_or(15_000).max(0) as u64);
+            let data = state
+                .runtime()
+                .block_on(blobs::fetch_blob(endpoint, addr, &hash, &state.blobs, timeout))?;
+            let len = data.len() as u64;
+            Ok(CommandReplyRaw {
+                text: Some(hash),
+                bytes: Some(ByteBuf::from(data)),
+                id: Some(len),
+                ..CommandReplyRaw::ok_empty()
+            })
+        }
         other => Err(format!("unknown command: {other}")),
     }
 }
@@ -757,6 +822,7 @@ mod tests {
             mls_db_path: None,
             credential_identity: ByteBuf::from(b"test-device".to_vec()),
             initial_max_frame: Some(64 * 1024),
+            blob_dir: None,
         };
         cbor::encode(&config).unwrap()
     }

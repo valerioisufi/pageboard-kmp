@@ -17,7 +17,7 @@ use subtle::ConstantTimeEq;
 use super::frame::{Frame, Record};
 
 /// The version of the schema written.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Number of read-only pooled SQLite connections for concurrent WAL reads.
 const READER_POOL_SIZE: usize = 8;
@@ -46,6 +46,8 @@ pub struct Limits {
     pub max_readers: i64,
     /// The mailboxes made in an hour at most.
     pub new_mailboxes_per_hour: i64,
+    /// Optional default per-tenant aggregate storage limit across all mailboxes created by a tenant.
+    pub default_tenant_bytes: Option<i64>,
 }
 
 impl Default for Limits {
@@ -57,6 +59,7 @@ impl Default for Limits {
             max_bytes: 8 * 1024 * 1024 * 1024,
             max_readers: 64,
             new_mailboxes_per_hour: 2_000,
+            default_tenant_bytes: None,
         }
     }
 }
@@ -159,12 +162,17 @@ impl StorePool {
 
     /// Dispatches reads concurrently through the WAL reader pool and writes through the serialized writer.
     pub fn answer(&self, frame: Frame) -> rusqlite::Result<Option<Frame>> {
+        self.answer_for_tenant(frame, "", None)
+    }
+
+    /// Dispatches reads through the WAL pool and writes with optional [tenant] attribution and quota.
+    pub fn answer_for_tenant(&self, frame: Frame, tenant: &str, tenant_max_bytes: Option<i64>) -> rusqlite::Result<Option<Frame>> {
         if let Frame::Fetch { capability, after, max } = &frame
             && let Some(readers) = &self.readers
         {
             return readers.with_conn(|db| fetch_with_conn(db, capability, *after, *max)).map(Some);
         }
-        self.writer.lock().unwrap().answer(frame)
+        self.writer.lock().unwrap().answer_for_tenant(frame, tenant, tenant_max_bytes)
     }
 
     /// Expires log records and inactive mailboxes older than retention.
@@ -186,7 +194,8 @@ pub fn mailbox_id(capability: &[u8]) -> Vec<u8> {
     Sha256::digest(capability).to_vec()
 }
 
-fn hex_encode(bytes: &[u8]) -> String {
+/// Formats the lowercase 64-char hex representation of [bytes].
+pub fn hex_encode(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut out = String::with_capacity(bytes.len() * 2);
     for &b in bytes {
@@ -362,6 +371,15 @@ fn migrate(db: &mut Connection) -> Result<(), OpenError> {
         )?;
         tx.commit()?;
     }
+    if version < 3 {
+        let tx = db.transaction()?;
+        tx.execute_batch(
+            "ALTER TABLE mailboxes ADD COLUMN tenant TEXT NOT NULL DEFAULT '';
+            CREATE INDEX mailboxes_tenant ON mailboxes (tenant);
+            PRAGMA user_version = 3;",
+        )?;
+        tx.commit()?;
+    }
     Ok(())
 }
 
@@ -403,6 +421,11 @@ impl Store {
 
     /// The answer to a frame of a session past its token; `None` for a frame a device does not send.
     pub fn answer(&mut self, frame: Frame) -> rusqlite::Result<Option<Frame>> {
+        self.answer_for_tenant(frame, "", None)
+    }
+
+    /// The answer to a frame attributed to [tenant] with optional [tenant_max_bytes] storage cap.
+    pub fn answer_for_tenant(&mut self, frame: Frame, tenant: &str, tenant_max_bytes: Option<i64>) -> rusqlite::Result<Option<Frame>> {
         Ok(Some(match frame {
             Frame::Put { capability, slot, records, key, sig } => {
                 let auth = match (&key, &sig) {
@@ -410,7 +433,7 @@ impl Store {
                     (None, None) => None,
                     _ => return Ok(Some(Frame::Refused { reason: "invalid auth".into() })),
                 };
-                self.put_auth(&capability, slot, records, auth)?
+                self.put_for_tenant(&capability, slot, records, auth, tenant, tenant_max_bytes)?
             }
             Frame::Fetch { capability, after, max } => self.fetch(&capability, after, max)?,
             Frame::Ack { capability, reader, position, key, sig, members } => {
@@ -550,6 +573,19 @@ impl Store {
 
     /// Writes log or slot records after validating capability, optional policy authorization, and quotas.
     pub fn put_auth(&mut self, capability: &[u8], slot: Option<String>, records: Vec<Record>, auth: Option<(&str, &[u8])>) -> rusqlite::Result<Frame> {
+        self.put_for_tenant(capability, slot, records, auth, "", None)
+    }
+
+    /// Writes log or slot records attributed to [tenant], enforcing optional per-tenant quotas.
+    pub fn put_for_tenant(
+        &mut self,
+        capability: &[u8],
+        slot: Option<String>,
+        records: Vec<Record>,
+        auth: Option<(&str, &[u8])>,
+        tenant: &str,
+        tenant_max_bytes: Option<i64>,
+    ) -> rusqlite::Result<Frame> {
         if capability.len() != CAPABILITY_SIZE {
             return Ok(Frame::Refused { reason: "not a capability".into() });
         }
@@ -576,12 +612,12 @@ impl Store {
         let now = self.now();
         let limits = self.limits.clone();
         let tx = self.db.transaction()?;
-        let mailbox: Option<(i64, i64, i64, i64)> = tx
-            .query_row("SELECT next, count, bytes, policy_version FROM mailboxes WHERE id = ?1", params![id], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        let mailbox: Option<(i64, i64, i64, i64, String)> = tx
+            .query_row("SELECT next, count, bytes, policy_version, tenant FROM mailboxes WHERE id = ?1", params![id], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
             })
             .optional()?;
-        let (next, count, bytes, policy_version) = match mailbox {
+        let (next, count, bytes, policy_version, mailbox_tenant) = match mailbox {
             Some(m) => m,
             None => {
                 let made: i64 = tx.query_row("SELECT COUNT(*) FROM mailboxes WHERE created_at > ?1", params![now - 60 * 60 * 1000], |row| row.get(0))?;
@@ -589,11 +625,11 @@ impl Store {
                     return Ok(Frame::Refused { reason: "too many new mailboxes".into() });
                 }
                 tx.execute(
-                    "INSERT INTO mailboxes (id, next, dropped, created_at, written_at, count, bytes, min_readers, policy_version, owner_hash)
-                     VALUES (?1, 1, 0, ?2, ?2, 0, 0, 2, 0, NULL)",
-                    params![id, now],
+                    "INSERT INTO mailboxes (id, next, dropped, created_at, written_at, count, bytes, min_readers, policy_version, owner_hash, tenant)
+                     VALUES (?1, 1, 0, ?2, ?2, 0, 0, 2, 0, NULL, ?3)",
+                    params![id, now, tenant],
                 )?;
-                (1, 0, 0, 0)
+                (1, 0, 0, 0, tenant.to_string())
             }
         };
 
@@ -648,6 +684,20 @@ impl Store {
             // Never dropping a record early: it cannot know which matter
             return Ok(Frame::Refused { reason: "the store is full".into() });
         }
+        let tenant_cap = tenant_max_bytes.or(limits.default_tenant_bytes);
+        if !tenant.is_empty()
+            && let Some(quota) = tenant_cap
+        {
+            let tenant_bytes: i64 = tx.query_row(
+                "SELECT COALESCE(SUM(bytes), 0) FROM mailboxes WHERE tenant = ?1",
+                params![tenant],
+                |row| row.get(0),
+            )?;
+            let tenant_replaced = if mailbox_tenant == tenant { replaced_bytes } else { 0 };
+            if tenant_bytes - tenant_replaced + added > quota {
+                return Ok(Frame::Refused { reason: "tenant quota".into() });
+            }
+        }
         if let Some(slot) = &slot {
             tx.execute("DELETE FROM records WHERE mailbox = ?1 AND slot = ?2", params![id, slot])?;
         }
@@ -661,8 +711,10 @@ impl Store {
             positions.push(position as u64);
         }
         tx.execute(
-            "UPDATE mailboxes SET next = ?2, written_at = ?3, count = ?4, bytes = ?5 WHERE id = ?1",
-            params![id, next + records.len() as i64, now, count - replaced_count + records.len() as i64, bytes - replaced_bytes + added],
+            "UPDATE mailboxes SET next = ?2, written_at = ?3, count = ?4, bytes = ?5,
+                    tenant = CASE WHEN tenant = '' THEN ?6 ELSE tenant END
+             WHERE id = ?1",
+            params![id, next + records.len() as i64, now, count - replaced_count + records.len() as i64, bytes - replaced_bytes + added, tenant],
         )?;
         tx.commit()?;
         Ok(Frame::Stored { positions })
@@ -1207,6 +1259,106 @@ mod tests {
         for t in threads {
             t.join().unwrap();
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn v2_database_migrates_to_v3_and_enforces_tenant_quotas() {
+        let dir = std::env::temp_dir().join(format!("mailbox-store-v2-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("v2.db");
+
+        {
+            let db = Connection::open(&path).unwrap();
+            db.execute_batch(
+                "CREATE TABLE mailboxes (
+                    id BLOB PRIMARY KEY,
+                    next INTEGER NOT NULL,
+                    dropped INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    written_at INTEGER NOT NULL,
+                    count INTEGER NOT NULL,
+                    bytes INTEGER NOT NULL,
+                    min_readers INTEGER NOT NULL DEFAULT 2,
+                    policy_version INTEGER NOT NULL DEFAULT 0,
+                    owner_hash BLOB
+                );
+                CREATE TABLE records (
+                    mailbox BLOB NOT NULL,
+                    position INTEGER NOT NULL,
+                    slot TEXT,
+                    at INTEGER NOT NULL,
+                    bytes BLOB NOT NULL,
+                    PRIMARY KEY (mailbox, position)
+                );
+                CREATE INDEX records_slot ON records (mailbox, slot);
+                CREATE TABLE readers (
+                    mailbox BLOB NOT NULL,
+                    reader BLOB NOT NULL,
+                    position INTEGER NOT NULL,
+                    at INTEGER NOT NULL,
+                    PRIMARY KEY (mailbox, reader)
+                );
+                CREATE TABLE mailbox_writers (mailbox BLOB NOT NULL, member_hash BLOB NOT NULL, PRIMARY KEY (mailbox, member_hash));
+                CREATE TABLE mailbox_members (mailbox BLOB NOT NULL, member_hash BLOB NOT NULL, PRIMARY KEY (mailbox, member_hash));
+                CREATE TABLE slot_owners (mailbox BLOB NOT NULL, slot TEXT NOT NULL, owner_hash BLOB NOT NULL, PRIMARY KEY (mailbox, slot));
+                PRAGMA user_version = 2;",
+            )
+            .unwrap();
+        }
+
+        let limits = Limits { default_tenant_bytes: Some(10), ..Limits::default() };
+        let pool = StorePool::open(&path, limits, Box::new(|| 1_000)).unwrap();
+        let ok_put = pool
+            .answer_for_tenant(
+                Frame::Put {
+                    capability: CAP.to_vec(),
+                    slot: None,
+                    records: vec![record(b"12345678")],
+                    key: None,
+                    sig: None,
+                },
+                "tenant-a",
+                None,
+            )
+            .unwrap()
+            .unwrap();
+        assert!(matches!(ok_put, Frame::Stored { .. }));
+
+        // Exceeds tenant-a 10-byte quota even on a second mailbox
+        let denied = pool
+            .answer_for_tenant(
+                Frame::Put {
+                    capability: OTHER.to_vec(),
+                    slot: None,
+                    records: vec![record(b"1234")],
+                    key: None,
+                    sig: None,
+                },
+                "tenant-a",
+                None,
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(denied, Frame::Refused { reason: "tenant quota".into() });
+
+        // Another tenant has its own independent quota
+        let other_ok = pool
+            .answer_for_tenant(
+                Frame::Put {
+                    capability: OTHER.to_vec(),
+                    slot: None,
+                    records: vec![record(b"123456")],
+                    key: None,
+                    sig: None,
+                },
+                "tenant-b",
+                Some(20),
+            )
+            .unwrap()
+            .unwrap();
+        assert!(matches!(other_ok, Frame::Stored { .. }));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

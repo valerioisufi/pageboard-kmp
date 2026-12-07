@@ -3,6 +3,7 @@ public final class io/github/valerioisufi/pageboard/sync/ui/Collaboration {
 	public fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function1;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;)V
 	public synthetic fun <init> (Lio/github/valerioisufi/pageboard/store/OpenDocuments;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function1;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/model/DocumentAttachments;Lio/github/valerioisufi/pageboard/sync/protocol/DeviceIdentity;Lio/github/valerioisufi/pageboard/sync/InternetSync;Lio/github/valerioisufi/pageboard/sync/protocol/MlsGroupService;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun accessOf (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun activeMailboxIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun answer (Lio/github/valerioisufi/pageboard/sync/JoinRequest;Z)V
 	public final fun beforeBackground (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun editorsShareInside (Ljava/lang/String;)Z
@@ -33,6 +34,7 @@ public final class io/github/valerioisufi/pageboard/sync/ui/Collaboration {
 	public final fun setEditorsShareInside (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setInternet (Lio/github/valerioisufi/pageboard/sync/ui/InternetSettings;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setRole (Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setTokenProvider (Lio/github/valerioisufi/pageboard/sync/SyncTokenProvider;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun share (Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun share$default (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun shareFolder (Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/protocol/Role;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -40,6 +42,8 @@ public final class io/github/valerioisufi/pageboard/sync/ui/Collaboration {
 	public final fun spaceOf (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun syncMailboxNow (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun syncMailboxNow$default (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun titleOfSpace (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -88,5 +92,14 @@ public final class io/github/valerioisufi/pageboard/sync/ui/JoinDocumentKt {
 
 public final class io/github/valerioisufi/pageboard/sync/ui/ShareFolderKt {
 	public static final fun shareAction (Lio/github/valerioisufi/pageboard/sync/ui/Collaboration;)Lio/github/valerioisufi/pageboard/ui/extension/LibraryItemsAction;
+}
+
+public final class io/github/valerioisufi/pageboard/sync/ui/WakeupOutcome : java/lang/Enum {
+	public static final field FAILED Lio/github/valerioisufi/pageboard/sync/ui/WakeupOutcome;
+	public static final field NEW_DATA Lio/github/valerioisufi/pageboard/sync/ui/WakeupOutcome;
+	public static final field NO_DATA Lio/github/valerioisufi/pageboard/sync/ui/WakeupOutcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/ui/WakeupOutcome;
+	public static fun values ()[Lio/github/valerioisufi/pageboard/sync/ui/WakeupOutcome;
 }
 

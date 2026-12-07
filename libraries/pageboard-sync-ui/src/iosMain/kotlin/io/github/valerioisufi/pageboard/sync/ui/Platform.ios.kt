@@ -5,6 +5,10 @@ import io.github.valerioisufi.pageboard.sync.lan.BonjourLanDiscovery
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.ui.generated.resources.Res
 import io.github.valerioisufi.pageboard.sync.ui.generated.resources.sync_settings_ios
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -55,6 +59,30 @@ internal actual object BackgroundSync {
         if (task == UIBackgroundTaskInvalid) return
         UIApplication.sharedApplication.endBackgroundTask(task)
         task = UIBackgroundTaskInvalid
+    }
+
+    actual suspend fun <T> runWakeup(timeoutMs: Long, block: suspend () -> T): T? {
+        var bgTask: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
+        withContext(Dispatchers.Main) {
+            var handle: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
+            handle = UIApplication.sharedApplication.beginBackgroundTaskWithName("pageboard-mailbox-wakeup") {
+                if (handle != UIBackgroundTaskInvalid) {
+                    UIApplication.sharedApplication.endBackgroundTask(handle)
+                    if (bgTask == handle) bgTask = UIBackgroundTaskInvalid
+                }
+            }
+            bgTask = handle
+        }
+        return try {
+            withTimeoutOrNull(timeoutMs) { block() }
+        } finally {
+            withContext(Dispatchers.Main + NonCancellable) {
+                if (bgTask != UIBackgroundTaskInvalid) {
+                    UIApplication.sharedApplication.endBackgroundTask(bgTask)
+                    bgTask = UIBackgroundTaskInvalid
+                }
+            }
+        }
     }
 }
 

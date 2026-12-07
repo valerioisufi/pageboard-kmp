@@ -1,10 +1,20 @@
+public final class io/github/valerioisufi/pageboard/sync/iroh/IrohBlobStore : io/github/valerioisufi/pageboard/sync/BlobStore {
+	public fun fetch (Ljava/lang/String;Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun has (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun hash ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun put ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/valerioisufi/pageboard/sync/iroh/IrohInternet : io/github/valerioisufi/pageboard/sync/InternetSync {
 	public static final field INSTANCE Lio/github/valerioisufi/pageboard/sync/iroh/IrohInternet;
 	public fun isAvailable ()Z
 	public fun mailboxStore (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/MailboxStore;
+	public fun mailboxStore (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/SyncTokenProvider;)Lio/github/valerioisufi/pageboard/sync/MailboxStore;
 	public fun network (Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;)Lio/github/valerioisufi/pageboard/sync/SyncNetwork;
-	public final fun unifiedNetwork (Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/lang/String;J)Lio/github/valerioisufi/pageboard/sync/iroh/IrohSync;
-	public static synthetic fun unifiedNetwork$default (Lio/github/valerioisufi/pageboard/sync/iroh/IrohInternet;Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/iroh/IrohSync;
+	public fun network (Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Ljava/lang/String;Lio/github/valerioisufi/pageboard/sync/SyncTokenProvider;)Lio/github/valerioisufi/pageboard/sync/SyncNetwork;
+	public final fun unifiedNetwork (Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/lang/String;JLio/github/valerioisufi/pageboard/sync/SyncTokenProvider;)Lio/github/valerioisufi/pageboard/sync/iroh/IrohSync;
+	public static synthetic fun unifiedNetwork$default (Lio/github/valerioisufi/pageboard/sync/iroh/IrohInternet;Lio/github/valerioisufi/pageboard/sync/SyncEngine;Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/lan/LanDiscovery;Lkotlin/jvm/functions/Function0;ZLjava/lang/String;Ljava/lang/String;JLio/github/valerioisufi/pageboard/sync/SyncTokenProvider;ILjava/lang/Object;)Lio/github/valerioisufi/pageboard/sync/iroh/IrohSync;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore : io/github/valerioisufi/pageboard/sync/MailboxStore {
@@ -12,6 +22,7 @@ public final class io/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore :
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/iroh/IrohMailboxStore$Companion;
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;J)V
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;JLio/github/valerioisufi/pageboard/sync/SyncTokenProvider;)V
 	public fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -48,11 +59,13 @@ public final class io/github/valerioisufi/pageboard/sync/iroh/IrohTransport : io
 	public static final field NAME Ljava/lang/String;
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/IrohSecret;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;J)V
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/IrohSecret;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lio/github/valerioisufi/pageboard/sync/iroh/IrohSecret;Lio/github/valerioisufi/pageboard/sync/iroh/RelayConfig;JLio/github/valerioisufi/pageboard/sync/SyncTokenProvider;)V
 	public fun close ()V
 	public fun connect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun currentAddress (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun currentAddress$default (Lio/github/valerioisufi/pageboard/sync/iroh/IrohTransport;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getAddress ()Ljava/lang/String;
+	public final fun getBlobs ()Lio/github/valerioisufi/pageboard/sync/BlobStore;
 	public final fun getId ()Ljava/lang/String;
 	public fun getIncoming ()Lkotlinx/coroutines/flow/Flow;
 	public final fun networkChanged (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

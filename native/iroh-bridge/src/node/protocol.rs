@@ -20,6 +20,8 @@ pub struct NodeConfig {
     pub credential_identity: ByteBuf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial_max_frame: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blob_dir: Option<String>,
 }
 
 /// Reply CBOR returned by `pb_sync_node_create` / `SyncNativeJni.nodeCreate`.

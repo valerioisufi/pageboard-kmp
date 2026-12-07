@@ -1909,6 +1909,7 @@ dependencies = [
 name = "iroh_bridge"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "ciborium",
  "iroh",
  "iroh-relay",

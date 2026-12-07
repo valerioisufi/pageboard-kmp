@@ -7,6 +7,9 @@
 //! [bridge].
 
 pub mod address;
+#[cfg(any(feature = "mailbox-store", feature = "dev-relay"))]
+pub mod auth;
+pub mod blobs;
 pub mod bridge;
 pub mod cbor;
 pub mod ffi;
