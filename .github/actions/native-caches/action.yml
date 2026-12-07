@@ -30,11 +30,32 @@ runs:
         cache-on-failure: true
         save-if: ${{ github.ref == 'refs/heads/main' && inputs.save == 'true' }}
 
+    # Pre-install ccache on macOS with retries so a transient Homebrew/ghcr.io outage degrades
+    # cleanly to an uncached build instead of failing the workflow.
+    - id: ccache-macos
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        if ! command -v ccache >/dev/null 2>&1; then
+          for attempt in 1 2 3; do
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ccache && break
+            echo "::warning::brew install ccache attempt $attempt failed"
+            if [[ $attempt -lt 3 ]]; then sleep $((attempt * 5)); fi
+          done
+        fi
+        if command -v ccache >/dev/null 2>&1; then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::ccache unavailable; continuing without C/C++ compiler cache"
+          echo "available=false" >> "$GITHUB_OUTPUT"
+        fi
+
     # Named by the native sources and not by the time of the run: each run of main added a copy of
     # 150 MB that nobody read again. native/build, restored by the step above, is not a source. When no
     # copy has these sources, the newest one is read (the action adds a dash after restore-keys).
     # The Visual Studio generator of Windows does not use ccache
-    - if: runner.os != 'Windows'
+    - if: runner.os == 'Linux' || (runner.os == 'macOS' && steps.ccache-macos.outputs.available == 'true')
+      continue-on-error: true
       uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
       with:
         key: ${{ inputs.shared || inputs.key }}-${{ hashFiles('native/**', '!native/build/**', 'gradle/libs.versions.toml') }}
@@ -46,10 +67,12 @@ runs:
     - if: runner.os != 'Windows'
       shell: bash
       run: |
-        echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
-        echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
-        # The NDK may be installed anew by each run: its date would make every compilation a miss
-        echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+        if command -v ccache >/dev/null 2>&1; then
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          # The NDK may be installed anew by each run: its date would make every compilation a miss
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+        fi
 
     # The archives of the engines, verified by their digest when they are used. The servers they
     # come from fail now and then. Saved by the runs of main, only read by the others
