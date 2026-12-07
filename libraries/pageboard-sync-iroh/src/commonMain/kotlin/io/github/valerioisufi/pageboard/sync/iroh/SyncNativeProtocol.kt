@@ -86,6 +86,9 @@ internal class CommandCbor(
     val plaintext: ByteArray? = null,
     @ByteString
     val message: ByteArray? = null,
+    @ByteString
+    @SerialName("expected_committer")
+    val expectedCommitter: ByteArray? = null,
     val label: String? = null,
     @ByteString
     val context: ByteArray? = null,

@@ -39,6 +39,16 @@ internal class CatalogEntry(val operations: List<SealedOperation>) : MailboxEntr
 @SerialName("membership")
 internal class MembershipEntry(val membership: SignedMembership) : MailboxEntry
 
+/** An MLS commit advancing the group from [fromEpoch] to the next epoch for offline members. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@SerialName("mlsCommit")
+internal class MlsCommitEntry(
+    val fromEpoch: Int,
+    @ByteString val commit: ByteArray,
+    val membership: SignedMembership
+) : MailboxEntry
+
 /**
  * The membership of another access of the document [documentId] ([AccessMembership]), signed by
  * its [owner]: in the slot [accessSlot] of the document and of that access.

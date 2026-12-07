@@ -58,7 +58,17 @@ abstract interface io.github.valerioisufi.pageboard.sync/ResourceFiles { // io.g
     abstract fun read(kotlin/String): kotlin/ByteArray? // io.github.valerioisufi.pageboard.sync/ResourceFiles.read|read(kotlin.String){}[0]
     abstract fun write(kotlin/ByteArray, kotlin/String): kotlin/String? // io.github.valerioisufi.pageboard.sync/ResourceFiles.write|write(kotlin.ByteArray;kotlin.String){}[0]
     open fun exists(kotlin/String): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/ResourceFiles.exists|exists(kotlin.String){}[0]
+    open fun open(kotlin/String): io.github.valerioisufi.pageboard.sync/ResourceSource? // io.github.valerioisufi.pageboard.sync/ResourceFiles.open|open(kotlin.String){}[0]
     open fun receive(kotlin/String): io.github.valerioisufi.pageboard.sync/ResourceDownload? // io.github.valerioisufi.pageboard.sync/ResourceFiles.receive|receive(kotlin.String){}[0]
+}
+
+abstract interface io.github.valerioisufi.pageboard.sync/ResourceSource { // io.github.valerioisufi.pageboard.sync/ResourceSource|null[0]
+    abstract val size // io.github.valerioisufi.pageboard.sync/ResourceSource.size|{}size[0]
+        abstract fun <get-size>(): kotlin/Long // io.github.valerioisufi.pageboard.sync/ResourceSource.size.<get-size>|<get-size>(){}[0]
+
+    abstract fun close() // io.github.valerioisufi.pageboard.sync/ResourceSource.close|close(){}[0]
+    abstract fun readChunk(kotlin/Int): kotlin/ByteArray? // io.github.valerioisufi.pageboard.sync/ResourceSource.readChunk|readChunk(kotlin.Int){}[0]
+    abstract fun skip(kotlin/Long) // io.github.valerioisufi.pageboard.sync/ResourceSource.skip|skip(kotlin.Long){}[0]
 }
 
 abstract interface io.github.valerioisufi.pageboard.sync/SharedDocuments { // io.github.valerioisufi.pageboard.sync/SharedDocuments|null[0]
@@ -66,6 +76,19 @@ abstract interface io.github.valerioisufi.pageboard.sync/SharedDocuments { // io
     abstract suspend fun remove(kotlin/String) // io.github.valerioisufi.pageboard.sync/SharedDocuments.remove|remove(kotlin.String){}[0]
     abstract suspend fun save(kotlin/String, io.github.valerioisufi.pageboard.sync/SharingState, kotlin/Boolean = ...) // io.github.valerioisufi.pageboard.sync/SharedDocuments.save|save(kotlin.String;io.github.valerioisufi.pageboard.sync.SharingState;kotlin.Boolean){}[0]
     abstract suspend fun stateOf(kotlin/String): io.github.valerioisufi.pageboard.sync/SharingState? // io.github.valerioisufi.pageboard.sync/SharedDocuments.stateOf|stateOf(kotlin.String){}[0]
+}
+
+abstract interface io.github.valerioisufi.pageboard.sync/SyncDiagnostics { // io.github.valerioisufi.pageboard.sync/SyncDiagnostics|null[0]
+    open fun onFrameRejected(kotlin/String, kotlin/String) // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.onFrameRejected|onFrameRejected(kotlin.String;kotlin.String){}[0]
+    open fun onHandshake(kotlin/String, kotlin/String?, kotlin/Int, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.onHandshake|onHandshake(kotlin.String;kotlin.String?;kotlin.Int;kotlin.Boolean){}[0]
+    open fun onLinkClosed(kotlin/String, kotlin/String?, kotlin/String?) // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.onLinkClosed|onLinkClosed(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    open fun onMlsCommit(kotlin/String, kotlin/Int, kotlin/String) // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.onMlsCommit|onMlsCommit(kotlin.String;kotlin.Int;kotlin.String){}[0]
+    open fun onMlsWelcome(kotlin/String, kotlin/Int, kotlin/Boolean) // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.onMlsWelcome|onMlsWelcome(kotlin.String;kotlin.Int;kotlin.Boolean){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.Companion|null[0]
+        final val NONE // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.Companion.NONE|{}NONE[0]
+            final fun <get-NONE>(): io.github.valerioisufi.pageboard.sync/SyncDiagnostics // io.github.valerioisufi.pageboard.sync/SyncDiagnostics.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+    }
 }
 
 abstract interface io.github.valerioisufi.pageboard.sync/SyncNetwork { // io.github.valerioisufi.pageboard.sync/SyncNetwork|null[0]
@@ -627,11 +650,42 @@ final class io.github.valerioisufi.pageboard.sync/RefusedChanges { // io.github.
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync/SavedCommit { // io.github.valerioisufi.pageboard.sync/SavedCommit|null[0]
+    constructor <init>(kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/SignedMembership) // io.github.valerioisufi.pageboard.sync/SavedCommit.<init>|<init>(kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership){}[0]
+
+    final val commit // io.github.valerioisufi.pageboard.sync/SavedCommit.commit|{}commit[0]
+        final fun <get-commit>(): kotlin/String // io.github.valerioisufi.pageboard.sync/SavedCommit.commit.<get-commit>|<get-commit>(){}[0]
+    final val membership // io.github.valerioisufi.pageboard.sync/SavedCommit.membership|{}membership[0]
+        final fun <get-membership>(): io.github.valerioisufi.pageboard.sync.protocol/SignedMembership // io.github.valerioisufi.pageboard.sync/SavedCommit.membership.<get-membership>|<get-membership>(){}[0]
+
+    final fun component1(): kotlin/String // io.github.valerioisufi.pageboard.sync/SavedCommit.component1|component1(){}[0]
+    final fun component2(): io.github.valerioisufi.pageboard.sync.protocol/SignedMembership // io.github.valerioisufi.pageboard.sync/SavedCommit.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/SignedMembership = ...): io.github.valerioisufi.pageboard.sync/SavedCommit // io.github.valerioisufi.pageboard.sync/SavedCommit.copy|copy(kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SavedCommit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync/SavedCommit.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.valerioisufi.pageboard.sync/SavedCommit.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<io.github.valerioisufi.pageboard.sync/SavedCommit> { // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer|null[0]
+        final val descriptor // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): io.github.valerioisufi.pageboard.sync/SavedCommit // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, io.github.valerioisufi.pageboard.sync/SavedCommit) // io.github.valerioisufi.pageboard.sync/SavedCommit.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;io.github.valerioisufi.pageboard.sync.SavedCommit){}[0]
+    }
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync/SavedCommit.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<io.github.valerioisufi.pageboard.sync/SavedCommit> // io.github.valerioisufi.pageboard.sync/SavedCommit.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync/SharingState { // io.github.valerioisufi.pageboard.sync/SharingState|null[0]
-    constructor <init>(kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/SignedMembership? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/InvitationGrant> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/SharingState> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.sync.protocol/Placement? = ...) // io.github.valerioisufi.pageboard.sync/SharingState.<init>|<init>(kotlin.collections.List<io.github.valerioisufi.pageboard.sync.EpochKey>;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.InvitationGrant>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.SharingState>;kotlin.Boolean;io.github.valerioisufi.pageboard.sync.protocol.Placement?){}[0]
+    constructor <init>(kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/SignedMembership? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/InvitationGrant> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/SharingState> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.sync.protocol/Placement? = ..., kotlin.collections/Map<kotlin/Int, io.github.valerioisufi.pageboard.sync/SavedCommit> = ..., kotlin.collections/Map<kotlin/Int, kotlin/String> = ...) // io.github.valerioisufi.pageboard.sync/SharingState.<init>|<init>(kotlin.collections.List<io.github.valerioisufi.pageboard.sync.EpochKey>;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.InvitationGrant>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.SharingState>;kotlin.Boolean;io.github.valerioisufi.pageboard.sync.protocol.Placement?;kotlin.collections.Map<kotlin.Int,io.github.valerioisufi.pageboard.sync.SavedCommit>;kotlin.collections.Map<kotlin.Int,kotlin.String>){}[0]
 
     final val closed // io.github.valerioisufi.pageboard.sync/SharingState.closed|{}closed[0]
         final fun <get-closed>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SharingState.closed.<get-closed>|<get-closed>(){}[0]
+    final val commits // io.github.valerioisufi.pageboard.sync/SharingState.commits|{}commits[0]
+        final fun <get-commits>(): kotlin.collections/Map<kotlin/Int, io.github.valerioisufi.pageboard.sync/SavedCommit> // io.github.valerioisufi.pageboard.sync/SharingState.commits.<get-commits>|<get-commits>(){}[0]
     final val epoch // io.github.valerioisufi.pageboard.sync/SharingState.epoch|{}epoch[0]
         final fun <get-epoch>(): kotlin/Int // io.github.valerioisufi.pageboard.sync/SharingState.epoch.<get-epoch>|<get-epoch>(){}[0]
     final val invitations // io.github.valerioisufi.pageboard.sync/SharingState.invitations|{}invitations[0]
@@ -644,6 +698,8 @@ final class io.github.valerioisufi.pageboard.sync/SharingState { // io.github.va
         final fun <get-keys>(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> // io.github.valerioisufi.pageboard.sync/SharingState.keys.<get-keys>|<get-keys>(){}[0]
     final val learned // io.github.valerioisufi.pageboard.sync/SharingState.learned|{}learned[0]
         final fun <get-learned>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SharingState.learned.<get-learned>|<get-learned>(){}[0]
+    final val mailboxSecrets // io.github.valerioisufi.pageboard.sync/SharingState.mailboxSecrets|{}mailboxSecrets[0]
+        final fun <get-mailboxSecrets>(): kotlin.collections/Map<kotlin/Int, kotlin/String> // io.github.valerioisufi.pageboard.sync/SharingState.mailboxSecrets.<get-mailboxSecrets>|<get-mailboxSecrets>(){}[0]
     final val members // io.github.valerioisufi.pageboard.sync/SharingState.members|{}members[0]
         final fun <get-members>(): io.github.valerioisufi.pageboard.sync.protocol/Membership? // io.github.valerioisufi.pageboard.sync/SharingState.members.<get-members>|<get-members>(){}[0]
     final val membership // io.github.valerioisufi.pageboard.sync/SharingState.membership|{}membership[0]
@@ -662,6 +718,8 @@ final class io.github.valerioisufi.pageboard.sync/SharingState { // io.github.va
     final fun component1(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> // io.github.valerioisufi.pageboard.sync/SharingState.component1|component1(){}[0]
     final fun component10(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SharingState.component10|component10(){}[0]
     final fun component11(): io.github.valerioisufi.pageboard.sync.protocol/Placement? // io.github.valerioisufi.pageboard.sync/SharingState.component11|component11(){}[0]
+    final fun component12(): kotlin.collections/Map<kotlin/Int, io.github.valerioisufi.pageboard.sync/SavedCommit> // io.github.valerioisufi.pageboard.sync/SharingState.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/Map<kotlin/Int, kotlin/String> // io.github.valerioisufi.pageboard.sync/SharingState.component13|component13(){}[0]
     final fun component2(): kotlin/String // io.github.valerioisufi.pageboard.sync/SharingState.component2|component2(){}[0]
     final fun component3(): io.github.valerioisufi.pageboard.sync.protocol/SignedMembership? // io.github.valerioisufi.pageboard.sync/SharingState.component3|component3(){}[0]
     final fun component4(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/InvitationGrant> // io.github.valerioisufi.pageboard.sync/SharingState.component4|component4(){}[0]
@@ -670,7 +728,7 @@ final class io.github.valerioisufi.pageboard.sync/SharingState { // io.github.va
     final fun component7(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SharingState.component7|component7(){}[0]
     final fun component8(): kotlin/String? // io.github.valerioisufi.pageboard.sync/SharingState.component8|component8(){}[0]
     final fun component9(): kotlin.collections/List<io.github.valerioisufi.pageboard.sync/SharingState> // io.github.valerioisufi.pageboard.sync/SharingState.component9|component9(){}[0]
-    final fun copy(kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/SignedMembership? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/InvitationGrant> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/SharingState> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.sync.protocol/Placement? = ...): io.github.valerioisufi.pageboard.sync/SharingState // io.github.valerioisufi.pageboard.sync/SharingState.copy|copy(kotlin.collections.List<io.github.valerioisufi.pageboard.sync.EpochKey>;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.InvitationGrant>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.SharingState>;kotlin.Boolean;io.github.valerioisufi.pageboard.sync.protocol.Placement?){}[0]
+    final fun copy(kotlin.collections/List<io.github.valerioisufi.pageboard.sync/EpochKey> = ..., kotlin/String = ..., io.github.valerioisufi.pageboard.sync.protocol/SignedMembership? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/InvitationGrant> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Long>> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/List<io.github.valerioisufi.pageboard.sync/SharingState> = ..., kotlin/Boolean = ..., io.github.valerioisufi.pageboard.sync.protocol/Placement? = ..., kotlin.collections/Map<kotlin/Int, io.github.valerioisufi.pageboard.sync/SavedCommit> = ..., kotlin.collections/Map<kotlin/Int, kotlin/String> = ...): io.github.valerioisufi.pageboard.sync/SharingState // io.github.valerioisufi.pageboard.sync/SharingState.copy|copy(kotlin.collections.List<io.github.valerioisufi.pageboard.sync.EpochKey>;kotlin.String;io.github.valerioisufi.pageboard.sync.protocol.SignedMembership?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.InvitationGrant>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Long>>;kotlin.Boolean;kotlin.String?;kotlin.collections.List<io.github.valerioisufi.pageboard.sync.SharingState>;kotlin.Boolean;io.github.valerioisufi.pageboard.sync.protocol.Placement?;kotlin.collections.Map<kotlin.Int,io.github.valerioisufi.pageboard.sync.SavedCommit>;kotlin.collections.Map<kotlin.Int,kotlin.String>){}[0]
     final fun encode(): kotlin/String // io.github.valerioisufi.pageboard.sync/SharingState.encode|encode(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // io.github.valerioisufi.pageboard.sync/SharingState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // io.github.valerioisufi.pageboard.sync/SharingState.hashCode|hashCode(){}[0]
@@ -714,7 +772,7 @@ final class io.github.valerioisufi.pageboard.sync/StoredRecord { // io.github.va
 }
 
 final class io.github.valerioisufi.pageboard.sync/SyncEngine { // io.github.valerioisufi.pageboard.sync/SyncEngine|null[0]
-    constructor <init>(io.github.valerioisufi.pageboard.store/OpenDocuments, io.github.valerioisufi.pageboard.sync/SharedDocuments, kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/String>, io.github.valerioisufi.pageboard.sync/ResourceFiles = ..., kotlin/Long = ..., io.github.valerioisufi.pageboard.model/DocumentAttachments? = ..., io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity = ..., kotlin.coroutines/SuspendFunction0<kotlin/String?> = ..., io.github.valerioisufi.pageboard.sync/AddressBook = ..., io.github.valerioisufi.pageboard.store.space/SpaceLibrary? = ..., io.github.valerioisufi.pageboard.sync/MailboxCursors = ...) // io.github.valerioisufi.pageboard.sync/SyncEngine.<init>|<init>(io.github.valerioisufi.pageboard.store.OpenDocuments;io.github.valerioisufi.pageboard.sync.SharedDocuments;kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.String>;io.github.valerioisufi.pageboard.sync.ResourceFiles;kotlin.Long;io.github.valerioisufi.pageboard.model.DocumentAttachments?;io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.coroutines.SuspendFunction0<kotlin.String?>;io.github.valerioisufi.pageboard.sync.AddressBook;io.github.valerioisufi.pageboard.store.space.SpaceLibrary?;io.github.valerioisufi.pageboard.sync.MailboxCursors){}[0]
+    constructor <init>(io.github.valerioisufi.pageboard.store/OpenDocuments, io.github.valerioisufi.pageboard.sync/SharedDocuments, kotlinx.coroutines/CoroutineScope, kotlin/Function0<kotlin/String>, io.github.valerioisufi.pageboard.sync/ResourceFiles = ..., kotlin/Long = ..., io.github.valerioisufi.pageboard.model/DocumentAttachments? = ..., io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity = ..., kotlin.coroutines/SuspendFunction0<kotlin/String?> = ..., io.github.valerioisufi.pageboard.sync/AddressBook = ..., io.github.valerioisufi.pageboard.store.space/SpaceLibrary? = ..., io.github.valerioisufi.pageboard.sync/MailboxCursors = ..., io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService = ..., io.github.valerioisufi.pageboard.sync/SyncDiagnostics = ...) // io.github.valerioisufi.pageboard.sync/SyncEngine.<init>|<init>(io.github.valerioisufi.pageboard.store.OpenDocuments;io.github.valerioisufi.pageboard.sync.SharedDocuments;kotlinx.coroutines.CoroutineScope;kotlin.Function0<kotlin.String>;io.github.valerioisufi.pageboard.sync.ResourceFiles;kotlin.Long;io.github.valerioisufi.pageboard.model.DocumentAttachments?;io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.coroutines.SuspendFunction0<kotlin.String?>;io.github.valerioisufi.pageboard.sync.AddressBook;io.github.valerioisufi.pageboard.store.space.SpaceLibrary?;io.github.valerioisufi.pageboard.sync.MailboxCursors;io.github.valerioisufi.pageboard.sync.protocol.MlsGroupService;io.github.valerioisufi.pageboard.sync.SyncDiagnostics){}[0]
 
     final val addresses // io.github.valerioisufi.pageboard.sync/SyncEngine.addresses|{}addresses[0]
         final fun <get-addresses>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, io.github.valerioisufi.pageboard.sync.protocol/DeviceAddress>>> // io.github.valerioisufi.pageboard.sync/SyncEngine.addresses.<get-addresses>|<get-addresses>(){}[0]

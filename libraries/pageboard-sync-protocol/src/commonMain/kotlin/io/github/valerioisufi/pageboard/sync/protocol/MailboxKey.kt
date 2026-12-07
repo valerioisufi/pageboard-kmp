@@ -6,21 +6,20 @@ import dev.whyoleg.cryptography.algorithms.SHA256
 import io.github.valerioisufi.pageboard.platform.Sha256
 
 /**
- * What the key of an access at one epoch gives for a store of the changes left for the devices
- * offline (see `docs/plans/store-and-forward-relay.md`, "Mailboxes"): each part an HMAC-SHA256 of
- * the key with a label of its own holding [PROTOCOL_VERSION], none of them from the tag, so that
- * knowing the tag (announced on the local network) opens nothing, and another version of the
- * protocol opens other mailboxes.
+ * Derives mailbox credentials from an epoch secret (either an MLS `export_secret` or legacy
+ * [DocumentKey]): each component uses HMAC-SHA256 under fixed domain-separated `"pageboard-mailbox-v1"`
+ * labels, completely independent of [PROTOCOL_VERSION].
  *
- * * [capability]: what opens the mailbox at the store, given to it and never kept by it;
- * * [id]: what the store keeps the mailbox under, the SHA-256 of [capability] (it does not give the
- *   capability back);
- * * [recordKey]: the key of the records ([RecordSeal]);
- * * [slot]: the identifier of a slot of the mailbox, by its name.
+ * * [capability]: opens the mailbox at the store (32 bytes, never stored plaintext by the server);
+ * * [id]: SHA-256 hex digest of [capability] under which the server indexes the mailbox;
+ * * [recordKey]: symmetric AES-256-GCM key of the mailbox records ([RecordSeal]);
+ * * [slot]: slot identifier derived from a slot name without revealing it to the server.
  */
-public class MailboxKey internal constructor(key: DocumentKey) {
+public class MailboxKey private constructor(secret: ByteArray) {
+    internal constructor(key: DocumentKey) : this(key.toByteArray())
+
     private val hmac = CryptographyProvider.Default.get(HMAC).keyDecoder(SHA256)
-        .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, key.toByteArray())
+        .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, secret)
 
     private fun derive(label: String): ByteArray = hmac.signatureGenerator().generateSignatureBlocking(label.encodeToByteArray())
 
@@ -39,8 +38,14 @@ public class MailboxKey internal constructor(key: DocumentKey) {
 
     override fun toString(): String = "MailboxKey($id)"
 
-    private companion object {
-        val PREFIX = "pageboard-sync/$PROTOCOL_VERSION"
+    public companion object {
+        private const val PREFIX = "pageboard-mailbox-v1"
+
+        /** Derives mailbox keys directly from a non-empty [secret] (such as an MLS exported secret). */
+        public fun fromSecret(secret: ByteArray): MailboxKey {
+            require(secret.isNotEmpty()) { "Mailbox secret must not be empty" }
+            return MailboxKey(secret.copyOf())
+        }
     }
 }
 

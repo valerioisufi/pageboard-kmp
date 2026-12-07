@@ -91,15 +91,15 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
     /** An access of this device: a document shared on its own, or a shared folder ([space]). */
     private class Access(val sharingId: String, val space: Boolean, val state: SharingState, val membership: Membership) {
-        /** Its mailboxes read: of the current epoch first, then of the one before. */
-        val boxes: List<Box> = state.keys.sortedByDescending { it.epoch }.take(2).mapIndexedNotNull { index, epoch ->
+        /** Its mailboxes read: of the current epoch first, then recent previous ones. */
+        val boxes: List<Box> = state.keys.sortedByDescending { it.epoch }.take(4).mapIndexedNotNull { index, epoch ->
             epoch.documentKey?.let { Box(this, epoch.epoch, it, current = index == 0) }
         }
     }
 
     /** The mailbox of [access] at [epoch], of its [key]. */
     private class Box(val access: Access, val epoch: Int, val key: DocumentKey, val current: Boolean) {
-        val mailbox: MailboxKey = key.mailbox()
+        val mailbox: MailboxKey = access.state.mailboxForEpoch(epoch) ?: key.mailbox()
         val seal = RecordSeal(mailbox)
         val id: String get() = mailbox.id
         val capability: ByteArray = mailbox.capability
@@ -169,18 +169,23 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val fetched = mutableListOf<Box>()
         val session = store.open()
         try {
-            // What was missed, every mailbox
-            for (access in accesses()) for (box in access.boxes) {
-                boxesRead += box.id
-                val result = fetch(session, box, waiting)
-                fetched += box
-                read += result.read
-                refused += result.refused
-                taken += result.taken
-                foundOf(box).let {
-                    it.refused += result.refused
-                    it.taken += result.taken
-                    if (result.missed) it.missed = true
+            // What was missed, every mailbox (looping if an MlsCommitEntry unlocks newer epoch boxes)
+            var moreBoxes = true
+            while (moreBoxes) {
+                moreBoxes = false
+                for (access in accesses()) for (box in access.boxes) {
+                    if (!boxesRead.add(box.id)) continue
+                    moreBoxes = true
+                    val result = fetch(session, box, waiting)
+                    fetched += box
+                    read += result.read
+                    refused += result.refused
+                    taken += result.taken
+                    foundOf(box).let {
+                        it.refused += result.refused
+                        it.taken += result.taken
+                        if (result.missed) it.missed = true
+                    }
                 }
             }
             // What waits, once everything is read: a membership read later lets operations in
@@ -350,8 +355,17 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val again = rereadsOf(box, waiting)
         update(box) { it.copy(read = maxOf(it.read, after), rereads = again) }
         // To the store: taken up to the record before the first that waits (said every visit, so
-        // that this reader is not forgotten as silent)
-        val upTo = if (again.isEmpty()) cursorOf(box).read else again.first() - 1
+        // that this reader is not forgotten as silent); on current epoch boxes, hold ack at 0
+        // until every current member has announced presence via VersionsEntry so early readers do
+        // not sweep records before newly admitted/unlocked offline members arrive.
+        val holdAck = box.current && box.access.membership.members.any { member ->
+            member.device != device && versionsSlot(member.device) !in cursorOf(box).slots
+        }
+        val upTo = when {
+            holdAck -> 0L
+            again.isEmpty() -> cursorOf(box).read
+            else -> again.first() - 1
+        }
         readerOf(box)?.let { reader ->
             session.ack(box.capability, reader, upTo)
             update(box) { it.copy(acknowledged = upTo) }
@@ -397,6 +411,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
             is OperationsEntry -> if (inSlot) Outcome.REFUSED else takeOperations(box, entry)
             is CatalogEntry -> if (inSlot) Outcome.REFUSED else takeCatalog(box, entry)
             is MembershipEntry -> if (slot != box.mailbox.slot(MEMBERSHIP_SLOT)) Outcome.REFUSED else takeMembership(box, entry)
+            is MlsCommitEntry -> if (inSlot) Outcome.REFUSED else takeMlsCommit(box, entry)
             is AccessMembershipEntry -> if (slot == null) Outcome.REFUSED else takeAccessMembership(box, slot, entry)
             // Taken in later phases (docs/plans/store-and-forward-relay.md): left as they are
             is VersionsEntry -> if (slot == null) Outcome.REFUSED else takeVersions(box, slot, entry)
@@ -485,6 +500,22 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         return Outcome(taken = 1)
     }
 
+    private suspend fun takeMlsCommit(box: Box, entry: MlsCommitEntry): Outcome {
+        val access = box.access
+        val sharing = sharingOf(access.space) ?: return Outcome.NOTHING
+        return when (sharing.applyMlsCommit(access.sharingId, null, entry.fromEpoch, entry.commit, entry.membership)) {
+            is CommitOutcome.Advanced, is CommitOutcome.Removed -> {
+                host.membershipAdopted(access.sharingId, access.space)
+                Outcome(taken = 1)
+            }
+            CommitOutcome.DuplicateOrStale -> {
+                val currentEpoch = sharing.stateOf(access.sharingId, null)?.epoch ?: 0
+                if (entry.fromEpoch > currentEpoch) Outcome.WAITS else Outcome.NOTHING
+            }
+            CommitOutcome.Rejected -> Outcome.REFUSED
+        }
+    }
+
     private suspend fun takeAccessMembership(box: Box, slot: String, entry: AccessMembershipEntry): Outcome {
         val access = box.access
         val documentId = entry.documentId
@@ -518,6 +549,7 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val versions = entry.versions.open(access.sharingId) ?: return Outcome.REFUSED
         if (slot != box.mailbox.slot(versionsSlot(versions.device))) return Outcome.REFUSED
         if (versions.device == device || access.membership.memberOf(versions.device) == null) return Outcome.NOTHING
+        update(box) { it.copy(slots = it.slots + (versionsSlot(versions.device) to maxOf(1L, it.slots[versionsSlot(versions.device)] ?: 0L))) }
         val via = if (access.space) access.sharingId else null
         val documentIds = documentsOf(access).toSet()
         var taken = 0
@@ -620,14 +652,34 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         // The slots: the membership, here and in the mailbox of the epoch before
         val version = access.membership.version
         for (target in access.boxes) {
-            if ((cursorOf(target).slots[MEMBERSHIP_SLOT] ?: 0L) >= version) continue
-            val signed = access.state.membership ?: continue
-            when (putSlot(session, target, MEMBERSHIP_SLOT, MembershipEntry(signed))) {
-                PutResult.Full -> return Left(left, offline, true)
-                is PutResult.Refused -> return Left(left, offline, false)
-                is PutResult.Stored -> {
-                    left++
-                    update(target) { it.copy(slots = it.slots + (MEMBERSHIP_SLOT to version)) }
+            if (!target.current && target.epoch !in access.state.commits && access.state.mailboxSecrets.isNotEmpty()) continue
+            if ((cursorOf(target).slots[MEMBERSHIP_SLOT] ?: 0L) < version) {
+                val signed = access.state.membership
+                if (signed != null) {
+                    when (putSlot(session, target, MEMBERSHIP_SLOT, MembershipEntry(signed))) {
+                        PutResult.Full -> return Left(left, offline, true)
+                        is PutResult.Refused -> return Left(left, offline, false)
+                        is PutResult.Stored -> {
+                            left++
+                            update(target) { it.copy(slots = it.slots + (MEMBERSHIP_SLOT to version)) }
+                        }
+                    }
+                }
+            }
+            if (!target.current) {
+                val saved = access.state.commits[target.epoch]
+                val commitBytes = saved?.commit?.let(::decodeBase64Url)
+                val mark = mlsCommitMark(target.epoch)
+                if (saved != null && commitBytes != null && mark !in cursorOf(target).slots) {
+                    val record = target.seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(MlsCommitEntry(target.epoch, commitBytes, saved.membership)))))
+                    when (session.put(target.capability, null, listOf(record))) {
+                        PutResult.Full -> return Left(left, offline, true)
+                        is PutResult.Refused -> return Left(left, offline, false)
+                        is PutResult.Stored -> {
+                            left++
+                            update(target) { it.copy(slots = it.slots + (mark to 1L)) }
+                        }
+                    }
                 }
             }
         }
@@ -657,7 +709,8 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
         val vectors = host.documents.store.versionVectors(documentIds).filterValues { it.isNotEmpty() }
         val sum = vectors.values.sumOf { it.values.sum() }
         val name = versionsSlot(device)
-        if (vectors.isNotEmpty() && sum > (cursorOf(box).slots[name] ?: 0L)) {
+        val previousSum = cursorOf(box).slots[name]
+        if (previousSum == null || (vectors.isNotEmpty() && sum > previousSum)) {
             val signed = SignedVersions.sign(host.identity, Versions(access.sharingId, device, vectors))
             if (signed.bytes.size < RECORD_BUDGET) {
                 when (putSlot(session, box, name, VersionsEntry(signed))) {
@@ -748,6 +801,9 @@ internal class MailboxSync(private val host: Host, private val cursors: MailboxC
 
     /** What the cursor of a mailbox says of the snapshot of [documentId] left there (it is no slot of the store). */
     private fun snapshotMark(documentId: String): String = "snapshot|$documentId"
+
+    /** Cursor marker tracking whether an [MlsCommitEntry] for [epoch] has already been posted. */
+    private fun mlsCommitMark(epoch: Int): String = "mls-commit|$epoch"
 
     /**
      * The operations of [documentId] to leave in the mailbox of [box] for the members [offline]:

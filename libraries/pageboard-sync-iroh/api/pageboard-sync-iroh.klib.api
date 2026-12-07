@@ -71,6 +71,30 @@ final class io.github.valerioisufi.pageboard.sync.iroh/IrohTransport : io.github
     }
 }
 
+final class io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService : io.github.valerioisufi.pageboard.sync.protocol/MlsGroupService { // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService|null[0]
+    constructor <init>(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/String? = ...) // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.<init>|<init>(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.String?){}[0]
+
+    final fun addMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsAddResult // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.addMember|addMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun close() // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.close|close(){}[0]
+    final fun createGroup(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.createGroup|createGroup(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    final fun deleteGroup(kotlin/ByteArray) // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.deleteGroup|deleteGroup(kotlin.ByteArray){}[0]
+    final fun encryptApplication(kotlin/ByteArray, kotlin/ByteArray): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.encryptApplication|encryptApplication(kotlin.ByteArray;kotlin.ByteArray){}[0]
+    final fun exportSecret(kotlin/ByteArray, kotlin/String, kotlin/ByteArray, kotlin/Int): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.exportSecret|exportSecret(kotlin.ByteArray;kotlin.String;kotlin.ByteArray;kotlin.Int){}[0]
+    final fun generateKeyPackage(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.generateKeyPackage|generateKeyPackage(){}[0]
+    final fun groupInfo(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary? // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.groupInfo|groupInfo(kotlin.ByteArray){}[0]
+    final fun joinFromWelcome(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsGroupSummary // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.joinFromWelcome|joinFromWelcome(kotlin.ByteArray){}[0]
+    final fun processMessage(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsProcessed // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.processMessage|processMessage(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun removeMember(kotlin/ByteArray, kotlin/ByteArray, kotlin/ByteArray?): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.removeMember|removeMember(kotlin.ByteArray;kotlin.ByteArray;kotlin.ByteArray?){}[0]
+    final fun updateExtension(kotlin/ByteArray, kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MlsCommitResult // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.updateExtension|updateExtension(kotlin.ByteArray;kotlin.ByteArray){}[0]
+
+    final object Companion { // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.Companion|null[0]
+        final val isAvailable // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.Companion.isAvailable|{}isAvailable[0]
+            final fun <get-isAvailable>(): kotlin/Boolean // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.Companion.isAvailable.<get-isAvailable>|<get-isAvailable>(){}[0]
+
+        final fun openOrNull(io.github.valerioisufi.pageboard.sync.protocol/DeviceIdentity, kotlin/String? = ...): io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService? // io.github.valerioisufi.pageboard.sync.iroh/NativeMlsGroupService.Companion.openOrNull|openOrNull(io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity;kotlin.String?){}[0]
+    }
+}
+
 final class io.github.valerioisufi.pageboard.sync.iroh/RelayConfig { // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig|null[0]
     constructor <init>(kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...) // io.github.valerioisufi.pageboard.sync.iroh/RelayConfig.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
 

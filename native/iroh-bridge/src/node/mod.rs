@@ -72,10 +72,10 @@ struct NodeStream {
 
 struct NodeState {
     runtime: Option<Runtime>,
-    endpoint: Endpoint,
+    endpoint: Option<Endpoint>,
     alpn: Vec<u8>,
     relays: bool,
-    local_lookup: MemoryLookup,
+    local_lookup: Option<MemoryLookup>,
     mls: Mutex<MlsEngine>,
     initial_max_frame: usize,
     connections: Mutex<HashMap<u64, Arc<NodeConnection>>>,
@@ -239,6 +239,36 @@ fn register_connection(node: &Arc<NodeState>, connection: Connection, slot: Opti
 
 fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
     let config: NodeConfig = cbor::decode_bounded(config_cbor, MAX_CONTROL_DEPTH)?;
+    let initial_max_frame = config
+        .initial_max_frame
+        .and_then(|v| usize::try_from(v).ok())
+        .filter(|&v| v > 0)
+        .unwrap_or(DEFAULT_INITIAL_MAX_FRAME);
+    let mls = MlsEngine::open(config.mls_db_path.as_deref(), config.credential_identity.into_vec())?;
+    let (events_tx, events_rx) = mpsc::channel(EVENT_QUEUE);
+
+    if config.alpn.is_empty() {
+        let state = Arc::new(NodeState {
+            runtime: None,
+            endpoint: None,
+            alpn: Vec::new(),
+            relays: false,
+            local_lookup: None,
+            mls: Mutex::new(mls),
+            initial_max_frame,
+            connections: Mutex::new(HashMap::new()),
+            streams: Mutex::new(HashMap::new()),
+            accept_task: Mutex::new(None),
+            events_tx,
+            events_rx: tokio::sync::Mutex::new(events_rx),
+            closed: AtomicBool::new(false),
+            close_notify: Arc::new(Notify::new()),
+        });
+        let node_id = NEXT_NODE_ID.fetch_add(1, Ordering::Relaxed);
+        NODES.lock().unwrap().insert(node_id, state);
+        return Ok((node_id, String::new()));
+    }
+
     let key: [u8; 32] = config
         .secret_key
         .as_ref()
@@ -246,13 +276,6 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
         .map_err(|_| "a secret key of 32 bytes".to_string())?;
     let mode = relay_mode(&config.relays, &config.token)?;
     let has_relays = !matches!(mode, RelayMode::Disabled);
-    let initial_max_frame = config
-        .initial_max_frame
-        .and_then(|v| usize::try_from(v).ok())
-        .filter(|&v| v > 0)
-        .unwrap_or(DEFAULT_INITIAL_MAX_FRAME);
-
-    let mls = MlsEngine::open(config.mls_db_path.as_deref(), config.credential_identity.into_vec())?;
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -281,14 +304,13 @@ fn create_inner(config_cbor: &[u8]) -> Result<(u64, String), String> {
         .map_err(|e| format!("bind: {e}"))?;
 
     let endpoint_id = endpoint.id().to_string();
-    let (events_tx, events_rx) = mpsc::channel(EVENT_QUEUE);
 
     let state = Arc::new(NodeState {
         runtime: Some(runtime),
-        endpoint: endpoint.clone(),
+        endpoint: Some(endpoint.clone()),
         alpn: config.alpn.into_bytes(),
         relays: has_relays,
-        local_lookup,
+        local_lookup: Some(local_lookup),
         mls: Mutex::new(mls),
         initial_max_frame,
         connections: Mutex::new(HashMap::new()),
@@ -353,41 +375,50 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
     if state.closed.load(Ordering::Acquire) {
         return Err("node closed".into());
     }
+    let require_endpoint = || state.endpoint.as_ref().ok_or_else(|| "transport disabled on mls-only node".to_string());
     match cmd.t.as_str() {
-        "get_id" => Ok(CommandReplyRaw { text: Some(state.endpoint.id().to_string()), ..CommandReplyRaw::ok_empty() }),
+        "get_id" => {
+            let endpoint = require_endpoint()?;
+            Ok(CommandReplyRaw { text: Some(endpoint.id().to_string()), ..CommandReplyRaw::ok_empty() })
+        }
         "get_address" => {
+            let endpoint = require_endpoint()?;
             let timeout_ms = cmd.timeout_ms.unwrap_or(5_000).max(0) as u64;
             if state.relays {
                 let _ = state.runtime().block_on(async {
-                    tokio::time::timeout(Duration::from_millis(timeout_ms), state.endpoint.online()).await
+                    tokio::time::timeout(Duration::from_millis(timeout_ms), endpoint.online()).await
                 });
             }
-            Ok(CommandReplyRaw { text: Some(address::format(&state.endpoint.addr())), ..CommandReplyRaw::ok_empty() })
+            Ok(CommandReplyRaw { text: Some(address::format(&endpoint.addr())), ..CommandReplyRaw::ok_empty() })
         }
         "network_change" => {
-            state.runtime().block_on(async { state.endpoint.network_change().await });
+            let endpoint = require_endpoint()?;
+            state.runtime().block_on(async { endpoint.network_change().await });
             Ok(CommandReplyRaw::ok_empty())
         }
         "add_local_peer" => {
+            let lookup = state.local_lookup.as_ref().ok_or_else(|| "transport disabled on mls-only node".to_string())?;
             let text = require_field(cmd.address, "address")?;
             let addr = address::parse(&text).ok_or_else(|| format!("not an address: {text}"))?;
-            state.local_lookup.add_endpoint_info(addr);
+            lookup.add_endpoint_info(addr);
             Ok(CommandReplyRaw::ok_empty())
         }
         "remove_local_peer" => {
+            let lookup = state.local_lookup.as_ref().ok_or_else(|| "transport disabled on mls-only node".to_string())?;
             let text = require_field(cmd.peer_id, "peer_id")?;
             let id = EndpointId::from_str(&text).map_err(|e| format!("not a peer id: {e}"))?;
-            state.local_lookup.remove_endpoint_info(id);
+            lookup.remove_endpoint_info(id);
             Ok(CommandReplyRaw::ok_empty())
         }
         "dial" => {
+            let endpoint = require_endpoint()?;
             let text = require_field(cmd.address, "address")?;
             let addr = address::parse(&text).ok_or_else(|| format!("not an address: {text}"))?;
             let alpn = cmd.alpn.map(String::into_bytes).unwrap_or_else(|| state.alpn.clone());
             let timeout = Duration::from_millis(cmd.timeout_ms.unwrap_or(15_000).max(0) as u64);
             let conn = state
                 .runtime()
-                .block_on(async { tokio::time::timeout(timeout, state.endpoint.connect(addr, &alpn)).await })
+                .block_on(async { tokio::time::timeout(timeout, endpoint.connect(addr, &alpn)).await })
                 .map_err(|_| "connect timeout".to_string())?
                 .map_err(|e| format!("connect: {e}"))?;
             let remote_id = conn.remote_id().to_string();
@@ -395,6 +426,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw { id: Some(conn_id), text: Some(remote_id), ..CommandReplyRaw::ok_empty() })
         }
         "open_stream" => {
+            let _ = require_endpoint()?;
             let conn_id = require_field(cmd.conn_id, "conn_id")?;
             let conn = state
                 .connections
@@ -412,6 +444,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw { id: Some(stream_id), ..CommandReplyRaw::ok_empty() })
         }
         "send_frame" => {
+            let _ = require_endpoint()?;
             let stream_id = require_field(cmd.stream_id, "stream_id")?;
             let frame = require_field(cmd.frame, "frame")?.into_vec();
             if frame.len() > MAX_FRAME {
@@ -439,6 +472,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw::ok_empty())
         }
         "set_stream_max_frame" => {
+            let _ = require_endpoint()?;
             let stream_id = require_field(cmd.stream_id, "stream_id")?;
             let max_size = require_field(cmd.max_size, "max_size")? as usize;
             let stream = state
@@ -452,6 +486,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw::ok_empty())
         }
         "close_stream" => {
+            let _ = require_endpoint()?;
             let stream_id = require_field(cmd.stream_id, "stream_id")?;
             if let Some(stream) = state.streams.lock().unwrap().remove(&stream_id) {
                 // Dropping outgoing lets the writer flush already-queued frames and finish cleanly;
@@ -462,6 +497,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw::ok_empty())
         }
         "close_connection" => {
+            let _ = require_endpoint()?;
             let conn_id = require_field(cmd.conn_id, "conn_id")?;
             if let Some(conn) = state.connections.lock().unwrap().remove(&conn_id) {
                 conn.acceptor.abort();
@@ -470,6 +506,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             Ok(CommandReplyRaw::ok_empty())
         }
         "connection_stats" => {
+            let _ = require_endpoint()?;
             let conn_id = require_field(cmd.conn_id, "conn_id")?;
             let conn = state
                 .connections
@@ -566,7 +603,7 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
         "mls_process" => {
             let group_id = require_field(cmd.group_id, "group_id")?;
             let message = require_field(cmd.message, "message")?;
-            match state.mls.lock().unwrap().process_message(&group_id, &message)? {
+            match state.mls.lock().unwrap().process_message(&group_id, &message, cmd.expected_committer.as_deref().map(Vec::as_slice))? {
                 ProcessedResult::Application { sender_identity, sender_key, epoch, plaintext } => Ok(CommandReplyRaw {
                     kind: Some("application".into()),
                     sender_identity: Some(ByteBuf::from(sender_identity)),
@@ -631,8 +668,11 @@ pub fn poll_event(node_id: u64, timeout_ms: i64) -> PollResult {
     let Some(state) = node(node_id) else {
         return PollResult::Closed;
     };
+    let Some(runtime) = state.runtime.as_ref() else {
+        return PollResult::Closed;
+    };
     let timeout = Duration::from_millis(timeout_ms.max(0) as u64);
-    state.runtime().block_on(async {
+    runtime.block_on(async {
         let deadline = tokio::time::Instant::now() + timeout;
         let mut rx = state.events_rx.lock().await;
         loop {
@@ -683,9 +723,12 @@ pub fn destroy(node_id: u64) {
         conn.acceptor.abort();
         conn.connection.close(0u32.into(), b"closed");
     }
-    std::thread::spawn(move || {
-        let _ = state
-            .runtime()
-            .block_on(async { tokio::time::timeout(CLOSE_TIMEOUT, state.endpoint.close()).await });
-    });
+    if let (Some(endpoint), Some(_)) = (state.endpoint.as_ref(), state.runtime.as_ref()) {
+        let endpoint = endpoint.clone();
+        std::thread::spawn(move || {
+            let _ = state
+                .runtime()
+                .block_on(async { tokio::time::timeout(CLOSE_TIMEOUT, endpoint.close()).await });
+        });
+    }
 }

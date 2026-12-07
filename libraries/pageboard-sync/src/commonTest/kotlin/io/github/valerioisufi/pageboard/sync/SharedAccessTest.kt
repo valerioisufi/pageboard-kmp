@@ -209,12 +209,13 @@ class SharedAccessTest {
     fun removedFromTheFolderTheDocumentGoesOnThroughItsOwnSharing() = syncTest { work ->
         val (ada, bob, spaceId, notes) = shareBoth(work, InMemoryNetwork())
         val oldState = assertNotNull(bob.shared.stateOf(notes)).encode()
+        val epochBefore = assertNotNull(ada.access(notes)?.of(spaceId)?.epoch)
 
         ada.engine.removeMember(spaceId, bob.device)
         advanceUntilIdle()
         exchange(ada, bob)
         val newKey = assertNotNull(ada.access(notes)?.of(spaceId)?.key)
-        assertEquals(2, ada.access(notes)?.of(spaceId)?.epoch)
+        assertEquals(epochBefore + 1, ada.access(notes)?.of(spaceId)?.epoch)
         val bobAccess = assertNotNull(bob.access(notes), "still shared with Bob")
         assertNotNull(bobAccess.own)
         assertEquals(emptyList(), bobAccess.spaces, "no more through the folder")
@@ -233,7 +234,7 @@ class SharedAccessTest {
         val channel = connectAs(bob, ada, assertNotNull(before?.key), assertNotNull(before.members))
         advanceUntilIdle()
         val received = messages(channel)
-        assertTrue(received.none { it is KeyUpdate }, "never the new key of the folder: $received")
+        assertTrue(received.none { it is MlsCommit }, "never the new commit of the folder: $received")
         assertTrue(ada.engine.peers.value.none { it.device == bob.device && it.documentId == notes }, "not working with Ada through the folder")
     }
 
@@ -274,17 +275,15 @@ class SharedAccessTest {
         assertTrue(ada.engine.peers.value.any { it.device == bob.device && it.documentId == spaceId }, "Bob works with Ada on the folder")
         assertTrue(ada.engine.peers.value.any { it.device == bob.device && it.documentId == notes }, "and on the notes through it")
 
+        val epochBeforeRemoval = assertNotNull(ada.access(notes)?.of(spaceId)?.epoch)
         ada.engine.removeMember(spaceId, bob.device)
         ada.rename(notes, "Waves")
         advanceUntilIdle()
-        val newFolderKey = assertNotNull(ada.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second)
-        val newNotesKey = assertNotNull(ada.access(notes)?.of(spaceId)?.key)
-        assertEquals(2, ada.access(notes)?.of(spaceId)?.epoch)
-        val newKeys = setOf(newFolderKey.encode(), newNotesKey.encode())
+        assertEquals(epochBeforeRemoval + 1, ada.access(notes)?.of(spaceId)?.epoch)
         for ((about, channel) in listOf("folder" to toFolder, "notes" to toNotes)) {
             val received = messages(channel)
             assertTrue(received.any { it is MembershipMessage }, "told about the $about: $received")
-            assertTrue(received.none { it is KeyUpdate && (it.epoch >= 2 || it.key in newKeys) }, "never a new key about the $about: $received")
+            assertTrue(received.none { it is MlsCommit }, "never a new commit about the $about: $received")
             assertTrue(received.none { it is Operations }, "nor the changes after about the $about: $received")
             assertTrue(isClosed(channel), "closed about the $about")
         }
@@ -337,13 +336,14 @@ class SharedAccessTest {
     @Test
     fun removedFromTheDocumentItGoesOnThroughTheFolder() = syncTest { work ->
         val (ada, bob, spaceId, notes) = shareBoth(work, InMemoryNetwork())
+        val ownEpochBefore = assertNotNull(ada.access(notes)?.own?.epoch)
         ada.engine.removeMember(notes, bob.device)
         advanceUntilIdle()
         exchange(ada, bob)
         val bobAccess = assertNotNull(bob.access(notes))
         assertNull(bobAccess.own, "no more on its own")
         assertEquals(listOf(spaceId), bobAccess.spaces.map { it.space })
-        assertEquals(2, ada.access(notes)?.own?.epoch)
+        assertEquals(ownEpochBefore + 1, ada.access(notes)?.own?.epoch)
 
         ada.rename(notes, "Waves")
         exchange(ada, bob)

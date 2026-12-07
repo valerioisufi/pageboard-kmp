@@ -13,6 +13,7 @@ import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.store.space.SpaceLibrary
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
+import io.github.valerioisufi.pageboard.sync.protocol.InMemoryMlsGroupService
 import io.github.valerioisufi.pageboard.sync.protocol.InMemoryNetwork
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import io.github.valerioisufi.pageboard.sync.protocol.OperationProof
@@ -66,11 +67,12 @@ class MailboxSyncTest {
         val shared = StoreSharedDocuments(store, documents)
         val cursors = PreferenceMailboxCursors(store)
         val library: SpaceLibrary = SpaceLibrary(store, store, scope, keptApart = { spaceId, documentId, _ -> engine.keepsApart(spaceId, documentId) })
+        val mls = InMemoryMlsGroupService(identity)
         var engine: SyncEngine = newEngine()
         val transport = network.transport(name)
         private val connections = mutableListOf<Job>()
 
-        private fun newEngine() = SyncEngine(documents, shared, scope, { name }, identity = identity, keepAliveMs = 0, spaces = library, mailboxCursors = cursors)
+        private fun newEngine() = SyncEngine(documents, shared, scope, { name }, identity = identity, keepAliveMs = 0, spaces = library, mailboxCursors = cursors, mls = mls)
 
         init {
             scope.launch { transport.incoming.collect { engine.accept(it) } }
@@ -310,21 +312,23 @@ class MailboxSyncTest {
         val store = InMemoryMailboxStore()
 
         // Carl, about to be removed, leaves a change after the removal (it reaches the store first)
+        val epochBeforeRemoval = assertNotNull(ada.shared.stateOf(notes)).epoch
         ada.engine.removeMember(notes, carl.device)
         advanceUntilIdle()
         carl.rename(notes, "Carl's, after his removal")
         visit(carl, store)
-        assertEquals(2, assertNotNull(ada.shared.stateOf(notes)).epoch)
+        val expectedEpoch = epochBeforeRemoval + 1
+        assertEquals(expectedEpoch, assertNotNull(ada.shared.stateOf(notes)).epoch)
 
-        // Ada leaves the new membership in the old mailbox too; Bob, on the old key, reads it there
+        // Ada leaves the MLS commit & new membership in the old mailbox too; Bob advances via the old mailbox
         visit(ada, store)
         assertEquals("Notes", ada.title(notes), "Carl's change after his removal is not taken")
         visit(bob, store)
         assertEquals("Notes", bob.title(notes), "nor by Bob, who learned the removal")
         assertNull(bob.engine.memberships.value.getValue(notes).memberOf(carl.device))
-        assertTrue(assertNotNull(bob.engine.mailboxOf(notes)).newKeyMissing, "the new key waits for a connection")
+        assertEquals(expectedEpoch, assertNotNull(bob.shared.stateOf(notes)).epoch, "Bob advances offline via MlsCommitEntry")
 
-        // Bob's changes meanwhile go to the old mailbox: Ada reads it too
+        // Bob's changes meanwhile go to the new epoch mailbox: Ada reads them directly
         bob.rename(notes, "Bob's")
         visit(bob, store)
         visit(ada, store)
@@ -335,7 +339,7 @@ class MailboxSyncTest {
         assertNull(carl.engine.memberships.value[notes]?.memberOf(carl.device))
         assertEquals(0, visit(carl, store).mailboxes)
 
-        // Bob meets Ada: the new key; nothing is missing anymore
+        // Bob meets Ada: already on the new epoch, nothing is missing
         exchange(ada, bob)
         assertFalse(assertNotNull(bob.engine.mailboxOf(notes)).newKeyMissing)
     }
@@ -376,7 +380,7 @@ class MailboxSyncTest {
         val (ada, bob, carl) = devices
         val store = InMemoryMailboxStore()
         val key = assertNotNull(bob.shared.stateOf(notes)?.key)
-        val mailbox = key.mailbox()
+        val mailbox = assertNotNull(bob.engine.mailboxKeyOf(notes))
         val seal = OperationSeal(key)
 
         // Bob's change, as his engine signs it
@@ -439,7 +443,7 @@ class MailboxSyncTest {
         dan.rename(notes, "Dan's")
         visit(dan, store)
         // Dan left the membership naming him too: a holder of the key writes an older one over it
-        val key = assertNotNull(bob.shared.stateOf(notes)?.key).mailbox()
+        val key = assertNotNull(bob.engine.mailboxKeyOf(notes))
         val older = assertNotNull(bob.shared.stateOf(notes)?.membership)
         val slot = key.slot(MEMBERSHIP_SLOT)
         val session = store.open()
@@ -607,7 +611,7 @@ class MailboxSyncTest {
         val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR, "carl" to Role.EDITOR)
         val (ada, bob, carl) = devices
         val store = InMemoryMailboxStore()
-        val key = assertNotNull(ada.shared.stateOf(notes)?.key).mailbox()
+        val key = assertNotNull(ada.engine.mailboxKeyOf(notes))
         val seal = RecordSeal(key)
         suspend fun putVersions(slotOf: String, signed: io.github.valerioisufi.pageboard.sync.protocol.SignedVersions) {
             val slot = key.slot(versionsSlot(slotOf))
@@ -641,8 +645,8 @@ class MailboxSyncTest {
         var now = 1_000_000L
         val day = 24 * 60 * 60 * 1000L
         val store = InMemoryMailboxStore(clock = { now })
-        // Every member reads once: three readers
-        listOf(ada, bob, carl).forEach { visit(it, store) }
+        // Every member reads once (and settles historical commit records): three readers
+        repeat(2) { listOf(ada, bob, carl).forEach { visit(it, store) } }
         ada.rename(notes, "Waves")
         visit(ada, store)
         val left = store.logRecordCount()
@@ -682,7 +686,7 @@ class MailboxSyncTest {
         ada.offline()
         dan.offline()
         advanceUntilIdle()
-        val key = assertNotNull(bob.shared.stateOf(notes)?.key).mailbox()
+        val key = assertNotNull(bob.engine.mailboxKeyOf(notes))
         val older = assertNotNull(bob.shared.stateOf(notes)?.membership)
         dan.rename(notes, "Dan's")
         visit(dan, store)
@@ -756,7 +760,7 @@ class MailboxSyncTest {
         advanceUntilIdle()
         // Carl gives a document of his own as Ada's notes, before Ada leaves hers
         val fake = ada.snapshot(notes.id).copy(title = "Carl's fake")
-        val key = assertNotNull(carl.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second).mailbox()
+        val key = assertNotNull(carl.engine.mailboxKeyOf(spaceId))
         val signed = io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot.sign(carl.identity, notes.id, SyncCodec.encode(Snapshot(fake)))
         val session = store.open()
         session.put(key.capability, null, listOf(RecordSeal(key).seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(SnapshotEntry(signed)))))))
@@ -787,7 +791,7 @@ class MailboxSyncTest {
         // Parts left by hand, one missing: the document waits for it
         val other = ada.store.createDocument("Other", folderId = course)
         advanceUntilIdle()
-        val key = assertNotNull(ada.engine.connectionKeys().firstOrNull { it.first == spaceId }?.second).mailbox()
+        val key = assertNotNull(ada.engine.mailboxKeyOf(spaceId))
         val seal = RecordSeal(key)
         val snapshot = ada.snapshot(other.id).copy(title = large)
         val entry = MailboxCodec.encodeEntry(SnapshotEntry(io.github.valerioisufi.pageboard.sync.protocol.SignedSnapshot.sign(ada.identity, other.id, SyncCodec.encode(Snapshot(snapshot)))))

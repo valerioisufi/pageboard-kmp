@@ -2,6 +2,7 @@ package io.github.valerioisufi.pageboard.sync
 
 import io.github.valerioisufi.pageboard.sync.protocol.Member
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
+import io.github.valerioisufi.pageboard.sync.protocol.Role
 
 /**
  * What the memberships of every access of a document allow together (GRASP Information Expert,
@@ -38,5 +39,10 @@ internal class UnionMembership(
 
     /** The members of every access, each device once (with its highest role). */
     val members: List<Member>
-        get() = memberships.filter { !it.ended }.flatMap { it.members }.groupBy { it.device }.map { (_, same) -> same.minBy { it.role.ordinal } }
+        get() = memberships.filter { !it.ended }.flatMap { it.members }.groupBy { it.device }.map { (_, same) ->
+            same.reduce { best, next -> if (Role.higherOf(best.role, next.role) == best.role) best else next }
+        }
+
+    /** Highest role of [device] across all non-ended accesses, or `null` if not a member. */
+    fun roleOf(device: String): Role? = members.firstOrNull { it.device == device }?.role
 }

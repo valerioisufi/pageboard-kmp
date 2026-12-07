@@ -18,11 +18,10 @@ class MailboxTest {
 
     @Test
     fun theDerivationsOfAKeyAreFixed() {
-        // Recorded with PROTOCOL_VERSION 8 and checked by another implementation (Python, hmac and
-        // hashlib): another version gives other mailboxes (with 7: 43d5d979… and 9310c432…)
-        assertEquals(PROTOCOL_VERSION, 8)
-        assertEquals("ea1362bb1085f5f4bfedf9a2f85920af8477976347980de9784608983b1fe88b", mailbox.id)
-        assertEquals("4a877b058a6c8baccfd27ccc44fbbf4fb6aca7f8e585a468ea1ef33b5e22400c", mailbox.slot("membership"))
+        // Independent of PROTOCOL_VERSION (checked independently in Python: hmac + sha256 with "pageboard-mailbox-v1").
+        assertEquals("b9785d6d1fddc95ab00debdf1ad5bb4ba5d1aa12e6a8fce66a8a1fc6d7f1bc3d", mailbox.id)
+        assertEquals("091e3da6835d4acf3d7732ae37953faf5f9b352107edc18ef6d912abb5d5ea2e", mailbox.slot("membership"))
+        assertEquals(mailbox.id, MailboxKey.fromSecret(key.toByteArray()).id)
     }
 
     @Test
@@ -105,6 +104,10 @@ class MailboxTest {
         assertNull(SignedVersions(signed.bytes, bob.sign(signed.bytes)).open("folder"))
         assertNull(SignedVersions(signed.bytes.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }, signed.signature).open("folder"))
         assertNull(SignedVersions(Random(3).nextBytes(64), signed.signature).open("folder"))
+
+        // Deeply nested CBOR (10 nested arrays) must be rejected before decoding
+        val nested = ByteArray(12) { i -> if (i < 10) 0x81.toByte() else 0x01.toByte() }
+        assertNull(SignedVersions(nested, ada.sign("pageboard-sync/versions|".encodeToByteArray() + nested)).open("folder"))
     }
 
     @Test

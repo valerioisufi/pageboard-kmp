@@ -20,7 +20,6 @@ class SerialNamesTest {
             setOf(
                 "accessMembership",
                 "addresses",
-                "admission",
                 "attachmentPart",
                 "attachmentRequest",
                 "attachments",
@@ -30,10 +29,11 @@ class SerialNamesTest {
                 "documentHeads",
                 "hello",
                 "joinRefused",
-                "key",
                 "leave",
                 "membership",
                 "membershipQuery",
+                "mlsCommit",
+                "mlsWelcome",
                 "operations",
                 "ping",
                 "presence",
@@ -50,7 +50,7 @@ class SerialNamesTest {
     @Test
     fun mailboxEntry() {
         assertEquals(
-            setOf("accessMembership", "catalogOperations", "membership", "operations", "part", "snapshot", "versions"),
+            setOf("accessMembership", "catalogOperations", "membership", "mlsCommit", "operations", "part", "snapshot", "versions"),
             subclassNames(serializer<MailboxEntry>()),
         )
     }

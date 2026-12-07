@@ -2,14 +2,18 @@ package io.github.valerioisufi.pageboard.sync
 
 import io.github.valerioisufi.pageboard.sync.protocol.DocumentKey
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
+import io.github.valerioisufi.pageboard.sync.protocol.MailboxKey
 import io.github.valerioisufi.pageboard.sync.protocol.Membership
 import io.github.valerioisufi.pageboard.sync.protocol.Placement
 import io.github.valerioisufi.pageboard.sync.protocol.Role
 import io.github.valerioisufi.pageboard.sync.protocol.SignedMembership
+import io.github.valerioisufi.pageboard.sync.protocol.mailbox
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * An invitation to a document given by its owner: the secret of the link ([key], see
@@ -24,6 +28,10 @@ public data class InvitationGrant(val id: String, val key: String, val role: Rol
 public data class EpochKey(val epoch: Int, val key: String) {
     val documentKey: DocumentKey? get() = DocumentKey.decode(key)
 }
+
+/** An owner-issued MLS Commit advancing an epoch together with its signed membership. */
+@Serializable
+public data class SavedCommit(val commit: String, val membership: SignedMembership)
 
 /**
  * What this device knows of a shared document (kept by [SharedDocuments]): its keys (the current
@@ -72,7 +80,15 @@ public data class SharingState(
     /** What anchors a membership [learned] of a shared folder, when a member put the item there ([Placement]). */
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val placement: Placement? = null
+    val placement: Placement? = null,
+    /** Saved MLS commits keyed by `fromEpoch` (up to 32) so members behind on epoch can catch up. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val commits: Map<Int, SavedCommit> = emptyMap(),
+    /** Exported MLS mailbox root secrets (base64url encoded) indexed by epoch. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val mailboxSecrets: Map<Int, String> = emptyMap()
 ) {
     /** The current key. */
     val key: DocumentKey? get() = keys.maxByOrNull { it.epoch }?.documentKey
@@ -84,6 +100,11 @@ public data class SharingState(
 
     /** The role of the device [device]. */
     internal fun roleOf(device: String): Role? = members?.memberOf(device)?.role
+
+    /** Derives the [MailboxKey] for [epoch] using MLS mailbox secret if present, or fallback [DocumentKey]. */
+    internal fun mailboxForEpoch(epoch: Int): MailboxKey? =
+        mailboxSecrets[epoch]?.let(::decodeBase64Url)?.let(MailboxKey::fromSecret)
+            ?: keys.firstOrNull { it.epoch == epoch }?.documentKey?.mailbox()
 
     public fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -98,3 +119,11 @@ public data class SharingState(
         }
     }
 }
+
+@OptIn(ExperimentalEncodingApi::class)
+internal fun encodeBase64Url(bytes: ByteArray): String =
+    Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
+
+@OptIn(ExperimentalEncodingApi::class)
+internal fun decodeBase64Url(text: String): ByteArray? =
+    runCatching { Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).decode(text) }.getOrNull()

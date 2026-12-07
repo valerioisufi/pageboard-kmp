@@ -71,6 +71,8 @@ class GrantsTest {
         assertFalse(placement.isAllowedBy(granted.copy(documentId = "other")), "of another item")
         val forged = Placement(placement.itemId, SpaceRef("t", "someone"), placement.device, placement.signature)
         assertFalse(forged.isAllowedBy(granted), "the folder changed after it was signed")
+        val tamperedWrites = Placement(placement.itemId, ref.copy(writesUpTo = mapOf("rb" to 99L)), placement.device, placement.signature)
+        assertFalse(tamperedWrites.isAllowedBy(granted), "mutating writesUpTo invalidates placement signature")
         val ofCarl = Placement.sign(DeviceIdentity.generate(), "d", ref)
         assertFalse(ofCarl.isAllowedBy(granted), "of a device not a member")
     }

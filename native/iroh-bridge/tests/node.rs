@@ -189,3 +189,108 @@ fn single_node_dials_mailbox_store_on_mailbox_alpn() {
     bridge::close_endpoint(store_ep);
     let _ = server.join();
 }
+
+#[test]
+fn mls_only_node_disables_transport_and_enforces_committer() {
+    fn create_mls_node(identity: &[u8]) -> u64 {
+        let config = NodeConfig {
+            secret_key: ByteBuf::from(Vec::new()),
+            relays: String::new(),
+            token: String::new(),
+            alpn: String::new(),
+            mls_db_path: None,
+            credential_identity: ByteBuf::from(identity.to_vec()),
+            initial_max_frame: None,
+        };
+        let reply_bytes = node::create(&cbor::encode(&config).unwrap());
+        let reply: NodeCreateReply = cbor::decode_bounded(&reply_bytes, 8).unwrap();
+        assert!(reply.ok, "{reply:?}");
+        assert_eq!(reply.endpoint_id.as_deref(), Some(""));
+        reply.node.unwrap()
+    }
+
+    let alice = create_mls_node(b"alice");
+    let bob = create_mls_node(b"bob");
+    let carol = create_mls_node(b"carol");
+
+    // Transport commands fail cleanly on MLS-only nodes, and poll returns Closed
+    let id_reply = cmd(alice, CommandRaw { t: "get_id".into(), ..Default::default() });
+    assert!(!id_reply.ok);
+    assert!(id_reply.error.unwrap_or_default().contains("disabled"));
+    assert!(matches!(node::poll_event(alice, 100), PollResult::Closed));
+
+    let gid = b"mls-only-doc".to_vec();
+    assert!(cmd(alice, CommandRaw {
+        t: "mls_create_group".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        extension: Some(ByteBuf::from(b"ext-0".to_vec())),
+        ..Default::default()
+    }).ok);
+
+    let kp_b = cmd(bob, CommandRaw { t: "mls_key_package".into(), ..Default::default() }).bytes.unwrap();
+    let add_b = cmd(alice, CommandRaw {
+        t: "mls_add_member".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        key_package: Some(kp_b),
+        extension: Some(ByteBuf::from(b"ext-1".to_vec())),
+        ..Default::default()
+    });
+    assert!(add_b.ok);
+    assert!(cmd(bob, CommandRaw { t: "mls_join_welcome".into(), welcome: add_b.welcome, ..Default::default() }).ok);
+
+    let kp_c = cmd(carol, CommandRaw { t: "mls_key_package".into(), ..Default::default() }).bytes.unwrap();
+    let add_c = cmd(alice, CommandRaw {
+        t: "mls_add_member".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        key_package: Some(kp_c),
+        extension: Some(ByteBuf::from(b"ext-2".to_vec())),
+        ..Default::default()
+    });
+    assert!(add_c.ok);
+    assert!(cmd(carol, CommandRaw { t: "mls_join_welcome".into(), welcome: add_c.welcome, ..Default::default() }).ok);
+    assert!(cmd(bob, CommandRaw {
+        t: "mls_process".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        message: add_c.commit,
+        expected_committer: Some(ByteBuf::from(b"alice".to_vec())),
+        ..Default::default()
+    }).ok);
+
+    // Rogue commit by Bob rejected when Carol expects Alice as committer
+    let rogue = cmd(bob, CommandRaw {
+        t: "mls_update_extension".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        extension: Some(ByteBuf::from(b"rogue".to_vec())),
+        ..Default::default()
+    });
+    assert!(rogue.ok);
+    let reject = cmd(carol, CommandRaw {
+        t: "mls_process".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        message: rogue.commit,
+        expected_committer: Some(ByteBuf::from(b"alice".to_vec())),
+        ..Default::default()
+    });
+    assert!(!reject.ok);
+    let sec_a = cmd(alice, CommandRaw {
+        t: "mls_export_secret".into(),
+        group_id: Some(ByteBuf::from(gid.clone())),
+        label: Some("pageboard-epoch-v1".into()),
+        context: Some(ByteBuf::new()),
+        len: Some(32),
+        ..Default::default()
+    }).bytes.unwrap();
+    let sec_c = cmd(carol, CommandRaw {
+        t: "mls_export_secret".into(),
+        group_id: Some(ByteBuf::from(gid)),
+        label: Some("pageboard-epoch-v1".into()),
+        context: Some(ByteBuf::new()),
+        len: Some(32),
+        ..Default::default()
+    }).bytes.unwrap();
+    assert_eq!(sec_a, sec_c);
+
+    node::destroy(alice);
+    node::destroy(bob);
+    node::destroy(carol);
+}

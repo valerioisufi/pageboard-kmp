@@ -56,7 +56,7 @@ internal data class DocumentAccess(
     fun withoutLearned(space: String?): DocumentAccess = copy(learned = learned.filter { it.space != space })
 
     /** The highest role of [device] among the accesses (`null`: a member of none). */
-    fun roleOf(device: String): Role? = all.mapNotNull { it.roleOf(device) }.minByOrNull { it.ordinal }
+    fun roleOf(device: String): Role? = all.mapNotNull { it.roleOf(device) }.reduceOrNull(Role::higherOf)
 
     /** Whether [device] may only read the document: a member of some access, and allowed to write by none. */
     fun isReadOnly(device: String): Boolean = roleOf(device) == Role.READER
