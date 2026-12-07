@@ -9,12 +9,11 @@ import javax.jmdns.ServiceEvent
 import javax.jmdns.ServiceInfo
 import javax.jmdns.ServiceListener
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -144,14 +143,51 @@ internal interface MdnsResponder {
 /** [MdnsResponder] of JmDNS, created on [address]. */
 internal class JmdnsResponder(address: InetAddress) : MdnsResponder {
     private val jmdns: JmDNS = JmDNS.create(address)
+    private val found = mutableMapOf<String, LanService>()
+    private val discovered = MutableStateFlow<List<LanService>>(emptyList())
     private var announced: ServiceInfo? = null
     private var announcedName: String? = null
     private var announcedPort: Int = -1
     private var announcedAttributes: Map<String, String>? = null
 
+    private fun publish() {
+        discovered.value = synchronized(found) { found.values.toList() }
+    }
+
+    private fun updateResolved(name: String, info: ServiceInfo?): Boolean {
+        val resolved = info ?: return false
+        val host = resolved.inet4Addresses.firstOrNull()?.hostAddress ?: return false
+        if (resolved.port !in 1..65_535) return false
+        val attributes = resolved.propertyNames.toList().associateWith { resolved.getPropertyString(it).orEmpty() }
+        synchronized(found) { found[name] = LanService(name, host, resolved.port, attributes) }
+        publish()
+        return true
+    }
+
+    private val listener = object : ServiceListener {
+        override fun serviceAdded(event: ServiceEvent) {
+            updateResolved(event.name, event.info)
+            event.dns.requestServiceInfo(event.type, event.name, false)
+        }
+
+        override fun serviceRemoved(event: ServiceEvent) {
+            synchronized(found) { found.remove(event.name) }
+            publish()
+        }
+
+        override fun serviceResolved(event: ServiceEvent) {
+            updateResolved(event.name, event.info)
+        }
+    }
+
+    init {
+        jmdns.addServiceListener(TYPE, listener)
+    }
+
     override fun advertise(name: String, port: Int, attributes: Map<String, String>) {
         val current = announced
-        if (current != null && announcedName == name && announcedPort == port && announcedAttributes != attributes) {
+        if (current != null && announcedName == name && announcedPort == port) {
+            if (announcedAttributes == attributes) return
             current.setText(attributes)
             announcedAttributes = attributes
             return
@@ -165,37 +201,16 @@ internal class JmdnsResponder(address: InetAddress) : MdnsResponder {
         announcedAttributes = attributes
     }
 
-    override val services: Flow<List<LanService>> = callbackFlow {
-        val found = mutableMapOf<String, LanService>()
-        fun publish() = trySend(synchronized(found) { found.values.toList() })
-        val listener = object : ServiceListener {
-            override fun serviceAdded(event: ServiceEvent) {
-                // Asked without waiting: serviceResolved follows
-                event.dns.requestServiceInfo(event.type, event.name, 1)
-            }
-
-            override fun serviceRemoved(event: ServiceEvent) {
-                synchronized(found) { found.remove(event.name) }
-                publish()
-            }
-
-            override fun serviceResolved(event: ServiceEvent) {
-                val info = event.info
-                val host = info.inet4Addresses.firstOrNull()?.hostAddress ?: return
-                val attributes = info.propertyNames.toList().associateWith { info.getPropertyString(it).orEmpty() }
-                synchronized(found) { found[event.name] = LanService(event.name, host, info.port, attributes) }
-                publish()
-            }
-        }
-        jmdns.addServiceListener(TYPE, listener)
-        awaitClose { jmdns.removeServiceListener(TYPE, listener) }
-    }
+    override val services: Flow<List<LanService>> = discovered.asStateFlow()
 
     override fun close() {
+        jmdns.removeServiceListener(TYPE, listener)
         announced = null
         announcedName = null
         announcedPort = -1
         announcedAttributes = null
+        synchronized(found) { found.clear() }
+        discovered.value = emptyList()
         jmdns.unregisterAllServices()
         jmdns.close()
     }

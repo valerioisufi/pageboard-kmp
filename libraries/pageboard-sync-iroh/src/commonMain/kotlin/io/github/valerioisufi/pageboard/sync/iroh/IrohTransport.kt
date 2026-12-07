@@ -44,11 +44,12 @@ public class IrohTransport internal constructor(
     private val lock = SynchronizedObject()
     private val connections = mutableMapOf<String, Opened>()
     private val connectionPeers = mutableMapOf<Long, String>()
-    private val localPeers = mutableSetOf<String>()
+    private val localPeerAddresses = mutableMapOf<String, String>()
     private val streams = mutableMapOf<Long, IrohChannel>()
     private val pendingFrames = mutableMapOf<Long, MutableList<ByteArray>>()
     private val pendingClosed = mutableSetOf<Long>()
     private var node = 0L
+    private var boundPort: Int? = null
     private var eventPump: Job? = null
 
     private fun node(): Long = synchronized(lock) { node }
@@ -77,6 +78,8 @@ public class IrohTransport internal constructor(
 
     internal val isStarted: Boolean get() = node() > 0L
 
+    internal val hasRelays: Boolean get() = relays.bridgeRelays.isNotEmpty()
+
     /**
      * Starts the unified native sync node, begins pumping events and returns its [address],
      * waiting up to [timeoutMs] for home relay reachability when relays are configured.
@@ -103,14 +106,16 @@ public class IrohTransport internal constructor(
         synchronized(lock) { node = nodeId }
         id = created.endpointId
         eventPump = scope.launch(IrohDispatcher) { pumpEvents(bridge, nodeId) }
-        val addr = try {
+        val reply = try {
             withContext(IrohDispatcher) {
                 bridge.command(nodeId, CommandCbor(t = "get_address", timeoutMs = timeoutMs))
-            }.takeIf { it.ok }?.text ?: throw SyncException("iroh: the endpoint is closed")
+            }.takeIf { it.ok } ?: throw SyncException("iroh: the endpoint is closed")
         } catch (e: Throwable) {
             close()
             throw e
         }
+        val addr = reply.text ?: throw SyncException("iroh: the endpoint is closed")
+        synchronized(lock) { boundPort = reply.id?.toInt()?.takeIf { it in 1..65_535 } }
         this.address = addr
         return addr
     }
@@ -121,13 +126,19 @@ public class IrohTransport internal constructor(
         val reply = withContext(IrohDispatcher) {
             bridge().command(nodeId, CommandCbor(t = "get_address", timeoutMs = timeoutMs))
         }
-        return reply.takeIf { it.ok }?.text?.also { address = it }
+        return reply.takeIf { it.ok }?.let { ok ->
+            synchronized(lock) {
+                ok.id?.toInt()?.takeIf { it in 1..65_535 }?.let { boundPort = it }
+            }
+            ok.text?.also { address = it }
+        }
     }
 
     /** The first direct UDP port currently bound on this endpoint, or `null` when unavailable. */
     internal fun localPort(): Int? =
-        address?.split(' ')?.drop(1)?.firstOrNull { "://" !in it }
-            ?.substringAfterLast(':')?.toIntOrNull()?.takeIf { it in 1..65_535 }
+        synchronized(lock) { boundPort }?.takeIf { it in 1..65_535 }
+            ?: address?.split(' ')?.drop(1)?.firstOrNull { "://" !in it }
+                ?.substringAfterLast(':')?.toIntOrNull()?.takeIf { it in 1..65_535 }
 
     /** Tells the endpoint that the network changed (after background, Wi-Fi switch, etc.). */
     public suspend fun networkChanged() {
@@ -135,7 +146,7 @@ public class IrohTransport internal constructor(
         withContext(IrohDispatcher) { bridge().command(nodeId, CommandCbor(t = "network_change")) }
     }
 
-    /** Registers a locally discovered peer address into iroh's `MemoryLookup`. */
+    /** Registers or updates a locally discovered peer address into iroh's `MemoryLookup`. */
     internal suspend fun addLocalPeer(address: String) {
         val peerId = address.substringBefore(' ').trim()
         if (peerId.isEmpty()) return
@@ -144,13 +155,17 @@ public class IrohTransport internal constructor(
             bridge().command(nodeId, CommandCbor(t = "add_local_peer", address = address))
         }
         if (reply.ok) {
-            synchronized(lock) { localPeers.add(peerId) }
+            val stale = synchronized(lock) {
+                val previous = localPeerAddresses.put(peerId, address)
+                if (previous != null && previous != address) connections.remove(peerId) else null
+            }
+            if (stale != null) withContext(IrohDispatcher) { closeConnection(stale) }
         }
     }
 
     /** Removes a previously discovered local peer from iroh's `MemoryLookup`. */
     internal suspend fun removeLocalPeer(peerId: String) {
-        synchronized(lock) { localPeers.remove(peerId) }
+        synchronized(lock) { localPeerAddresses.remove(peerId) }
         val nodeId = node().takeIf { it > 0L } ?: return
         withContext(IrohDispatcher) {
             bridge().command(nodeId, CommandCbor(t = "remove_local_peer", peerId = peerId))
@@ -214,7 +229,7 @@ public class IrohTransport internal constructor(
 
     private fun isLocalConnection(connId: Long): Boolean = synchronized(lock) {
         val remoteId = connectionPeers[connId] ?: return@synchronized false
-        remoteId in localPeers
+        remoteId in localPeerAddresses
     }
 
     private fun registerStream(streamId: Long, channel: IrohChannel) {
@@ -324,7 +339,8 @@ public class IrohTransport internal constructor(
         val (nodeId, activeStreams) = synchronized(lock) {
             connections.clear()
             connectionPeers.clear()
-            localPeers.clear()
+            localPeerAddresses.clear()
+            boundPort = null
             pendingFrames.clear()
             pendingClosed.clear()
             val s = streams.values.toList()

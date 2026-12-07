@@ -389,7 +389,17 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
                     tokio::time::timeout(Duration::from_millis(timeout_ms), endpoint.online()).await
                 });
             }
-            Ok(CommandReplyRaw { text: Some(address::format(&endpoint.addr())), ..CommandReplyRaw::ok_empty() })
+            let bound = endpoint.bound_sockets();
+            let bound_port = bound
+                .iter()
+                .find(|a| a.is_ipv4())
+                .or_else(|| bound.first())
+                .map(|a| a.port() as u64);
+            Ok(CommandReplyRaw {
+                id: bound_port,
+                text: Some(address::format(&endpoint.addr())),
+                ..CommandReplyRaw::ok_empty()
+            })
         }
         "network_change" => {
             let endpoint = require_endpoint()?;
@@ -400,7 +410,8 @@ fn run_command(state: &Arc<NodeState>, cmd: CommandRaw) -> Result<CommandReplyRa
             let lookup = state.local_lookup.as_ref().ok_or_else(|| "transport disabled on mls-only node".to_string())?;
             let text = require_field(cmd.address, "address")?;
             let addr = address::parse(&text).ok_or_else(|| format!("not an address: {text}"))?;
-            lookup.add_endpoint_info(addr);
+            // Replace previous socket addresses so a peer restarting on a new port never keeps stale ports.
+            lookup.set_endpoint_info(addr);
             Ok(CommandReplyRaw::ok_empty())
         }
         "remove_local_peer" => {
@@ -730,5 +741,74 @@ pub fn destroy(node_id: u64) {
                 .runtime()
                 .block_on(async { tokio::time::timeout(CLOSE_TIMEOUT, endpoint.close()).await });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_config() -> Vec<u8> {
+        let config = NodeConfig {
+            secret_key: ByteBuf::from(SecretKey::generate().to_bytes().to_vec()),
+            relays: String::new(),
+            token: String::new(),
+            alpn: "pageboard-test".into(),
+            mls_db_path: None,
+            credential_identity: ByteBuf::from(b"test-device".to_vec()),
+            initial_max_frame: Some(64 * 1024),
+        };
+        cbor::encode(&config).unwrap()
+    }
+
+    #[test]
+    fn get_address_returns_bound_port_and_add_local_peer_overwrites_previous_port() {
+        let create_reply: NodeCreateReply = cbor::decode_bounded(&create(&test_config()), MAX_CONTROL_DEPTH).unwrap();
+        assert!(create_reply.ok);
+        let node_id = create_reply.node.unwrap();
+
+        let addr_reply: CommandReplyRaw = cbor::decode_bounded(
+            &send_command(
+                node_id,
+                &cbor::encode(&CommandRaw { t: "get_address".into(), timeout_ms: Some(0), ..Default::default() }).unwrap(),
+            ),
+            MAX_CONTROL_DEPTH,
+        )
+        .unwrap();
+        assert!(addr_reply.ok);
+        assert!(addr_reply.id.unwrap_or(0) > 0, "expected non-zero bound UDP port");
+
+        let peer = SecretKey::generate().public();
+        let first_cmd = CommandRaw {
+            t: "add_local_peer".into(),
+            address: Some(format!("{peer} 127.0.0.1:41001")),
+            ..Default::default()
+        };
+        let first_reply: CommandReplyRaw = cbor::decode_bounded(
+            &send_command(node_id, &cbor::encode(&first_cmd).unwrap()),
+            MAX_CONTROL_DEPTH,
+        )
+        .unwrap();
+        assert!(first_reply.ok);
+
+        let second_cmd = CommandRaw {
+            t: "add_local_peer".into(),
+            address: Some(format!("{peer} 127.0.0.1:41002")),
+            ..Default::default()
+        };
+        let second_reply: CommandReplyRaw = cbor::decode_bounded(
+            &send_command(node_id, &cbor::encode(&second_cmd).unwrap()),
+            MAX_CONTROL_DEPTH,
+        )
+        .unwrap();
+        assert!(second_reply.ok);
+
+        let state = node(node_id).unwrap();
+        let stored = state.local_lookup.as_ref().unwrap().get_endpoint_info(peer).unwrap();
+        let ips: Vec<String> = stored.data.ip_addrs().map(|a| a.to_string()).collect();
+        assert_eq!(ips, vec!["127.0.0.1:41002".to_string()]);
+        drop(state);
+
+        destroy(node_id);
     }
 }

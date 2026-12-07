@@ -1,6 +1,10 @@
 package io.github.valerioisufi.pageboard.sync.lan
 
+import java.net.InetAddress
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -31,6 +35,40 @@ class JmdnsLanDiscoveryTest {
                 one.close()
                 other.close()
             }
+        }
+    }
+
+    @Test
+    fun resubscribingToServicesReplaysCachedPeersAndPortUpdates() = runBlocking {
+        val state = MutableStateFlow(listOf(LanService("peer-a", "127.0.0.1", 41001, mapOf("v" to "8", "i" to "peer-a", "n" to "Peer A"))))
+        val advertisedPorts = mutableListOf<Int>()
+        val discovery = JmdnsLanDiscovery(
+            address = InetAddress.getLoopbackAddress(),
+            localAddress = { InetAddress.getLoopbackAddress() },
+            createResponder = {
+                object : MdnsResponder {
+                    override fun advertise(name: String, port: Int, attributes: Map<String, String>) {
+                        advertisedPorts += port
+                    }
+
+                    override val services: Flow<List<LanService>> = state.asStateFlow()
+
+                    override fun close() = Unit
+                }
+            }
+        )
+        try {
+            val firstSeen = discovery.services.first { it.isNotEmpty() }
+            assertEquals(41001, firstSeen.single().port)
+
+            // Re-advertise on a new port and update peer port, then collect services a second time
+            discovery.advertise("self", 42001, mapOf("v" to "8"))
+            state.value = listOf(LanService("peer-a", "127.0.0.1", 41002, mapOf("v" to "8", "i" to "peer-a", "n" to "Peer A")))
+            val secondSeen = discovery.services.first { it.singleOrNull()?.port == 41002 }
+            assertEquals(41002, secondSeen.single().port)
+            assertEquals(listOf(42001), advertisedPorts)
+        } finally {
+            discovery.close()
         }
     }
 }

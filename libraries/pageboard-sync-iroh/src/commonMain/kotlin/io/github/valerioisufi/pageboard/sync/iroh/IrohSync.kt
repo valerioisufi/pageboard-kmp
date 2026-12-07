@@ -21,6 +21,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -57,7 +59,9 @@ public class IrohSync(
     private val mutex = Mutex()
 
     /** Active dial/session jobs keyed by `(peerIdOrDevice, documentId)`. */
-    private val connections = mutableMapOf<Pair<String, String>, Job>()
+    private val connections = mutableMapOf<Pair<String, String>, ActiveConnection>()
+
+    private data class ActiveConnection(val address: String, val job: Job)
 
     /** Invitation owner addresses indexed by document identifier. */
     private val owners = mutableMapOf<String, String>()
@@ -205,7 +209,7 @@ public class IrohSync(
         job?.cancel()
         job = null
         mutex.withLock {
-            connections.values.forEach { it.cancel() }
+            connections.values.forEach { it.job.cancel() }
             connections.clear()
             localAnnouncements.clear()
             selfAnnouncement = null
@@ -234,7 +238,8 @@ public class IrohSync(
 
         val toRemove: List<String>
         val toAdd: List<LocalPeerAnnouncement>
-        val newPeersAppeared: Boolean
+        val jobsToCancel: List<Job>
+        val knownAddresses = engine.addresses.value
         mutex.withLock {
             selfAnnouncement = self
             toRemove = localAnnouncements.keys.filter { it !in others }
@@ -242,7 +247,18 @@ public class IrohSync(
                 incoming.wireVersion in MIN_WIRE_VERSION..WIRE_VERSION &&
                     localAnnouncements[incoming.endpointId] != incoming
             }
-            newPeersAppeared = toAdd.isNotEmpty()
+            val changedIds = others.entries.mapNotNullTo(HashSet()) { (id, peer) ->
+                val previous = localAnnouncements[id] ?: return@mapNotNullTo null
+                id.takeIf { previous.toIrohAddress() != peer.toIrohAddress() }
+            }
+            val staleKeys = connections.keys.filter { (peerKey, _) ->
+                if (peerKey in changedIds) return@filter true
+                val mapped = endpointToDevice.entries.firstOrNull { it.key in changedIds && it.value == peerKey }
+                if (mapped != null) return@filter true
+                val knownEndpoint = knownAddresses[peerKey]?.get(IrohTransport.NAME)?.address?.substringBefore(' ')
+                knownEndpoint != null && knownEndpoint in changedIds
+            }
+            jobsToCancel = staleKeys.mapNotNull { connections.remove(it)?.job }
             toRemove.forEach {
                 localAnnouncements.remove(it)
                 peerFailures.remove(it)
@@ -256,9 +272,10 @@ public class IrohSync(
             }
             recomputeDevicesLocked()
         }
+        jobsToCancel.forEach { it.cancel() }
         for (id in toRemove) transport.removeLocalPeer(id)
         for (peer in toAdd) transport.addLocalPeer(peer.toIrohAddress())
-        if (newPeersAppeared) connect(missingOnly = false)
+        if (toAdd.isNotEmpty()) connect(missingOnly = true)
     }
 
     private suspend fun publish() {
@@ -305,7 +322,7 @@ public class IrohSync(
                     ?: mappedSnapshot.entries.firstOrNull { it.value == device }?.key
                 val localPeer = knownEndpointId?.let { localSnapshot[it] }
                 val address = localPeer?.takeIf { it.wireVersion in MIN_WIRE_VERSION..WIRE_VERSION }?.toIrohAddress()
-                    ?: knownAddress
+                    ?: knownAddress?.takeIf { transport.hasRelays || hasDirectAddress(it) }
                     ?: continue
                 if (!missingOnly && device < me) continue
                 localPeer?.endpointId?.let { dialedLocalEndpoints.add(it) }
@@ -335,83 +352,102 @@ public class IrohSync(
         member: Boolean = true,
         localEndpointId: String? = null,
         keyTag: String? = null
-    ) = mutex.withLock {
+    ) {
         val id = peer to documentId
-        if (connections[id]?.isActive == true) return@withLock
-        connections[id] = scope.launch {
-            val start = TimeSource.Monotonic.markNow()
-            val measure = measured.start(ConnectionMeasure(peer, documentId, askedAt = currentTimeMillis()))
-            fun elapsed() = start.elapsedNow().inWholeMilliseconds
-            var error: String? = null
-            val channel = withTimeoutOrNull(connectTimeoutMs) {
+        var toCancel: Job? = null
+        mutex.withLock {
+            val existing = connections[id]
+            if (existing != null && existing.job.isActive) {
+                if (existing.address == address) return@withLock
+                toCancel = existing.job
+            }
+            lateinit var launched: Job
+            launched = scope.launch {
+                val start = TimeSource.Monotonic.markNow()
+                val measure = measured.start(ConnectionMeasure(peer, documentId, askedAt = currentTimeMillis()))
+                fun elapsed() = start.elapsedNow().inWholeMilliseconds
+                var error: String? = null
+                val channel = withTimeoutOrNull(connectTimeoutMs) {
+                    try {
+                        transport.connect(address)
+                    } catch (e: SyncException) {
+                        error = e.message ?: "failed"
+                        null
+                    }
+                }
+                if (channel == null) {
+                    val reason = error ?: "no answer within $connectTimeoutMs ms"
+                    measured.update(measure) { it.with(closedMs = elapsed(), error = reason) }
+                    if (localEndpointId != null && isActive) {
+                        mutex.withLock {
+                            val previous = peerFailures[localEndpointId]?.first ?: 0
+                            peerFailures[localEndpointId] = (previous + 1) to reason
+                            recomputeDevicesLocked()
+                        }
+                    }
+                    withContext(NonCancellable) {
+                        mutex.withLock {
+                            if (connections[id]?.job === launched) connections.remove(id)
+                        }
+                    }
+                    return@launch
+                }
+                if (localEndpointId != null) {
+                    mutex.withLock {
+                        peerFailures[localEndpointId] = 0 to null
+                        recomputeDevicesLocked()
+                    }
+                }
+                measured.update(measure) { it.with(openMs = elapsed()) }
+                val iroh = channel as? IrohChannel
+                var authorizedDevice: String? = null
+                val link = engine.connect(channel, documentId, key)
+                val authorization = launch {
+                    val authorized = engine.peers.first { peers ->
+                        peers.any { it.documentId == documentId && (it.device == peer || !member) }
+                    }.first { it.documentId == documentId && (it.device == peer || !member) }
+                    authorizedDevice = authorized.device
+                    if (localEndpointId != null) {
+                        mutex.withLock {
+                            endpointToDevice[localEndpointId] = authorized.device
+                            recomputeDevicesLocked()
+                        }
+                    }
+                    measured.update(measure) { it.with(device = authorized.device, authorizedMs = elapsed()) }
+                }
+                val sampler = launch(IrohDispatcher) {
+                    while (isActive) {
+                        val stats = iroh?.stats()
+                        measured.update(measure) {
+                            it.with(directMs = it.directMs ?: elapsed().takeIf { stats?.isDirect == true }, stats = stats)
+                        }
+                        delay(if (elapsed() < FAST_SAMPLING_MS) FAST_SAMPLE_MS else SLOW_SAMPLE_MS)
+                    }
+                }
                 try {
-                    transport.connect(address)
-                } catch (e: SyncException) {
-                    error = e.message ?: "failed"
-                    null
-                }
-            }
-            if (channel == null) {
-                val reason = error ?: "no answer within $connectTimeoutMs ms"
-                measured.update(measure) { it.with(closedMs = elapsed(), error = reason) }
-                if (localEndpointId != null) {
-                    mutex.withLock {
-                        val previous = peerFailures[localEndpointId]?.first ?: 0
-                        peerFailures[localEndpointId] = (previous + 1) to reason
-                        recomputeDevicesLocked()
+                    link.join()
+                } finally {
+                    authorization.cancel()
+                    sampler.cancel()
+                    val active = isActive
+                    withContext(NonCancellable) {
+                        if (authorizedDevice == null && localEndpointId != null && keyTag != null && active) {
+                            mutex.withLock {
+                                probedTags[localEndpointId to documentId] = keyTag
+                            }
+                        }
+                        val stats = iroh?.stats()
+                        measured.update(measure) { it.with(closedMs = elapsed(), stats = stats) }
+                        mutex.withLock {
+                            if (connections[id]?.job === launched) connections.remove(id)
+                            if (localEndpointId != null) recomputeDevicesLocked()
+                        }
                     }
                 }
-                return@launch
             }
-            if (localEndpointId != null) {
-                mutex.withLock {
-                    peerFailures[localEndpointId] = 0 to null
-                    recomputeDevicesLocked()
-                }
-            }
-            measured.update(measure) { it.with(openMs = elapsed()) }
-            val iroh = channel as? IrohChannel
-            var authorizedDevice: String? = null
-            val link = engine.connect(channel, documentId, key)
-            val authorization = launch {
-                val authorized = engine.peers.first { peers ->
-                    peers.any { it.documentId == documentId && (it.device == peer || !member) }
-                }.first { it.documentId == documentId && (it.device == peer || !member) }
-                authorizedDevice = authorized.device
-                if (localEndpointId != null) {
-                    mutex.withLock {
-                        endpointToDevice[localEndpointId] = authorized.device
-                        recomputeDevicesLocked()
-                    }
-                }
-                measured.update(measure) { it.with(device = authorized.device, authorizedMs = elapsed()) }
-            }
-            val sampler = launch(IrohDispatcher) {
-                while (isActive) {
-                    val stats = iroh?.stats()
-                    measured.update(measure) {
-                        it.with(directMs = it.directMs ?: elapsed().takeIf { stats?.isDirect == true }, stats = stats)
-                    }
-                    delay(if (elapsed() < FAST_SAMPLING_MS) FAST_SAMPLE_MS else SLOW_SAMPLE_MS)
-                }
-            }
-            try {
-                link.join()
-            } finally {
-                authorization.cancel()
-                sampler.cancel()
-                if (authorizedDevice == null && localEndpointId != null && keyTag != null) {
-                    mutex.withLock {
-                        probedTags[localEndpointId to documentId] = keyTag
-                    }
-                }
-                val stats = iroh?.stats()
-                measured.update(measure) { it.with(closedMs = elapsed(), stats = stats) }
-                if (localEndpointId != null) {
-                    mutex.withLock { recomputeDevicesLocked() }
-                }
-            }
+            connections[id] = ActiveConnection(address, launched)
         }
+        toCancel?.cancel()
     }
 
     private fun recomputeDevicesLocked() {
@@ -445,6 +481,9 @@ public class IrohSync(
 
     private fun formatSocket(peer: LocalPeerAnnouncement): String =
         if (':' in peer.host && !peer.host.startsWith('[')) "[${peer.host}]:${peer.port}" else "${peer.host}:${peer.port}"
+
+    private fun hasDirectAddress(address: String): Boolean =
+        address.split(' ').drop(1).any { it.isNotEmpty() && "://" !in it }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 

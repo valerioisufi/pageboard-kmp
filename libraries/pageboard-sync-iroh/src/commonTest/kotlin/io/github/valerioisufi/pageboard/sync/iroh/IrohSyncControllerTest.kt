@@ -285,4 +285,104 @@ class IrohSyncControllerTest {
             bobDiscovery.close()
         }
     }
+
+    @Test
+    @OptIn(ExperimentalSyncApi::class)
+    fun lanPeerReconnectsAfterRelayIsEnabledAndDisabledAgain() = irohSyncTest { scope ->
+        val bus = MutableStateFlow<Map<String, LanService>>(emptyMap())
+        fun lanDiscovery(): LanDiscovery = object : LanDiscovery {
+            private var ownName: String? = null
+            override val services: Flow<List<LanService>> = bus.map { it.values.toList() }
+
+            override suspend fun advertise(name: String, port: Int, attributes: Map<String, String>) {
+                ownName = name
+                val service = LanService(name, "127.0.0.1", port, attributes)
+                bus.value = bus.value + (name to service)
+            }
+
+            override fun close() {
+                ownName?.let { name -> bus.value = bus.value - name }
+            }
+        }
+
+        val adaDiscovery = lanDiscovery()
+        val bobDiscovery = lanDiscovery()
+        val adaBase = RoamingDevice("ada", scope, RelayConfig.NONE)
+        val bobBase = RoamingDevice("bob", scope, RelayConfig.NONE)
+        val adaSecret = IrohSecret.generate()
+        var adaSync = IrohSync(
+            adaBase.engine,
+            IrohTransport(scope, adaSecret, RelayConfig.NONE),
+            scope,
+            retryMs = 200,
+            firstDelayMs = 0,
+            discovery = adaDiscovery,
+            deviceName = { "Ada" }
+        )
+        val bobSync = IrohSync(
+            bobBase.engine,
+            IrohTransport(scope, IrohSecret.generate(), RelayConfig.NONE),
+            scope,
+            retryMs = 200,
+            firstDelayMs = 0,
+            discovery = bobDiscovery,
+            deviceName = { "Bob" }
+        )
+
+        try {
+            adaSync.start()
+            bobSync.start()
+
+            val document = adaBase.store.createDocument("Relay Toggle LAN")
+            val invitation = assertNotNull(adaBase.engine.invite(document.id, "Relay Toggle LAN", addresses = emptyMap()))
+            bobSync.join(invitation)
+
+            adaBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(1))) }
+            bobBase.awaitSame(document.id, adaBase)
+
+            // Phase 2: Ada configures a relay (restarts on a new UDP port) while Bob remains LAN-only without a relay
+            adaSync.stop()
+            adaSync = IrohSync(
+                adaBase.engine,
+                IrohTransport(scope, adaSecret, RelayConfig(listOf("http://127.0.0.1:1"))),
+                scope,
+                retryMs = 200,
+                firstDelayMs = 0,
+                discovery = adaDiscovery,
+                deviceName = { "Ada" }
+            )
+            adaSync.start()
+
+            adaBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(2))) }
+            bobBase.awaitSame(document.id, adaBase)
+            bobBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(0))) }
+            adaBase.awaitSame(document.id, bobBase)
+
+            // Phase 3: Ada disables internet sharing again (restarts on a third UDP port)
+            adaSync.stop()
+            adaSync = IrohSync(
+                adaBase.engine,
+                IrohTransport(scope, adaSecret, RelayConfig.NONE),
+                scope,
+                retryMs = 200,
+                firstDelayMs = 0,
+                discovery = adaDiscovery,
+                deviceName = { "Ada" }
+            )
+            adaSync.start()
+
+            adaBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(3))) }
+            bobBase.awaitSame(document.id, adaBase)
+            bobBase.change(document.id) { AddPage.of(Page(orderKey = it.document.orderKeyAt(4))) }
+            adaBase.awaitSame(document.id, bobBase)
+            assertEquals(6, assertNotNull(adaBase.snapshot(document.id)).pages.size)
+        } finally {
+            adaSync.stop()
+            bobSync.stop()
+            adaBase.engine.stop()
+            bobBase.engine.stop()
+            adaDiscovery.close()
+            bobDiscovery.close()
+        }
+    }
 }

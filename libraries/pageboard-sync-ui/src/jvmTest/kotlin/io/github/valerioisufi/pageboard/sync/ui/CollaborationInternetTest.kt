@@ -9,6 +9,8 @@ import io.github.valerioisufi.pageboard.sync.StoreIdentity
 import io.github.valerioisufi.pageboard.sync.NetworkReport
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
+import io.github.valerioisufi.pageboard.sync.iroh.IrohInternet
+import io.github.valerioisufi.pageboard.sync.iroh.IrohTransport
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.lan.LanService
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
@@ -150,6 +152,30 @@ class CollaborationInternetTest {
         val report = collaboration.check()
         assertTrue(report.started)
         assertEquals(listOf("https://relay.example.org"), report.internet?.check?.relays)
+        collaboration.stop()
+        scope.cancel()
+    }
+
+    @OptIn(ExperimentalSyncApi::class)
+    @Test
+    fun unifiedIrohSyncFallsBackToLanWhenRelayFailsAndRecoversWhenInternetIsDisabled() = runBlocking {
+        if (!IrohTransport.isAvailable) return@runBlocking
+        val collaboration = collaboration(IrohInternet)
+        assertTrue(collaboration.start())
+        assertTrue(assertNotNull(collaboration.check().lan).listening, "LAN sync must listen initially")
+
+        // Enabling an invalid relay must not leave unified LAN sync dead
+        collaboration.setInternet(InternetSettings(enabled = true, relay = "http://[::1"))
+        val duringInvalidRelay = collaboration.check()
+        assertTrue(duringInvalidRelay.started)
+        assertTrue(assertNotNull(duringInvalidRelay.lan).listening, "LAN sync must fall back to listening when relay config fails")
+
+        // Turning internet back off keeps LAN listening cleanly
+        collaboration.setInternet(InternetSettings(enabled = false, relay = "http://[::1"))
+        val afterDisable = collaboration.check()
+        assertTrue(afterDisable.started)
+        assertTrue(assertNotNull(afterDisable.lan).listening, "LAN sync must keep listening after disabling internet")
+
         collaboration.stop()
         scope.cancel()
     }
