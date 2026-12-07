@@ -6,11 +6,13 @@ import io.github.valerioisufi.pageboard.store.KeyValueDocumentStore
 import io.github.valerioisufi.pageboard.store.OpenDocuments
 import io.github.valerioisufi.pageboard.sync.InternetSync
 import io.github.valerioisufi.pageboard.sync.StoreIdentity
+import io.github.valerioisufi.pageboard.sync.NetworkReport
 import io.github.valerioisufi.pageboard.sync.SyncEngine
 import io.github.valerioisufi.pageboard.sync.SyncNetwork
 import io.github.valerioisufi.pageboard.sync.lan.LanDiscovery
 import io.github.valerioisufi.pageboard.sync.lan.LanService
 import io.github.valerioisufi.pageboard.sync.protocol.DeviceIdentity
+import io.github.valerioisufi.pageboard.sync.protocol.ExperimentalSyncApi
 import io.github.valerioisufi.pageboard.sync.protocol.Invitation
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -25,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** The collaboration over the internet: started, changed and stopped as the user turns it on. */
@@ -109,6 +112,45 @@ class CollaborationInternetTest {
         assertEquals(listOf("start"), assertNotNull(internet.networks.singleOrNull()).calls)
         collaboration.stop()
         assertEquals("stop", internet.networks.single().calls.last())
+        scope.cancel()
+    }
+
+    @OptIn(ExperimentalSyncApi::class)
+    @Test
+    fun setInternetStartsWhenOnlyASharedFolderExistsAndCheckReportsDiagnostics() = runBlocking {
+        val internet = FakeInternet()
+        val store = KeyValueDocumentStore(InMemoryKeyValueStorage(), scope = scope)
+        val identity = StoreIdentity.of(store) { DeviceIdentity.generate() }
+        val collaboration = Collaboration(
+            OpenDocuments(store, Dispatchers.Default.limitedParallelism(1), scope),
+            NoDiscovery,
+            { "Shared" },
+            scope,
+            identity = identity,
+            internet = object : InternetSync by internet {
+                override fun network(engine: SyncEngine, scope: CoroutineScope, relay: String, token: String): SyncNetwork {
+                    val recorded = FakeNetwork(relay, token).also { internet.networks += it }
+                    return object : SyncNetwork {
+                        override suspend fun start() = recorded.start()
+                        override suspend fun join(invitation: Invitation) = recorded.join(invitation)
+                        override suspend fun refresh(networkChanged: Boolean) = recorded.refresh(networkChanged)
+                        override suspend fun stop() = recorded.stop()
+                        override suspend fun report(): NetworkReport = NetworkReport(listOf("https://relay.example.org"), listOf("IPv4"), emptyList())
+                    }
+                }
+            }
+        )
+        assertTrue(store.createFolder("Course", null))
+        val folderId = store.folders.first().single().id
+        assertNotNull(collaboration.shareFolder(folderId, "Course"))
+        assertTrue(collaboration.hasSharedDocuments())
+        collaboration.setInternet(InternetSettings(enabled = true, relay = "https://relay.example.org"))
+        assertEquals(1, internet.networks.size, "internet starts when only a shared space exists")
+
+        val report = collaboration.check()
+        assertTrue(report.started)
+        assertEquals(listOf("https://relay.example.org"), report.internet?.check?.relays)
+        collaboration.stop()
         scope.cancel()
     }
 }

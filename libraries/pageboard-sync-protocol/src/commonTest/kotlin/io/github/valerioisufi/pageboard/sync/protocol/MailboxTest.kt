@@ -22,6 +22,13 @@ class MailboxTest {
         assertEquals("b9785d6d1fddc95ab00debdf1ad5bb4ba5d1aa12e6a8fce66a8a1fc6d7f1bc3d", mailbox.id)
         assertEquals("091e3da6835d4acf3d7732ae37953faf5f9b352107edc18ef6d912abb5d5ea2e", mailbox.slot("membership"))
         assertEquals(mailbox.id, MailboxKey.fromSecret(key.toByteArray()).id)
+
+        // Owner-bound capability stays deterministic, differs from base capability, and keeps slot/record keys identical
+        val ownerBound = MailboxKey.fromSecret(key.toByteArray(), "owner-pub")
+        assertContentEquals(mailbox.capability, ownerBound.baseCapability)
+        assertNotEquals(mailbox.id, ownerBound.id)
+        assertEquals(32, ownerBound.capability.size)
+        assertEquals(mailbox.slot("membership"), ownerBound.slot("membership"))
     }
 
     @Test

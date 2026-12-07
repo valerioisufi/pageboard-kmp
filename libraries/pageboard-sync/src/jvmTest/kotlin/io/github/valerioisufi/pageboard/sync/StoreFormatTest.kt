@@ -47,4 +47,28 @@ class StoreFormatTest {
             assertEquals(hex, frame.encode().hex(), name)
         }
     }
+
+    @Test
+    fun authenticatedAndPolicyFramesRoundTrip() {
+        val extras = listOf(
+            StoreFrame("put", cap = cap, records = listOf(StoreFrameRecord(byteArrayOf(1, 2))), key = "ownerKey", sig = ByteArray(64) { 3 }),
+            StoreFrame("ack", cap = cap, reader = ByteArray(16) { 5 }, position = 7, key = "readerKey", sig = ByteArray(64) { 4 }, members = 4),
+            StoreFrame(
+                "policy",
+                cap = cap,
+                key = "ownerKey",
+                sig = ByteArray(64) { 9 },
+                baseCap = ByteArray(32) { 8 },
+                version = 3,
+                writers = listOf("a".repeat(64)),
+                memberHashes = listOf("a".repeat(64), "b".repeat(64)),
+                slotOwners = mapOf("c".repeat(64) to "a".repeat(64))
+            )
+        )
+        for (frame in extras) {
+            val encoded = frame.encode()
+            val decoded = assertNotNull(StoreFrame.decode(encoded), frame.t)
+            assertEquals(encoded.hex(), decoded.encode().hex(), frame.t)
+        }
+    }
 }

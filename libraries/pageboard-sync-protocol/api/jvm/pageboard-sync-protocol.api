@@ -191,6 +191,7 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/InvitationKind
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKey {
 	public static final field Companion Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey$Companion;
+	public final fun getBaseCapability ()[B
 	public final fun getCapability ()[B
 	public final fun getId ()Ljava/lang/String;
 	public final fun slot (Ljava/lang/String;)Ljava/lang/String;
@@ -199,6 +200,7 @@ public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKey {
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKey$Companion {
 	public final fun fromSecret ([B)Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey;
+	public final fun fromSecret ([BLjava/lang/String;)Lio/github/valerioisufi/pageboard/sync/protocol/MailboxKey;
 }
 
 public final class io/github/valerioisufi/pageboard/sync/protocol/MailboxKeyKt {

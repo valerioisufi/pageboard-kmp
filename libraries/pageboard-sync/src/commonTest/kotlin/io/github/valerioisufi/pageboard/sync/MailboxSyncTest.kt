@@ -613,26 +613,27 @@ class MailboxSyncTest {
         val store = InMemoryMailboxStore()
         val key = assertNotNull(ada.engine.mailboxKeyOf(notes))
         val seal = RecordSeal(key)
-        suspend fun putVersions(slotOf: String, signed: io.github.valerioisufi.pageboard.sync.protocol.SignedVersions) {
+        suspend fun putVersions(signer: DeviceIdentity, slotOf: String, signed: io.github.valerioisufi.pageboard.sync.protocol.SignedVersions) {
             val slot = key.slot(versionsSlot(slotOf))
+            val records = listOf(seal.seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(VersionsEntry(signed))))))
             val session = store.open()
-            session.put(key.capability, slot, listOf(seal.seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(VersionsEntry(signed)))))))
+            session.put(key.capability, slot, records, MailboxAuth.signPut(signer, key.capability, slot, records))
             session.close()
         }
         val adaReplica = ada.replica()
         ada.rename(notes, "Waves")
         // Carl says Bob has everything: in Bob's slot, or signed by Carl as Bob's
         val all = mapOf(notes to mapOf(adaReplica to 1_000L))
-        putVersions(bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(carl.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, carl.device, all)))
+        putVersions(carl.identity, bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(carl.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, carl.device, all)))
         val visit = visit(ada, store)
         assertTrue(visit.refused >= 1)
         assertNull(ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica)?.takeIf { it >= 1_000L }, "not taken for Bob")
         // Bob's own, then an older one of his replayed: the largest kept
         val bobs = io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(bob.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, bob.device, mapOf(notes to mapOf(adaReplica to 3L))))
-        putVersions(bob.device, bobs)
+        putVersions(bob.identity, bob.device, bobs)
         visit(ada, store)
         assertEquals(3L, ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica))
-        putVersions(bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(bob.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, bob.device, mapOf(notes to mapOf(adaReplica to 1L)))))
+        putVersions(bob.identity, bob.device, io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(bob.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, bob.device, mapOf(notes to mapOf(adaReplica to 1L)))))
         visit(ada, store)
         assertEquals(3L, ada.shared.stateOf(notes)?.versions?.get(bob.device)?.get(adaReplica))
     }
@@ -691,8 +692,9 @@ class MailboxSyncTest {
         dan.rename(notes, "Dan's")
         visit(dan, store)
         val slot = key.slot(MEMBERSHIP_SLOT)
+        val staleRecord = listOf(RecordSeal(key).seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(MembershipEntry(older))))))
         val session = store.open()
-        session.put(key.capability, slot, listOf(RecordSeal(key).seal(RecordPlace.Slot(slot), MailboxCodec.encode(MailboxRecord(listOf(MembershipEntry(older)))))))
+        session.put(key.capability, slot, staleRecord, MailboxAuth.signPut(ada.identity, key.capability, slot, staleRecord))
         session.close()
         visit(bob, store)
         visit(ada, store)
@@ -799,8 +801,9 @@ class MailboxSyncTest {
         val pieces = (entry.indices step size).map { entry.copyOfRange(it, minOf(it + size, entry.size)) }
         assertTrue(pieces.size >= 3)
         suspend fun put(index: Int) {
+            val records = listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(PartEntry("e1", index, pieces.size, pieces[index]))))))
             val session = store.open()
-            session.put(key.capability, null, listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(PartEntry("e1", index, pieces.size, pieces[index])))))))
+            session.put(key.capability, null, records, MailboxAuth.signPut(ada.identity, key.capability, null, records))
             session.close()
         }
         // The catalog change that brought it in, as Ada leaves it; then every part but one
@@ -810,8 +813,9 @@ class MailboxSyncTest {
             val id = operation.id
             OperationSeal(spaceKey).seal(id.replica, id.sequence, OperationProof.signCatalog(ada.identity, spaceId, id.replica, id.sequence, SyncCodec.encodeCatalogOperation(operation)))
         }
+        val catRecords = listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(CatalogEntry(catalog))))))
         val session = store.open()
-        session.put(key.capability, null, listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(CatalogEntry(catalog)))))))
+        session.put(key.capability, null, catRecords, MailboxAuth.signPut(ada.identity, key.capability, null, catRecords))
         session.close()
         pieces.indices.filter { it != 1 }.forEach { put(it) }
         assertTrue(visit(bob, store).waiting >= 1, "the parts wait for the missing one")
@@ -839,8 +843,9 @@ class MailboxSyncTest {
             while (true) {
                 val frame = served.receive(8 * 1024 * 1024)?.let { StoreFrame.decode(it) } ?: break
                 answer(frame)?.let { served.send(it); continue }
+                val auth = frame.key?.let { key -> frame.sig?.let { sig -> MailboxAuth(key, sig) } }
                 val reply = when (frame.t) {
-                    "put" -> when (val result = session.put(frame.cap!!, frame.slot, frame.records!!.map { it.b })) {
+                    "put" -> when (val result = session.put(frame.cap!!, frame.slot, frame.records!!.map { it.b }, auth)) {
                         is PutResult.Stored -> StoreFrame("stored", positions = result.positions)
                         PutResult.Full -> StoreFrame("full")
                         is PutResult.Refused -> StoreFrame("refused", reason = result.reason)
@@ -848,7 +853,19 @@ class MailboxSyncTest {
                     "fetch" -> session.fetch(frame.cap!!, frame.after!!, frame.max!!.toInt()).let { fetched ->
                         StoreFrame("records", records = fetched.records.map { StoreFrameRecord(it.bytes, it.position, it.slot) }, oldest = fetched.oldest, latest = fetched.latest)
                     }
-                    "ack" -> StoreFrame("done").also { session.ack(frame.cap!!, frame.reader!!, frame.position!!) }
+                    "ack" -> StoreFrame("done").also { session.ack(frame.cap!!, frame.reader!!, frame.position!!, auth, frame.members) }
+                    "policy" -> {
+                        val policy = MailboxPolicy(
+                            baseCapability = frame.baseCap!!,
+                            version = frame.version!!,
+                            owner = frame.key!!,
+                            writers = frame.writers!!,
+                            memberHashes = frame.memberHashes!!,
+                            slotOwners = frame.slotOwners!!,
+                            signature = frame.sig!!
+                        )
+                        if (session.setPolicy(frame.cap!!, policy)) StoreFrame("done") else StoreFrame("refused", reason = "policy")
+                    }
                     else -> break
                 }
                 served.send(reply.encode())
@@ -952,6 +969,90 @@ class MailboxSyncTest {
         advanceTimeBy(600_000)
         assertEquals(1, store.sessions)
         visits.stop()
+    }
+
+    @Test
+    fun aSenderVisitingRepeatedlyNeverDeletesUnreadRecordsForAnOfflineMember() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, bob) = devices
+        val store = InMemoryMailboxStore()
+        // Ada changes and visits multiple times while Bob has NEVER visited the store yet
+        ada.rename(notes, "First edit offline")
+        assertTrue(visit(ada, store).left > 0)
+        ada.rename(notes, "Second edit offline")
+        assertTrue(visit(ada, store).left > 0)
+        // Re-visiting repeatedly as Ada must never sweep records before Bob arrives
+        repeat(3) { visit(ada, store) }
+        assertTrue(store.logRecordCount() >= 2, "unread records must survive repeated sender visits")
+        visit(bob, store)
+        assertEquals("Second edit offline", bob.title(notes))
+        assertEquals(ada.snapshot(notes), bob.snapshot(notes))
+    }
+
+    @Test
+    fun aReaderCannotFillTheLogOverwriteSlotsOrFloodReaders() = syncTest { work ->
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR, "carl" to Role.READER)
+        val (ada, bob, carl) = devices
+        val store = InMemoryMailboxStore()
+        // Ada changes & visits once, publishing the mailbox policy restricting writes & slots
+        ada.rename(notes, "Owner update")
+        assertTrue(visit(ada, store).left > 0)
+
+        val key = assertNotNull(carl.engine.mailboxKeyOf(notes))
+        val seal = RecordSeal(key)
+        val session = store.open()
+        // 1. Reader cannot write to the mailbox log
+        val spamLog = listOf(seal.seal(RecordPlace.Log, MailboxCodec.encode(MailboxRecord(listOf(CatalogEntry(emptyList()))))))
+        assertTrue(session.put(key.capability, null, spamLog, MailboxAuth.signPut(carl.identity, key.capability, null, spamLog)) is PutResult.Refused)
+        // 2. Reader cannot overwrite MEMBERSHIP_SLOT
+        val memSlot = key.slot(MEMBERSHIP_SLOT)
+        val fakeMem = listOf(seal.seal(RecordPlace.Slot(memSlot), MailboxCodec.encode(MailboxRecord(listOf(MembershipEntry(assertNotNull(carl.shared.stateOf(notes)?.membership)))))))
+        assertTrue(session.put(key.capability, memSlot, fakeMem, MailboxAuth.signPut(carl.identity, key.capability, memSlot, fakeMem)) is PutResult.Refused)
+        // 3. Reader cannot overwrite Bob's versions slot
+        val bobVerSlot = key.slot(versionsSlot(bob.device))
+        val fakeVer = listOf(seal.seal(RecordPlace.Slot(bobVerSlot), MailboxCodec.encode(MailboxRecord(listOf(VersionsEntry(io.github.valerioisufi.pageboard.sync.protocol.SignedVersions.sign(carl.identity, io.github.valerioisufi.pageboard.sync.protocol.Versions(notes, carl.device, emptyMap()))))))))
+        assertTrue(session.put(key.capability, bobVerSlot, fakeVer, MailboxAuth.signPut(carl.identity, key.capability, bobVerSlot, fakeVer)) is PutResult.Refused)
+        session.close()
+
+        // Normal visits by Carl & Bob still succeed cleanly
+        visit(carl, store)
+        assertEquals("Owner update", carl.title(notes))
+        visit(bob, store)
+        assertEquals("Owner update", bob.title(notes))
+    }
+
+    @Test
+    fun packDoesNotDropAnEntryWhoseEstimateExceedsBudgetButEncodedFitsAndRereadsCoverMaxParts() = syncTest { work ->
+        assertTrue(MailboxSync.MAX_REREADS >= MailboxSync.MAX_PARTS, "MAX_REREADS (${MailboxSync.MAX_REREADS}) must cover MAX_PARTS (${MailboxSync.MAX_PARTS})")
+        val (notes, devices) = shareNotes(work, InMemoryNetwork(), "bob" to Role.EDITOR)
+        val (ada, _) = devices
+        // Construct many tiny SealedOperations whose estimated sizeOf (+32 per op) exceeds RECORD_BUDGET while CBOR stays under RECORD_BUDGET
+        val smallOps = (1L..16_000L).map { seq ->
+            SealedOperation("r", seq, byteArrayOf(1), byteArrayOf(2))
+        }
+        val entry = OperationsEntry(notes, smallOps)
+        val encoded = MailboxCodec.encodeEntry(entry)
+        assertTrue(encoded.size <= MailboxSync.RECORD_BUDGET, "encoded size ${encoded.size} fits in RECORD_BUDGET ${MailboxSync.RECORD_BUDGET}")
+        val methodPacked = MailboxSync(object : MailboxSync.Host {
+            override val identity = ada.identity
+            override val sharing get() = error("unused")
+            override val spaceSharing get() = null
+            override val spaces get() = null
+            override val intake get() = error("unused")
+            override val documents get() = error("unused")
+            override suspend fun replica() = ada.replica()
+            override suspend fun formerReplicas() = emptySet<String>()
+            override suspend fun receiving(documentId: String) = null
+            override suspend fun membershipAdopted(sharingId: String, space: Boolean) = Unit
+            override suspend fun catalogTaken(spaceId: String, operations: List<io.github.valerioisufi.pageboard.store.space.CatalogOperation>) = Unit
+            override suspend fun accessMembershipLearned(documentId: String, message: AccessMembership) = Unit
+            override suspend fun connectedDevices(sharingId: String, space: Boolean) = emptySet<String>()
+            override suspend fun isAnchored(documentId: String, via: String?, membership: io.github.valerioisufi.pageboard.sync.protocol.Membership, owner: String, placement: io.github.valerioisufi.pageboard.sync.protocol.Placement?) = false
+            override suspend fun adopt(snapshot: DocumentSnapshot, base: Map<String, Long>) = false
+            override suspend fun compact(documentId: String) = Unit
+        }, ada.cursors).pack(listOf(entry to {}))
+        assertEquals(1, methodPacked.size)
+        assertEquals(1, methodPacked.single().size)
     }
 
     private companion object {

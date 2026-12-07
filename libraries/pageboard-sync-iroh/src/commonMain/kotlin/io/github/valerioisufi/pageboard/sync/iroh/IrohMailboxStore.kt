@@ -2,6 +2,8 @@ package io.github.valerioisufi.pageboard.sync.iroh
 
 import io.github.valerioisufi.pageboard.sync.ChannelMailboxStore
 import io.github.valerioisufi.pageboard.sync.FetchedRecords
+import io.github.valerioisufi.pageboard.sync.MailboxAuth
+import io.github.valerioisufi.pageboard.sync.MailboxPolicy
 import io.github.valerioisufi.pageboard.sync.MailboxSession
 import io.github.valerioisufi.pageboard.sync.MailboxStore
 import io.github.valerioisufi.pageboard.sync.PutResult
@@ -49,9 +51,17 @@ public class IrohMailboxStore(
     private class Session(private val session: MailboxSession, private val transport: IrohTransport) : MailboxSession {
         override suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>): PutResult = session.put(capability, slot, records)
 
+        override suspend fun put(capability: ByteArray, slot: String?, records: List<ByteArray>, auth: MailboxAuth?): PutResult =
+            session.put(capability, slot, records, auth)
+
         override suspend fun fetch(capability: ByteArray, after: Long, maxBytes: Int): FetchedRecords = session.fetch(capability, after, maxBytes)
 
         override suspend fun ack(capability: ByteArray, reader: ByteArray, position: Long): Unit = session.ack(capability, reader, position)
+
+        override suspend fun ack(capability: ByteArray, reader: ByteArray, position: Long, auth: MailboxAuth?, minReaders: Int?): Unit =
+            session.ack(capability, reader, position, auth, minReaders)
+
+        override suspend fun setPolicy(capability: ByteArray, policy: MailboxPolicy): Boolean = session.setPolicy(capability, policy)
 
         override suspend fun close() {
             try {

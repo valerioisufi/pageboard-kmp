@@ -338,6 +338,8 @@ final class io.github.valerioisufi.pageboard.sync.protocol/Invitation { // io.gi
 }
 
 final class io.github.valerioisufi.pageboard.sync.protocol/MailboxKey { // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey|null[0]
+    final val baseCapability // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.baseCapability|{}baseCapability[0]
+        final fun <get-baseCapability>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.baseCapability.<get-baseCapability>|<get-baseCapability>(){}[0]
     final val capability // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.capability|{}capability[0]
         final fun <get-capability>(): kotlin/ByteArray // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.capability.<get-capability>|<get-capability>(){}[0]
     final val id // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.id|{}id[0]
@@ -348,6 +350,7 @@ final class io.github.valerioisufi.pageboard.sync.protocol/MailboxKey { // io.gi
 
     final object Companion { // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.Companion|null[0]
         final fun fromSecret(kotlin/ByteArray): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.Companion.fromSecret|fromSecret(kotlin.ByteArray){}[0]
+        final fun fromSecret(kotlin/ByteArray, kotlin/String?): io.github.valerioisufi.pageboard.sync.protocol/MailboxKey // io.github.valerioisufi.pageboard.sync.protocol/MailboxKey.Companion.fromSecret|fromSecret(kotlin.ByteArray;kotlin.String?){}[0]
     }
 }
 
