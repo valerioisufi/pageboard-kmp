@@ -5,6 +5,8 @@
 pluginManagement {
     repositories {
         google()
+        // Mirror ahead of mavenCentral to avoid Sonatype 429 rate limits on shared CI runners
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -15,6 +17,8 @@ dependencyResolutionManagement {
         val release = providers.gradleProperty("pageboard.releaseRepository").orNull
         if (release != null) maven { url = uri(release) } else mavenLocal()
         google()
+        // Mirror ahead of mavenCentral to avoid Sonatype 429 rate limits on shared CI runners
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
     versionCatalogs {
