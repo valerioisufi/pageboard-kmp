@@ -17,9 +17,9 @@ runs:
       id: rust
       shell: bash
       run: echo "toolchain=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' native/iroh-bridge/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
-    - uses: docker/setup-buildx-action@v3
+    - uses: docker/setup-buildx-action@v4
     - name: The image
-      uses: docker/build-push-action@v6
+      uses: docker/build-push-action@v7
       with:
         context: tools/screenshots
         platforms: linux/amd64
@@ -33,7 +33,7 @@ runs:
     # here and saved by the job verify on main only: a pull request
     # saved 1.2 GB of its own
     - id: gradle
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/gradle-screenshots
         key: screenshots-gradle-${{ hashFiles('gradle/**', 'build-logic/**', 'native/**', 'tools/screenshots/Dockerfile') }}
